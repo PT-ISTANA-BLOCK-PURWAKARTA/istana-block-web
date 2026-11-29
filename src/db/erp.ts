@@ -1463,6 +1463,8 @@ export const payslips = sqliteTable(
     note: text("note"),
     signerId: integer("signer_id"),
     signerName: text("signer_name"),
+    /** Unit pemilik slip: ib (Keuangan IB) atau uditch (Anak Perusahaan, dibayar dari saldo Lina). */
+    unit: text("unit").notNull().default("ib"),
     createdBy: createdBy(),
     ...created,
   },

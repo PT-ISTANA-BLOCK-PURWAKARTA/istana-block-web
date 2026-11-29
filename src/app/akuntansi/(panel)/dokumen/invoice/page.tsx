@@ -26,7 +26,7 @@ export default async function DaftarInvoice({ searchParams }: { searchParams: Pr
     term ? or(like(schema.salesInvoices.number, `%${term}%`), like(schema.salesInvoices.customerName, `%${term}%`), like(schema.salesInvoices.poNumber, `%${term}%`), like(schema.salesInvoices.customerPhone, `%${term}%`)) : undefined,
     from ? gte(schema.salesInvoices.invoiceDate, from) : undefined, to ? lt(schema.salesInvoices.invoiceDate, to) : undefined,
     // Anak perusahaan (U-Ditch "ud", angkutan Ekspedisi "eib") terpisah dari keuangan utama IB.
-    notInArray(schema.salesInvoices.issuer, ["ud", "eib"]),
+    notInArray(schema.salesInvoices.issuer, ["ud", "eib", "ibn"]),
     sp.penerbit ? eq(schema.salesInvoices.issuer, sp.penerbit) : undefined,
   )).orderBy(desc(schema.salesInvoices.invoiceDate), desc(schema.salesInvoices.seq)).limit(1000);
   const rows = (sp.status ? all.filter((r) => r.status === sp.status) : all).map((r) => ({ ...r, t: invoiceTotals(r.items as unknown as InvoiceLine[], r.ppnPercent, r.downPaymentPercent, r.downPaymentAmount) }));
@@ -39,7 +39,7 @@ export default async function DaftarInvoice({ searchParams }: { searchParams: Pr
       <form className="filter-bar" method="get">
         <input name="q" defaultValue={sp.q} placeholder="Cari nomor, pelanggan, no. PO, telp" aria-label="Cari" />
         <TanggalInput name="dari" defaultValue={dari} label="Dari tanggal" /><span className="tgl-sep">s.d.</span><TanggalInput name="sampai" defaultValue={sampai} label="Sampai tanggal" />
-        <select name="penerbit" defaultValue={sp.penerbit ?? ""} aria-label="Penerbit"><option value="">Semua penerbit</option>{INVOICE_ISSUERS.filter((i) => i.key !== "ud" && i.key !== "eib").map((i) => <option key={i.key} value={i.key}>{i.label}</option>)}</select>
+        <select name="penerbit" defaultValue={sp.penerbit ?? ""} aria-label="Penerbit"><option value="">Semua penerbit</option>{INVOICE_ISSUERS.filter((i) => i.key !== "ud" && i.key !== "eib" && i.key !== "ibn").map((i) => <option key={i.key} value={i.key}>{i.label}</option>)}</select>
         <select name="status" defaultValue={sp.status ?? ""} aria-label="Status"><option value="">Semua status</option>{Object.entries(INVOICE_STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <button className="btn btn-ghost btn-sm">Tampilkan</button>
       </form>

@@ -21,6 +21,7 @@ export function AnakInvoiceDaftar({
   from,
   to,
   canEdit,
+  tabs,
 }: {
   title: string;
   /** Halaman daftar ini, mis. /anak-usaha/invoice-uditch (detail = path/id, baru = path/baru). */
@@ -28,6 +29,8 @@ export function AnakInvoiceDaftar({
   /** Menu bagiannya (Tutup / Kembali bila dibuka langsung). */
   hub: string;
   infoLabel: string;
+  /** Tab penerbit di satu menu (mis. Invoice IBN & U-Ditch). */
+  tabs?: { label: string; href: string; active: boolean }[];
   rows: AnakInvoiceRow[];
   q: string;
   from: string;
@@ -45,6 +48,7 @@ export function AnakInvoiceDaftar({
       <div className="zd-top">
         <BackButton fallback={hub} />
         <h1>{title}</h1>
+        {tabs && <nav className="ai-tabs" aria-label="Penerbit">{tabs.map((t) => <Link key={t.href} href={t.href} className={t.active ? "is-active" : ""} aria-current={t.active ? "page" : undefined}>{t.label}</Link>)}</nav>}
         <form method="get" action={path} className="zd-search" role="search">
           {from && <input type="hidden" name="from" value={from} />}
           {to && <input type="hidden" name="to" value={to} />}

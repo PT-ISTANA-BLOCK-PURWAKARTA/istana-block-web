@@ -14,7 +14,7 @@ export default async function FakturJual() {
   await opsAccess();
   const db = await getDb();
   // Invoice U-Ditch (IN-UD-…) terpisah dari IB: hanya di Anak Perusahaan.
-  const rows = await db.select().from(schema.salesInvoices).where(notInArray(schema.salesInvoices.issuer, ["ud", "eib"])).orderBy(desc(schema.salesInvoices.invoiceDate));
+  const rows = await db.select().from(schema.salesInvoices).where(notInArray(schema.salesInvoices.issuer, ["ud", "eib", "ibn"])).orderBy(desc(schema.salesInvoices.invoiceDate));
   return (
     <>
       <PageHead title="Faktur penjualan" />

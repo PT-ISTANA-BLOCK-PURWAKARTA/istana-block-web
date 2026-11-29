@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { requireAnak } from "@/lib/auth";
 import { opsAccess } from "@/lib/erp/ops";
+import { payslipTotals } from "@/lib/ops/payslip";
+import { setLinkedEntry } from "@/lib/ops/uditchLinks";
 import { logActivity } from "@/lib/ops/activity";
 import { isIncomeLine, parseDeductionLine, parseEarningLine, productionPay, type PayGroup, type PayKind } from "@/lib/ops/payslip";
 import { can } from "@/lib/roles";
@@ -21,6 +24,8 @@ export type SavePayslipInput = {
   note?: string | null;
   signerId?: number | null;
   signerName?: string | null;
+  /** ib (default) atau uditch (Slip Gaji U-Ditch di Anak Perusahaan). */
+  unit?: "ib" | "uditch";
 };
 
 /** "1000000|GENTENG" per baris -> [{ amount, description }] */
@@ -35,10 +40,29 @@ function baris(teks: string) {
     });
 }
 
-async function pastikanBoleh() {
+async function pastikanBoleh(unit: string = "ib") {
+  if (unit === "uditch") {
+    const user = await requireAnak("uditch", "keuangan");
+    if (!can(user.roles, "keuangan") && !can(user.roles, "uditch")) throw new Error("Tidak berhak mengelola slip gaji U-Ditch.");
+    return user;
+  }
   const { user } = await opsAccess();
   if (!can(user.roles, "keuangan")) throw new Error("Tidak berhak mengelola gaji.");
   return user;
+}
+
+const slipPath = (unit: string) => (unit === "uditch" ? "/anak-usaha/gaji" : "/akuntansi/gaji");
+
+/** Slip U-Ditch dibayar dari saldo Lina: total bersih jadi uang keluar A10 di Operational U-Ditch (bawaan Cash Lina). */
+async function syncUditchPay(db: Awaited<ReturnType<typeof getDb>>, id: string, byName: string) {
+  const [s] = await db.select().from(schema.payslips).where(eq(schema.payslips.id, id)).limit(1);
+  if (!s || s.unit !== "uditch") return setLinkedEntry(db, `gaji:${id}`, null, byName);
+  const net = payslipTotals({ earnings: s.earnings, deductions: s.deductions }).net;
+  await setLinkedEntry(db, `gaji:${id}`, {
+    entryDate: s.slipDate, account: s.payMethod && /transfer|tf/i.test(s.payMethod) ? "tf_lina" : "cash_lina", direction: "keluar",
+    item: `Gaji ${s.employeeName}${s.periodFrom && s.periodTo ? ` (${s.periodFrom} s.d. ${s.periodTo})` : ""}`, total: net, category: "A10",
+    party: s.employeeName, note: "Otomatis dari Slip Gaji U-Ditch",
+  }, byName, { keepAccount: true });
 }
 
 const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -47,7 +71,8 @@ export async function savePayslipAction(
   input: SavePayslipInput,
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   try {
-    const user = await pastikanBoleh();
+    const unit = input.unit === "uditch" ? "uditch" : "ib";
+    const user = await pastikanBoleh(unit);
     const employeeName = String(input.employeeName ?? "").trim();
     if (employeeName.length < 2 || employeeName.length > 120) {
       return { ok: false, error: "Nama karyawan / grup wajib diisi (2–120 huruf)." };
@@ -117,11 +142,11 @@ export async function savePayslipAction(
     const existingId = String(input.id ?? "").trim();
     if (existingId) {
       const [found] = await db
-        .select({ id: schema.payslips.id })
+        .select({ id: schema.payslips.id, unit: schema.payslips.unit })
         .from(schema.payslips)
         .where(eq(schema.payslips.id, existingId))
         .limit(1);
-      if (!found) return { ok: false, error: "Slip gaji tidak ditemukan." };
+      if (!found || found.unit !== unit) return { ok: false, error: "Slip gaji tidak ditemukan." };
       await db
         .update(schema.payslips)
         .set({ ...payload, updatedAt: new Date() })
@@ -131,7 +156,8 @@ export async function savePayslipAction(
         label: "Mengubah slip gaji",
         summary: `${employeeName} · ${slipDate}`,
       });
-      revalidatePath("/akuntansi/gaji");
+      await syncUditchPay(db, existingId, user.name);
+      revalidatePath(slipPath(unit));
       return { ok: true, id: existingId };
     }
 
@@ -139,14 +165,16 @@ export async function savePayslipAction(
     await db.insert(schema.payslips).values({
       id,
       ...payload,
+      unit,
       createdBy: user.id,
     });
+    await syncUditchPay(db, id, user.name);
     await logActivity(user, {
       action: "gaji.buat",
       label: "Membuat slip gaji",
       summary: `${employeeName} · ${slipDate}`,
     });
-    revalidatePath("/akuntansi/gaji");
+    revalidatePath(slipPath(unit));
     return { ok: true, id };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Gagal menyimpan slip gaji." };
@@ -155,10 +183,11 @@ export async function savePayslipAction(
 
 export async function deletePayslipAction(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    const user = await pastikanBoleh();
     const targetId = String(id ?? "").trim();
     if (!targetId) return { ok: false, error: "ID slip tidak valid." };
     const db = await getDb();
+    const [unitRow] = await db.select({ unit: schema.payslips.unit }).from(schema.payslips).where(eq(schema.payslips.id, targetId)).limit(1);
+    const user = await pastikanBoleh(unitRow?.unit ?? "ib");
     const [existing] = await db
       .select({ id: schema.payslips.id, employeeName: schema.payslips.employeeName, slipDate: schema.payslips.slipDate })
       .from(schema.payslips)
@@ -166,12 +195,13 @@ export async function deletePayslipAction(id: string): Promise<{ ok: true } | { 
       .limit(1);
     if (!existing) return { ok: false, error: "Slip gaji tidak ditemukan." };
     await db.delete(schema.payslips).where(eq(schema.payslips.id, targetId));
+    await setLinkedEntry(db, `gaji:${targetId}`, null, user.name);
     await logActivity(user, {
       action: "gaji.hapus",
       label: "Menghapus slip gaji",
       summary: `${existing.employeeName} · ${existing.slipDate}`,
     });
-    revalidatePath("/akuntansi/gaji");
+    revalidatePath(slipPath(unitRow?.unit ?? "ib"));
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Gagal menghapus slip gaji." };

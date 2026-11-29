@@ -1,6 +1,6 @@
 import { PrintButton } from "@/components/erp/PrintButton";
 import { getDb } from "@/db";
-import { requirePerm } from "@/lib/auth";
+import { requireAnak, requirePerm } from "@/lib/auth";
 import { buildPayslipA5Html, getPayslipsWithMeta, PAYSLIP_A5_STYLE, periodText } from "@/lib/ops/payslip";
 import { getSettings } from "@/lib/settings";
 
@@ -9,13 +9,15 @@ export const metadata = { title: "Cetak semua slip gaji (A5)", robots: { index: 
 export default async function CetakSemuaGaji({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string; month?: string; search?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; month?: string; search?: string; unit?: string }>;
 }) {
-  await requirePerm("keuangan");
-  const { from, to, month, search } = await searchParams;
+  const { from, to, month, search, unit: u } = await searchParams;
+  const unit = u === "uditch" ? "uditch" : "ib";
+  if (unit === "uditch") await requireAnak("uditch", "keuangan");
+  else await requirePerm("keuangan");
   const db = await getDb();
   const [slips, site] = await Promise.all([
-    getPayslipsWithMeta(db, { from, to, month, search }),
+    getPayslipsWithMeta(db, { from, to, month, search, unit }),
     getSettings(),
   ]);
 
@@ -31,7 +33,7 @@ export default async function CetakSemuaGaji({
     <div className="print-wrap">
       <style>{PAYSLIP_A5_STYLE}</style>
       <div className="print-tools no-print" style={{ maxWidth: "210mm" }}>
-        <a href="/akuntansi/gaji" className="btn btn-ghost btn-sm">
+        <a href={unit === "uditch" ? "/anak-usaha/gaji" : "/akuntansi/gaji"} className="btn btn-ghost btn-sm">
           ← Kembali ke Gaji
         </a>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

@@ -7,7 +7,7 @@ import { isDate } from "@/lib/erp/util";
 
 const wibStart = (day: string) => new Date(`${day}T00:00:00+07:00`);
 
-export async function anakInvoiceRows(issuer: "eib" | "ud", sp: { q?: string; from?: string; to?: string }) {
+export async function anakInvoiceRows(issuer: "eib" | "ud" | "ibn", sp: { q?: string; from?: string; to?: string }) {
   const db = await getDb();
   const q = (sp.q ?? "").trim();
   const from = isDate(sp.from) ? sp.from : "";

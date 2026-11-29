@@ -396,9 +396,9 @@ export function buildWeeklyItemRecap(groups: PayGroup[], meta: { from: string; t
 
 export async function getPayslipsWithMeta(
   db: DB,
-  filters?: { from?: string; to?: string; search?: string; month?: string },
+  filters?: { from?: string; to?: string; search?: string; month?: string; unit?: string },
 ): Promise<PayslipView[]> {
-  const conds = [];
+  const conds = [eq(payslips.unit, filters?.unit === "uditch" ? "uditch" : "ib")];
   const from = filters?.from?.trim();
   const to = filters?.to?.trim();
   const month = filters?.month?.trim();

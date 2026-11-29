@@ -129,7 +129,10 @@ export function PayslipWorkspace({
   kasbonBalances,
   initialRecapPayday,
   initialRecapGroups,
+  unit = "ib",
 }: {
+  /** ib = Keuangan IB; uditch = Slip Gaji U-Ditch (Anak Perusahaan, dibayar dari saldo Lina). */
+  unit?: "ib" | "uditch";
   today: string;
   canEdit: boolean;
   currentUserId: number;
@@ -208,9 +211,10 @@ export function PayslipWorkspace({
       if (filterTo) params.set("to", filterTo);
     }
     if (search.trim()) params.set("search", search.trim());
+    if (unit === "uditch") params.set("unit", "uditch");
     const qs = params.toString();
     return `/operasional/cetak/gaji${qs ? `?${qs}` : ""}`;
-  }, [filterMonth, filterFrom, filterTo, search]);
+  }, [filterMonth, filterFrom, filterTo, search, unit]);
 
   // PaydayCard dates
   const nextThu = nextThursday(today);
@@ -557,16 +561,19 @@ export function PayslipWorkspace({
         </table>
       </div>
 
-      {/* Rekap Barang Gajian Kamis (Jumat–Kamis) */}
-      <WeeklyItemRecap
-        initialPayday={initialRecapPayday}
-        initialGroups={initialRecapGroups}
-      />
+      {/* Rekap Barang Gajian Kamis (Jumat–Kamis) — khusus produksi IB */}
+      {unit === "ib" && (
+        <WeeklyItemRecap
+          initialPayday={initialRecapPayday}
+          initialGroups={initialRecapGroups}
+        />
+      )}
 
       {/* Dialog Buat / Ubah Slip Gaji */}
       {editing && (
         <SlipModal
           initial={editing}
+          unit={unit}
           slips={slips}
           employees={uniqueEmployees}
           signers={signers}
@@ -705,6 +712,7 @@ function WeeklyItemRecap({
 
 function SlipModal({
   initial,
+  unit,
   slips,
   employees,
   signers,
@@ -714,6 +722,7 @@ function SlipModal({
   onSaved,
 }: {
   initial: SlipFormState;
+  unit: "ib" | "uditch";
   slips: PayslipView[];
   employees: string[];
   signers: SignerOption[];
@@ -736,7 +745,7 @@ function SlipModal({
 
   // Muat hasil produksi otomatis saat jenis gajian mingguan dan periode terisi.
   useEffect(() => {
-    if (form.payKind !== "mingguan" || !form.periodFrom || !form.periodTo) {
+    if (unit !== "ib" || form.payKind !== "mingguan" || !form.periodFrom || !form.periodTo) {
       setProdGroups([]);
       return;
     }
@@ -750,7 +759,7 @@ function SlipModal({
     return () => {
       active = false;
     };
-  }, [form.payKind, form.periodFrom, form.periodTo]);
+  }, [form.payKind, form.periodFrom, form.periodTo, unit]);
 
   const set = (patch: Partial<SlipFormState>) => setForm((cur) => ({ ...cur, ...patch }));
   const setEarning = (idx: number, patch: Partial<EarningForm>) =>
@@ -863,6 +872,7 @@ function SlipModal({
       note: form.note.trim() || null,
       signerId: form.signerId ? Number(form.signerId) : null,
       signerName: form.signerName.trim() || null,
+      unit,
     });
     setSaving(false);
     if (!res.ok) {
@@ -1014,7 +1024,7 @@ function SlipModal({
         </div>
 
         {/* ProductionFill untuk gajian mingguan */}
-        {form.payKind === "mingguan" && form.periodFrom && form.periodTo && (
+        {unit === "ib" && form.payKind === "mingguan" && form.periodFrom && form.periodTo && (
           <div className="ps-prod-box">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
               <b className="small" style={{ color: "var(--biru-tua)" }}>

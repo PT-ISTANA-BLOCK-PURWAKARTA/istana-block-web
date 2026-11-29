@@ -19,7 +19,7 @@ export async function syncUditchIncome(db: Db, invoiceId: string) {
     db.query.salesInvoices.findFirst({ where: eq(schema.salesInvoices.id, invoiceId) }),
     db.query.uditchEntries.findFirst({ where: eq(schema.uditchEntries.sourceKey, key) }),
   ]);
-  const paid = inv && inv.issuer === "ud" && inv.status !== "batal" ? Math.round(inv.paidAmount ?? 0) : 0;
+  const paid = inv && (inv.issuer === "ud" || inv.issuer === "ibn") && inv.status !== "batal" ? Math.round(inv.paidAmount ?? 0) : 0;
   if (!inv || paid <= 0 || !inv.paidAt) {
     if (existing) await db.delete(schema.uditchEntries).where(eq(schema.uditchEntries.id, existing.id));
     return;
@@ -37,7 +37,8 @@ export async function syncUditchIncome(db: Db, invoiceId: string) {
     item: `${paid >= grandTotal ? "Pelunasan" : "DP"} invoice ${inv.number} — ${what}`.slice(0, 300),
     party: inv.customerName,
     total: paid,
-    category: "M03",
+    // U-Ditch → M03 Penjualan U-Ditch & Produk; IBN (bahan baku / material) → M04 Penjualan Aset, Material & Jasa.
+    category: inv.issuer === "ibn" ? "M04" : "M03",
     note: [`Otomatis dari pembayaran invoice ${inv.number}`, inv.paymentMethod].filter(Boolean).join(" · "),
     pic: cash ? null : "Lina",
     updatedByName: UDITCH_AUTO_BY,

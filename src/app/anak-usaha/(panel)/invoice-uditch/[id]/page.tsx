@@ -1,5 +1,5 @@
-// Detail Invoice U-Ditch (PT. Istana Block · U-Ditch): barang, status, pembayaran, cetak. Pembayaran otomatis tercatat
-// di Operational U-Ditch (M03 Penjualan U-Ditch) → saldo TF Lina / Cash Lina bertambah. Tidak masuk keuangan IB.
+// Detail Invoice U-Ditch (PT. Istana Block · U-Ditch) & Invoice IBN (CV. Istana Bangun Nusantara): barang, status, pembayaran, cetak.
+// Pembayaran otomatis tercatat di Operational U-Ditch (U-Ditch: M03, IBN: M04) → saldo TF Lina / Cash Lina bertambah. Tidak masuk keuangan IB.
 import Link from "next/link";
 import { eq, sql } from "drizzle-orm";
 import { STATUS_LABEL } from "@/components/ops/delivery/status";
@@ -15,6 +15,7 @@ import { tgl, today } from "@/lib/erp/util";
 import { ACCOUNT_BY_KEY, type UditchAccount } from "@/lib/ops/uditch";
 import { can } from "@/lib/roles";
 import { ZahirPage } from "@/components/erp/ZahirPage";
+import { UDITCH_INVOICE_COMPANY, UDITCH_INVOICE_PATH, UDITCH_INVOICE_TITLE, type UditchIssuer } from "@/components/erp/anak/UditchInvoiceEditor";
 
 export const metadata = { title: "Invoice U-Ditch" };
 export const dynamic = "force-dynamic";
@@ -28,16 +29,19 @@ export default async function InvoiceUditchDetail({ params, searchParams }: { pa
   const sp = await searchParams;
   const db = await getDb();
   const inv = await db.query.salesInvoices.findFirst({ where: eq(schema.salesInvoices.id, id) });
-  if (!inv || inv.issuer !== "ud") notFound();
+  if (!inv || (inv.issuer !== "ud" && inv.issuer !== "ibn")) notFound();
+  const issuer = inv.issuer as UditchIssuer;
+  const base = UDITCH_INVOICE_PATH[issuer];
+  const income = issuer === "ibn" ? "M04 Penjualan Material" : "M03 Penjualan U-Ditch";
   const sj = inv.orderId ? await db.all<{ id: string; number: string; date: string; status: string; driver: string | null; plate: string | null }>(sql`select d.id, d.number, d.date, d.status, dr.name driver, v.plate from ops_deliveries d left join ops_drivers dr on dr.id = d.driver_id left join ops_vehicles v on v.id = d.vehicle_id where d.order_id = ${inv.orderId} order by d.date, d.number`) : [];
   const entry = await db.query.uditchEntries.findFirst({ where: eq(schema.uditchEntries.sourceKey, `invoice:${inv.id}`) });
   const items = inv.items as unknown as InvoiceLine[];
   const t = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount);
   return (
-    <ZahirPage title={inv.number} sub={`PT. Istana Block · Invoice U-Ditch · ${inv.customerName} · ${tgl(wibDay(inv.invoiceDate))} · ${INVOICE_STATUS_LABEL[inv.status] ?? inv.status}`} hub="/anak-usaha/invoice-uditch" actions={<>
+    <ZahirPage title={inv.number} sub={`${UDITCH_INVOICE_COMPANY[issuer]} · ${UDITCH_INVOICE_TITLE[issuer]} · ${inv.customerName} · ${tgl(wibDay(inv.invoiceDate))} · ${INVOICE_STATUS_LABEL[inv.status] ?? inv.status}`} hub={base} actions={<>
         <Link href={`/akuntansi/cetak/invoice/${inv.id}`} className="btn btn-blue btn-sm">Cetak / PDF</Link>
-        {canEdit && inv.status !== "batal" && <Link href={`/anak-usaha/invoice-uditch/${inv.id}/kirim`} className="btn btn-blue btn-sm">Buat surat jalan</Link>}
-        {canEdit && <Link href={`/anak-usaha/invoice-uditch/baru?id=${inv.id}`} className="btn btn-ghost btn-sm">Ubah</Link>}
+        {canEdit && issuer === "ud" && inv.status !== "batal" && <Link href={`/anak-usaha/invoice-uditch/${inv.id}/kirim`} className="btn btn-blue btn-sm">Buat surat jalan</Link>}
+        {canEdit && <Link href={`${base}/baru?id=${inv.id}`} className="btn btn-ghost btn-sm">Ubah</Link>}
         {canEdit && inv.status === "draft" && <ActionButton action={deleteSalesInvoice.bind(null, inv.id)} label="Hapus" confirmText={`Hapus invoice ${inv.number}?`} className="btn btn-ghost btn-sm" />}
       </>}>
       {sp.ok && <p className="alert alert-ok">{sp.ok === "bayar" ? "Pembayaran tersimpan dan tercatat di Operational U-Ditch." : "Invoice tersimpan."}</p>}
@@ -60,8 +64,8 @@ export default async function InvoiceUditchDetail({ params, searchParams }: { pa
           </tfoot>
         </table>
       </div>
-      <h2 className="form-sub">Surat jalan U-Ditch</h2>
-      {sj.length ? (
+      {issuer === "ud" && <h2 className="form-sub">Surat jalan U-Ditch</h2>}
+      {issuer !== "ud" ? null : sj.length ? (
         <div className="admin-table"><table><thead><tr><th>No. SJ</th><th>Tanggal</th><th>Sopir / plat</th><th>Status</th><th /></tr></thead><tbody>
           {sj.map((d) => <tr key={d.id}><td><b>{d.number}</b></td><td>{tgl(d.date)}</td><td>{[d.driver, d.plate].filter(Boolean).join(" · ") || "belum ditugaskan"}</td><td>{STATUS_LABEL[d.status as DeliveryStatus] ?? d.status}</td><td><Link href={`/akuntansi/cetak/surat-jalan/${d.id}`} target="_blank">Cetak</Link></td></tr>)}
         </tbody></table></div>
@@ -72,7 +76,7 @@ export default async function InvoiceUditchDetail({ params, searchParams }: { pa
       </p>
       <p className="small">
         {entry ? (
-          <>Masuk Operational U-Ditch: <b>{ACCOUNT_BY_KEY[entry.account as UditchAccount]?.label ?? entry.account}</b> {rp(entry.total)} tanggal {tgl(entry.entryDate)} (M03 Penjualan U-Ditch) · </>
+          <>Masuk Operational U-Ditch: <b>{ACCOUNT_BY_KEY[entry.account as UditchAccount]?.label ?? entry.account}</b> {rp(entry.total)} tanggal {tgl(entry.entryDate)} ({income}) · </>
         ) : (
           <>Pembayaran akan otomatis masuk Operational U-Ditch (tunai → Cash Lina, transfer → TF Lina) · </>
         )}

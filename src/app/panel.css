@@ -1438,3 +1438,19 @@ table.signs6 img { max-height: 44px; max-width: 100%; display: block; margin: 0 
 .tgl-input .tgl-clear { position: relative; z-index: 1; border: 0; background: none; color: #8a94a3; font-size: 15px; line-height: 1; padding: 0 2px; cursor: pointer; }
 .tgl-input .tgl-clear:hover { color: var(--bahaya, #b42318); }
 .tgl-sep { align-self: center; font-size: 12.5px; color: #5b6675; }
+
+/* Tab penerbit di daftar invoice anak perusahaan (Invoice IBN & U-Ditch). */
+.ai-tabs { display: inline-flex; gap: 2px; margin-left: 12px; background: #e2e8f0; border-radius: 7px; padding: 2px; }
+.ai-tabs a { padding: 3px 12px; border-radius: 5px; font-size: 12.5px; font-weight: 600; color: #334155; text-decoration: none; }
+.ai-tabs a.is-active { background: #fff; color: var(--biru-tua, #0e2a6b); box-shadow: 0 1px 2px rgba(15, 23, 42, .12); }
+
+/* Input banyak transaksi (Operational U-Ditch & Kas IB): tabel isian gaya Zahir. */
+.ub-scroll { overflow-x: auto; border: 1px solid #d5dde8; border-radius: 8px; background: #fff; }
+.ub-table { width: 100%; min-width: 1280px; font-size: 12.5px; }
+.ub-table th { background: #eef2f8; color: #334155; font-size: 11.5px; font-weight: 700; text-align: left; padding: 6px 6px; border-bottom: 1px solid #d5dde8; white-space: nowrap; }
+.ub-table td { padding: 3px 4px; border-bottom: 1px solid #edf1f6; vertical-align: middle; }
+.ub-table input, .ub-table select { width: 100%; min-width: 0; min-height: 30px; padding: 3px 6px; border: 1px solid #cbd5e1; border-radius: 5px; font: inherit; font-size: 12.5px; background: #fff; }
+.ub-table input:disabled { background: #f1f5f9; }
+.ub-table .ub-wide { min-width: 200px; } .ub-table .ub-num { min-width: 110px; text-align: right; font-variant-numeric: tabular-nums; }
+.ub-table td.ub-no { color: #64748b; text-align: center; width: 28px; }
+.ub-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; } .ub-sum { margin-left: auto; font-size: 13px; color: #334155; font-variant-numeric: tabular-nums; }

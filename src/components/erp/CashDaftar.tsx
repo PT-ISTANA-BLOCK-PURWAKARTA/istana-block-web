@@ -80,6 +80,7 @@ export function CashDaftar({ kind, rows, total, q, from, to }: { kind: keyof typ
       </div>
       <div className="zd-foot">
         <Link href={`/akuntansi/kas/baru?jenis=${kind}`} className="btn btn-blue btn-sm">Baru</Link>
+        {kind !== "transfer" && <Link href={`/akuntansi/kas/banyak?jenis=${kind}`} className="btn btn-ghost btn-sm">Input banyak</Link>}
         <button type="button" className="btn btn-ghost btn-sm" disabled={!cur || busy} onClick={hapus}>{busy ? "Menghapus…" : "Hapus"}</button>
         {err && <span className="small text-bahaya" role="alert">{err}</span>}
         <span className="zd-total">Total <b>Rp{formatAmount(total)}</b></span>
