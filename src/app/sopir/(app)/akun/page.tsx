@@ -1,11 +1,11 @@
 import { PasswordForm, PinForm, ProfileForm } from "@/components/auth/AccountForms";
 import { PushToggle } from "@/components/ops/push/PushToggle";
-import { requirePerm, userHandle } from "@/lib/auth";
+import { requireModule, userHandle } from "@/lib/auth";
 
 export const metadata = { title: "Akun saya" };
 
 export default async function AkunSopir() {
-  const me = await requirePerm("antar");
+  const me = await requireModule("sopir");
   return (
     <>
       <div className="driver-head">

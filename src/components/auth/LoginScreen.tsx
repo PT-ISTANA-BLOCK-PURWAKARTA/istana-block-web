@@ -6,6 +6,7 @@ import { Icon, type IconName } from "@/components/panel/Icon";
 import { EmailLoginForm, OpsLogin } from "./LoginForms";
 
 export const APP_META: Record<ModuleKey, { icon: IconName; title: string; lead: string; how: string }> = {
+  sopir: { icon: "route", title: "Sopir", lead: "Tugas antar, peta tujuan, telepon penerima, konfirmasi muat & terkirim.", how: "Nomor HP & PIN" },
   web: { icon: "web", title: "Situs", lead: "Produk, harga, artikel, dan halaman istanablock.com.", how: "Masuk dengan email / username" },
   operasional: { icon: "truck", title: "Operasional", lead: "Pesanan, pengiriman, stok gudang, dan posisi truk.", how: "Nomor HP & PIN, atau email / username" },
   keuangan: { icon: "ledger", title: "Keuangan", lead: "Faktur, kas & bank, pembelian, gaji, kasbon, dan laporan keuangan.", how: "Masuk dengan email / username" },
@@ -20,7 +21,7 @@ export async function LoginScreen({ module, searchParams }: { module: ModuleKey;
   const me = await getCurrentAdmin();
   if (me && canOpen(me.roles, module) && e !== "email") redirect(safeNext(next, me.roles) ?? moduleHome(me.roles, module));
 
-  const needEmail = e === "email" || (me?.via === "pin" && module !== "operasional");
+  const needEmail = e === "email" || (me?.via === "pin" && !mod.pin);
   return (
     <main className="login-wrap hexpat-light">
       <div className="login-card">
@@ -46,8 +47,8 @@ export async function LoginScreen({ module, searchParams }: { module: ModuleKey;
           </p>
         )}
         {e === "akses" && !me && <p className="alert alert-error" role="alert">Akun itu tidak punya akses ke aplikasi ini.</p>}
-        {module === "operasional" ? (
-          <OpsLogin next={next ?? ""} initial={cara === "email" || needEmail ? "email" : "pin"} />
+        {mod.pin ? (
+          <OpsLogin module={module} next={next ?? ""} initial={cara === "email" || needEmail ? "email" : "pin"} />
         ) : (
           <EmailLoginForm module={module} next={next ?? ""} />
         )}

@@ -1,6 +1,7 @@
 // Cetak invoice / faktur (A4 tegak) format FAKTUR Istana Block app lama: dua halaman UTAMA (biru) + COPY (abu), cap LUNAS otomatis.
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { A5Page } from "@/components/erp/A5Page";
 import { PrintButton } from "@/components/erp/PrintButton";
 import { getDb, schema } from "@/db";
 import { requireAnyModule } from "@/lib/auth";
@@ -12,6 +13,7 @@ import { can, canOpen } from "@/lib/roles";
 export const metadata = { title: "Cetak invoice", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
+const PRODUCTS = "Paving Block, Grass Block, Genteng Beton, Batako, U-Ditch, Buis Beton, Kanstin, Dll.";
 const rp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
 const pct = (v: number) => `${v.toLocaleString("id-ID", { maximumFractionDigits: 2 })}%`;
 const longDate = (d: Date) => d.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
@@ -42,11 +44,11 @@ export default async function CetakInvoice({ params, searchParams }: { params: P
   const page = (label: string, copy: boolean) => (
     <article key={label} className={`print-page inv-page${copy ? " inv-copy" : ""}`}>
       {inv.issuer !== "polos" && (
-        <header className="print-head">
-          <div className="print-brand">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={inv.issuer === "ibn" ? "/brand/logo-ibn.png" : eib ? "/brand/logo-ekspedisi.png" : "/brand/logo-istana-block.webp"} alt="" height={44} style={{ width: "auto" }} />
-            <div><b>{company}</b>{site.address && <div>Office : {site.address}</div>}{(site.phone_office || site.phone) && <div>Phone : {[site.phone_office, site.phone || site.whatsapp].filter(Boolean).join(" · ")}</div>}</div>
+        <header className="sj-kop">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={inv.issuer === "ibn" ? "/brand/logo-ibn.png" : eib ? "/brand/logo-ekspedisi.png" : "/brand/logo-istana-block.webp"} alt="" />
+          <div>
+            <b>{company}</b>{(inv.issuer === "ib" || inv.issuer === "ud") && <div>{PRODUCTS}</div>}{site.address && <div>Office : {site.address}</div>}{(site.phone_office || site.phone) && <div>Phone : {[site.phone_office, site.phone || site.whatsapp].filter(Boolean).join(" · ")}</div>}
           </div>
         </header>
       )}
@@ -82,21 +84,25 @@ export default async function CetakInvoice({ params, searchParams }: { params: P
           {!eib && <div className="iframe"><b>PERHATIAN</b><br /><i>{INVOICE_NOTE}</i></div>}
           {bankAccount && <div className="iframe"><b>VIA TRANSFER</b><br /><i>{(bankName ?? "").replace(/^BCA\s+A\/N\s+/i, "")}</i><br /><b>{bankName?.match(/^\S+/)?.[0] ?? ""} No. {bankAccount}</b></div>}
         </div>
+        <div>
         <div className="itotalwrap">
           {inv.status === "lunas" && <div className="istamp"><b>LUNAS</b>{inv.paidAt && <small>{inv.paidAt.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Jakarta" })}</small>}</div>}
           <table className="itotal"><tbody>{totals.map(([l, v]) => <tr key={l} className={l === "Grand Total" || l === "Sisa" ? "strong" : ""}><td>{l}</td><td className="r">{rp(v)}</td></tr>)}</tbody></table>
         </div>
-      </div>
-      <div className="qsigns">
-        <div><div className="sign-title">Tanda Terima</div><div className="sign-img" /><div>(Nama Jelas)</div></div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <div><div className="sign-title">Hormat Kami,</div><div className="sign-img">{sig && <img src={sig} alt="" />}</div><div className="sign-name">{inv.signerName || ""}</div></div>
+        {/* Tanda tangan: hanya nama PIC / salesman (Hormat Kami) dan nama tamu yang ditulis sendiri (Tanda Terima). */}
+        <table className="sj signs2">
+          <thead><tr><th>Tanda Terima,</th><th>Hormat Kami,</th></tr></thead>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <tbody><tr><td>(Nama Jelas)</td><td>{sig && <img src={sig} alt="" />}{inv.signerName || ""}</td></tr></tbody>
+        </table>
+        </div>
       </div>
       {(inv.issuer === "ib" || inv.issuer === "ud") && <p className="iiso">ISO 9001:2015</p>}
     </article>
   );
   return (
-    <div className="print-wrap">
+    <div className="print-wrap a5">
+      <A5Page />
       <div className="print-tools no-print"><a href={back} className="btn btn-ghost btn-sm">← Kembali</a><PrintButton label="Cetak / simpan PDF" /></div>
       {page("UTAMA", false)}
       {page("COPY", true)}

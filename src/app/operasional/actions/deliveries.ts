@@ -412,7 +412,7 @@ export async function uploadDeliveryProof(_prev: FormState, form: FormData): Pro
     return res;
   }
   revalidatePath(`/operasional/pengiriman/${res.id}`);
-  revalidatePath(`/operasional/tugas/${res.id}`);
+  revalidatePath(`/sopir/${res.id}`);
   return { ok: "Foto bukti tersimpan." };
 }
 
@@ -519,7 +519,7 @@ export async function revertDeliveryStatus(_prev: FormState, form: FormData): Pr
   if ("error" in res) return res;
   revalidatePath(`/operasional/pengiriman/${res.id}`);
   revalidatePath("/operasional/pengiriman");
-  revalidatePath(`/operasional/tugas/${res.id}`);
+  revalidatePath(`/sopir/${res.id}`);
   return { ok: `Kembali ke status "${STATUS_LABEL[res.to]}".` };
 }
 

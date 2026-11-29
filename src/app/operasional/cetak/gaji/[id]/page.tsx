@@ -19,7 +19,7 @@ export default async function CetakSlipGaji({ params }: { params: Promise<{ id: 
   return (
     <div className="print-wrap">
       <style>{PAYSLIP_A5_STYLE}</style>
-      <div className="print-tools no-print" style={{ maxWidth: "148mm" }}>
+      <div className="print-tools no-print" style={{ maxWidth: "210mm" }}>
         <a href="/akuntansi/gaji" className="btn btn-ghost btn-sm">
           ← Kembali ke Gaji
         </a>

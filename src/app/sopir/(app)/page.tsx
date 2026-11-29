@@ -4,7 +4,7 @@ import { DeliveryStatusBadge } from "@/components/ops/delivery/StatusBadge";
 import { driverNext, DRIVER_STEP_LABEL } from "@/components/ops/delivery/status";
 import { Icon } from "@/components/panel/Icon";
 import { getDb } from "@/db";
-import { requirePerm } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { driverTrips, navUrl, phoneIn, type DriverTrip } from "@/lib/erp/driver";
 import { formatQty, tgl, today } from "@/lib/erp/util";
 
@@ -16,7 +16,7 @@ function Trip({ t }: { t: DriverTrip }) {
   const next = driverNext(t);
   return (
     <article className={`trip-card is-${t.status}`}>
-      <Link href={`/operasional/tugas/${t.id}`} className="trip-main">
+      <Link href={`/sopir/${t.id}`} className="trip-main">
         <span className="trip-top">
           <b>{t.number}</b> <DeliveryStatusBadge s={t.status} />
           <span className="trip-date">{t.date === today() ? "Hari ini" : tgl(t.date)}</span>
@@ -31,7 +31,7 @@ function Trip({ t }: { t: DriverTrip }) {
         <div className="trip-quick">
           {nav && <a href={nav} target="_blank" rel="noopener" className="btn btn-ghost btn-sm"><Icon name="route" size={16} /> Peta</a>}
           {tel && <a href={`tel:${tel}`} className="btn btn-ghost btn-sm"><Icon name="phone" size={16} /> Telepon</a>}
-          <Link href={`/operasional/tugas/${t.id}`} className="btn btn-primary btn-sm">{next ? DRIVER_STEP_LABEL[next] : "Buka"}</Link>
+          <Link href={`/sopir/${t.id}`} className="btn btn-primary btn-sm">{next ? DRIVER_STEP_LABEL[next] : "Buka"}</Link>
         </div>
       )}
     </article>
@@ -39,7 +39,7 @@ function Trip({ t }: { t: DriverTrip }) {
 }
 
 export default async function Tugas() {
-  const me = await requirePerm("antar");
+  const me = await requireModule("sopir");
   if (!me.driverId) {
     return (
       <div className="driver-empty">

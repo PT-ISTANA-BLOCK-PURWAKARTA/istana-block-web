@@ -30,7 +30,7 @@ export default async function CetakSemuaGaji({
   return (
     <div className="print-wrap">
       <style>{PAYSLIP_A5_STYLE}</style>
-      <div className="print-tools no-print" style={{ maxWidth: "148mm" }}>
+      <div className="print-tools no-print" style={{ maxWidth: "210mm" }}>
         <a href="/akuntansi/gaji" className="btn btn-ghost btn-sm">
           ← Kembali ke Gaji
         </a>
@@ -40,7 +40,7 @@ export default async function CetakSemuaGaji({
         </div>
       </div>
       {ordered.length === 0 ? (
-        <p className="alert alert-warn" style={{ maxWidth: "148mm", margin: "16px auto" }}>
+        <p className="alert alert-warn" style={{ maxWidth: "210mm", margin: "16px auto" }}>
           Tidak ada slip gaji yang cocok dengan filter cetak ini.
         </p>
       ) : (

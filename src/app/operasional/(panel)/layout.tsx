@@ -38,7 +38,7 @@ const MENU: Entry[] = [
     { href: "/operasional/lacak", label: "Lacak truk", perm: "lacak" },
     { href: "/operasional/surat-jalan", label: "Surat jalan", perm: ["pesanan", "pengiriman", "keuangan"] },
   ] },
-  { label: "Tugas antar saya", icon: "route", group: "Penjualan", tabs: [{ href: "/operasional/tugas", label: "Tugas antar saya", perm: "antar" }] },
+  { label: "Tugas antar saya", icon: "route", group: "Penjualan", tabs: [{ href: "/sopir", label: "Tugas antar saya", perm: "antar" }] },
   { label: "Pelanggan", icon: "users", group: "Penjualan", tabs: [
     { href: "/operasional/pelanggan", label: "Pelanggan", perm: ["pesanan", "pengiriman", "keuangan"] },
     { href: "/operasional/rekap-pelanggan", label: "Rekap Pelanggan", perm: "rekap_pelanggan" },

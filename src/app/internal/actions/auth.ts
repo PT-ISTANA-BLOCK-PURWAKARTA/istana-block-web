@@ -7,7 +7,7 @@ import { eq, sql } from "drizzle-orm";
 import { getDb, getEnv, schema } from "@/db";
 import { escapeLike, isValidLoginId, normalizeLoginId } from "@/lib/login-id";
 import { verifyPassword } from "@/lib/password";
-import { canOpen, effectiveRoles, moduleHome, moduleOf, normalizePhone, normalizeRoles, safeNext, type ModuleKey } from "@/lib/roles";
+import { canOpen, effectiveRoles, MODULES, moduleHome, moduleOf, normalizePhone, normalizeRoles, safeNext, type ModuleKey } from "@/lib/roles";
 import { SESSION_COOKIE, cookieOptions, signSession } from "@/lib/session";
 
 const WINDOW = 15 * 60; // detik
@@ -101,8 +101,8 @@ export async function loginEmail(module: ModuleKey, _prev: LoginState, form: For
   redirect(dest);
 }
 
-/** Masuk aplikasi operasional dengan nomor HP + PIN 6 digit (gudang, sopir, staf lapangan). */
-export async function loginPin(_prev: LoginState, form: FormData): Promise<LoginState> {
+/** Masuk aplikasi Operasional (gudang, staf lapangan) atau Sopir dengan nomor HP + PIN 6 digit. */
+export async function loginPin(module: ModuleKey, _prev: LoginState, form: FormData): Promise<LoginState> {
   const phone = normalizePhone(form.get("phone"));
   const pin = String(form.get("pin") ?? "").trim();
   if (!phone) return { error: "Nomor HP tidak valid. Contoh: 0812 3456 7890." };
@@ -123,7 +123,9 @@ export async function loginPin(_prev: LoginState, form: FormData): Promise<Login
   }
 
   const roles = effectiveRoles(normalizeRoles(user.roles), "pin");
-  if (!canOpen(roles, "operasional")) return { error: "Akun ini belum diberi peran operasional, gudang, atau sopir. Minta pemilik mengatur perannya." };
+  // Salah pintu (sopir lewat Operasional atau sebaliknya) → tetap masuk, langsung ke aplikasi PIN yang memang boleh dibuka.
+  const target = canOpen(roles, module) ? module : MODULES.find((m) => m.pin && canOpen(roles, m.key))?.key;
+  if (!target) return { error: "Akun ini belum diberi peran operasional, gudang, atau sopir. Minta pemilik mengatur perannya." };
 
   await db.delete(schema.loginAttempts).where(eq(schema.loginAttempts.key, accKey));
   try {
@@ -131,7 +133,7 @@ export async function loginPin(_prev: LoginState, form: FormData): Promise<Login
   } catch {
     return { error: SERVER_NOT_READY };
   }
-  redirect(safeNext(form.get("next"), roles) ?? moduleHome(roles, "operasional"));
+  redirect((target === module ? safeNext(form.get("next"), roles) : null) ?? moduleHome(roles, target));
 }
 
 export async function logout() {

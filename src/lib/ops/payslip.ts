@@ -486,18 +486,18 @@ export function longSlipDate(day: string): string {
 }
 
 export const PAYSLIP_A5_STYLE = `
-@page { size: A5 portrait; margin: 10mm; }
+@page { size: A5 landscape; margin: 6mm; }
 .ps-sheet-list { display: flex; flex-direction: column; gap: 18px; align-items: center; }
 .ps-sheet {
   --doc: #2f5fae;
   width: 100%;
-  max-width: 148mm;
+  max-width: 210mm;
   background: #fff;
   color: #111;
-  padding: 10mm;
+  padding: 6mm 7mm;
   box-shadow: 0 8px 30px rgba(14, 42, 107, .12);
-  font-size: 9pt;
-  line-height: 1.35;
+  font-size: 8.5pt;
+  line-height: 1.3;
 }
 .ps-sheet.is-copy { --doc: #4a4a4a; }
 .ps-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 2px solid var(--doc); padding-bottom: 6px; }
@@ -511,7 +511,7 @@ table.ps-meta td { padding: 1px 0; }
 table.ps-meta td.r { text-align: right; }
 table.ps { width: 100%; border-collapse: collapse; font-size: 8pt; }
 table.ps th { background: var(--doc); color: #fff; font-weight: 700; padding: 3px 4px; border: 1px solid var(--doc); }
-table.ps td { border: 1px solid var(--doc); padding: 2px 4px; height: 15px; }
+table.ps td { border: 1px solid var(--doc); padding: 1px 4px; height: 13px; }
 table.ps tbody td { border-top: none; border-bottom: none; }
 table.ps tbody tr:last-child td:not(.gap) { border-bottom: 1px solid var(--doc); }
 table.ps th.gap, table.ps td.gap { background: none !important; border: none !important; width: 7px; padding: 0; }
@@ -521,7 +521,7 @@ table.ps .c { text-align: center; }
 table.ps .r { text-align: right; font-variant-numeric: tabular-nums; }
 .ps-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
 .ps-signs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: center; font-size: 8pt; }
-.ps-sign-box { display: flex; flex-direction: column; justify-content: space-between; min-height: 68px; }
+.ps-sign-box { display: flex; flex-direction: column; justify-content: space-between; min-height: 58px; }
 .ps-sign-box img { max-height: 38px; width: auto; margin: 2px auto; object-fit: contain; }
 .ps-sign-name { border-top: 1px solid #222; padding-top: 2px; font-weight: 700; }
 .ps-kasbon { border: 1px solid var(--doc); padding: 4px 6px; font-size: 7.5pt; min-height: 28px; white-space: pre-line; }

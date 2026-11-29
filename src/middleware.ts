@@ -53,6 +53,7 @@ function gone() {
 }
 
 const PANELS = [
+  { base: "/sopir", login: "/sopir/masuk" },
   { base: "/situs", login: "/situs/masuk" },
   { base: "/akuntansi", login: "/akuntansi/masuk" },
   { base: "/operasional", login: "/operasional/masuk" },
@@ -65,6 +66,8 @@ function oldPanelPath(path: string) {
   if (path === "/admin/pengguna") return "/internal/pengguna";
   if (path.startsWith("/admin/")) return `/situs/${path.slice(7)}`;
   if (path === "/keuangan" || path.startsWith("/keuangan/")) return `/akuntansi${path.slice(9)}`;
+  // Halaman sopir pindah ke aplikasi Sopir (29/11): tautan notifikasi lama tetap jalan.
+  if (path === "/operasional/tugas" || path.startsWith("/operasional/tugas/")) return `/sopir${path.slice(18)}`;
   return null;
 }
 

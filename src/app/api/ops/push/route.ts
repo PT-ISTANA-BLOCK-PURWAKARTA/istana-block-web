@@ -13,7 +13,7 @@ async function guard(req: Request, mutating: boolean) {
     if (origin && origin !== new URL(req.url).origin) return { error: json(403, { ok: false, error: "Asal permintaan tidak dikenal." }) };
   }
   const me = await getCurrentAdmin();
-  if (!me || !canOpen(me.roles, "operasional")) return { error: json(401, { ok: false, error: "Masuk dulu ke aplikasi operasional." }) };
+  if (!me || !(canOpen(me.roles, "operasional") || canOpen(me.roles, "sopir"))) return { error: json(401, { ok: false, error: "Masuk dulu ke aplikasi operasional." }) };
   return { me };
 }
 

@@ -36,10 +36,10 @@ export function EmailLoginForm({ module, next, autoFocus = true }: { module: Mod
   );
 }
 
-export function PinLoginForm({ next }: { next: string }) {
+export function PinLoginForm({ module, next }: { module: ModuleKey; next: string }) {
   const [show, setShow] = useState(false);
   return (
-    <ActionForm action={loginPin} className="stack login-form">
+    <ActionForm action={loginPin.bind(null, module)} className="stack login-form">
       <input type="hidden" name="next" value={next} />
       <div className="field">
         <label htmlFor="phone">Nomor HP</label>
@@ -74,8 +74,8 @@ export function PinLoginForm({ next }: { next: string }) {
   );
 }
 
-/** Operasional: staf lapangan memakai nomor HP + PIN, pemilik/admin bisa memakai email atau username. */
-export function OpsLogin({ next, initial }: { next: string; initial: "pin" | "email" }) {
+/** Operasional & Sopir: staf lapangan / sopir memakai nomor HP + PIN, pemilik/admin bisa memakai email atau username. */
+export function OpsLogin({ module, next, initial }: { module: ModuleKey; next: string; initial: "pin" | "email" }) {
   const [tab, setTab] = useState(initial);
   return (
     <>
@@ -87,7 +87,7 @@ export function OpsLogin({ next, initial }: { next: string; initial: "pin" | "em
           <Icon name="mail" size={18} /> Email / Username
         </button>
       </div>
-      {tab === "pin" ? <PinLoginForm next={next} /> : <EmailLoginForm module="operasional" next={next} />}
+      {tab === "pin" ? <PinLoginForm module={module} next={next} /> : <EmailLoginForm module={module} next={next} />}
       {tab === "email" && <p className="small muted login-help">Untuk pemilik dan admin kantor yang punya akun email atau username.</p>}
     </>
   );

@@ -300,6 +300,7 @@ a.kpi:hover .k-label { color: var(--biru); }
 .app-web { --app: #4d66a8; --app-soft: #e3e9f5; }
 .app-operasional { --app: #d63f12; --app-soft: #ffe6dc; }
 .app-anak { --app: #6d3fc0; --app-soft: #ece6fb; }
+.app-sopir { --app: #0f8a5f; --app-soft: #dcf5ea; }
 .app-keuangan { --app: #1d6b3a; --app-soft: #dff3e6; }
 .app-mark { display: inline-grid; place-items: center; width: 56px; height: 56px; flex: none; clip-path: var(--hex); background: var(--app, var(--biru)); color: #fff; }
 
@@ -1398,4 +1399,27 @@ table.signs6 img { max-height: 44px; max-width: 100%; display: block; margin: 0 
   .zpg > .zd-top, .zpg > .zpg-sub, .zpg > .zd-foot { display: none !important; }
   .zpg { border: 0; box-shadow: none; padding: 0; }
   .zpg .admin-table { max-height: none; overflow: visible; border: 0; }
+}
+/* ===== Invoice, surat jalan, slip gaji: kertas A5 dimiringkan (landscape, selebar A4) — kop ala surat jalan, tabel biru ===== */
+.a5 .print-page { max-width: 210mm; min-height: 148mm; padding: 6mm 7mm; gap: 5px; font-size: 11px; line-height: 1.3; margin-bottom: 14px; }
+.a5 .sj-kop { position: relative; justify-content: center; text-align: center; border-bottom: 2px solid #000; padding-bottom: 4px; }
+.a5 .sj-kop > img { position: absolute; left: 0; top: 0; height: 40px; }
+.a5 .sj-kop b { font-size: 15px; } .a5 .sj-kop div div { font-size: 9px; line-height: 1.25; }
+.a5 .sjtitle { margin: 2px 0 0; } .a5 .sjtitle span { font-size: 15px; } .a5 .sjtitle b { padding: 1px 12px; font-size: 10px; }
+.a5 table.sj th { font-size: 10px; padding: 2px 4px; } .a5 table.sj td { font-size: 11px; padding: 2px 4px; } .a5 table.sj td.tall { height: 38px; }
+.a5 table.sj.items tr.empty td { height: 13px; } .a5 .sjgrid { gap: 6px; }
+.a5 .sjnote { font-size: 9.5px; padding: 2px 5px; line-height: 1.3; }
+.a5 table.signs6 td { height: 50px; } .a5 table.signs6 img, .a5 table.signs2 img { max-height: 34px; }
+.a5 table.signs2 td { height: 50px; text-align: center; vertical-align: bottom; } .a5 table.signs2 th { width: 50%; }
+.a5 table.signs2 img { display: block; margin: 0 auto; max-width: 100%; }
+.a5 .sjprinted { font-size: 8.5px; }
+.a5 .ihead { gap: 8px; } .a5 .ibox { width: 270px; } .a5 table.imeta td { font-size: 11px; }
+.a5 table.iitems th, .a5 table.iitems td { font-size: 11px; padding: 2px 5px; } .a5 table.iitems tr.empty td { height: 13px; }
+.a5 .ifoot { gap: 10px; } .a5 .iframe { font-size: 10.5px; padding: 2px 5px; margin-bottom: 3px; }
+.a5 table.itotal td { font-size: 11.5px; padding: 0 6px; } .a5 .inote { margin: 0 0 2px; } .a5 .itext { font-size: 11px; margin: 0 0 3px; }
+.a5 .iiso { font-size: 9px; }
+.a5 .istamp b { font-size: 22px; }
+@media print {
+  .a5 .print-page { min-height: auto; padding: 0; margin: 0; max-width: none; }
+  .a5 .inv-page, .a5 .sj-page { margin-bottom: 0; }
 }

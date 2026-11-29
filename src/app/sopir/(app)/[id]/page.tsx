@@ -11,7 +11,7 @@ import { driverBase, driverNext } from "@/components/ops/delivery/status";
 import { Icon } from "@/components/panel/Icon";
 import { getDb } from "@/db";
 import { MAX_DELIVERY_PROOFS } from "@/db/erp";
-import { requirePerm } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { driverTrips, navUrl, phoneIn } from "@/lib/erp/driver";
 import { formatQty, tgl } from "@/lib/erp/util";
 import { proofRowCount } from "@/lib/ops/deliveries";
@@ -21,7 +21,7 @@ export const metadata = { title: "Surat jalan" };
 const jam = (t: number | null) => (t ? new Date(t * 1000).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }) : "");
 
 export default async function TugasDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
-  const me = await requirePerm("antar");
+  const me = await requireModule("sopir");
   const { id } = await params;
   const { ok } = await searchParams;
   if (!me.driverId) notFound();
@@ -43,7 +43,7 @@ export default async function TugasDetail({ params, searchParams }: { params: Pr
   return (
     <>
       <AutoRefresh seconds={30} />
-      <Link href="/operasional/tugas" className="login-back"><Icon name="back" size={16} /> Semua tugas</Link>
+      <Link href="/sopir" className="login-back"><Icon name="back" size={16} /> Semua tugas</Link>
       <Ok ok={ok} />
       <div className="driver-head">
         <h1>{t.number}</h1>

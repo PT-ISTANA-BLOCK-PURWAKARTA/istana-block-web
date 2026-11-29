@@ -1,5 +1,6 @@
 // Surat jalan format Zahir (sama seperti app lama): tanpa harga, sopir & nomor polisi, 6 kotak tanda tangan
 // (Hormat Kami / Sopir / Control Qty 1 & 2 / Cek Security / Penerima). Dua lembar: LEMBAR ASLI (biru) & LEMBAR COPY (abu).
+import { A5Page } from "@/components/erp/A5Page";
 import { PrintButton } from "@/components/erp/PrintButton";
 
 export type SuratJalanData = {
@@ -56,7 +57,8 @@ export function SuratJalanSheet({ data, kop, back, printedBy }: { data: SuratJal
     </article>
   );
   return (
-    <div className="print-wrap">
+    <div className="print-wrap a5">
+      <A5Page />
       <div className="print-tools no-print"><a href={back} className="btn btn-ghost btn-sm">← Kembali</a><PrintButton label="Cetak / simpan PDF" /></div>
       {page("LEMBAR ASLI", false)}
       {page("LEMBAR COPY", true)}

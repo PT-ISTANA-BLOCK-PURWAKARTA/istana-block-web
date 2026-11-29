@@ -37,7 +37,7 @@ const num = (v: unknown) => (v == null ? null : Number(v));
 
 /**
  * Surat jalan milik seorang sopir: yang belum selesai, plus yang terkirim kemarin & hari ini.
- * Catatan dilewatkan hidePrices di sini, jadi layar mana pun di /operasional/tugas tidak pernah menerima nominal harga.
+ * Catatan dilewatkan hidePrices di sini, jadi layar mana pun di /sopir tidak pernah menerima nominal harga.
  */
 export async function driverTrips(db: DB, driverId: string, onlyId?: string): Promise<DriverTrip[]> {
   const since = addDays(today(), -1);

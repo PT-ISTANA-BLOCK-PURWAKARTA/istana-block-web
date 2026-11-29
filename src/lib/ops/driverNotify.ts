@@ -42,7 +42,7 @@ export async function notifyDriver(db: DB, driverId: string | null | undefined, 
       : kind === "dimuat" ? `Barang sudah dimuat. ${base}`
       : base;
     const env = await getEnv();
-    await pushToUsers(db, env, ids, { title, body, url: `/operasional/tugas/${deliveryId}`, tag: `delivery-${deliveryId}` });
+    await pushToUsers(db, env, ids, { title, body, url: `/sopir/${deliveryId}`, tag: `delivery-${deliveryId}` });
   } catch {
     // push bersifat tambahan; abaikan
   }

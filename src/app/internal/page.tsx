@@ -9,7 +9,7 @@ import { logout } from "./actions/auth";
 export const metadata: Metadata = { title: "Aplikasi internal", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-/** Pintu masuk semua aplikasi internal: pilih Situs, Operasional, atau Keuangan. */
+/** Pintu masuk semua aplikasi internal: Sopir, Situs, Operasional, Keuangan, Anak Perusahaan. */
 export default async function Internal({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
   const { e } = await searchParams;
   const me = await getCurrentAdmin();
@@ -36,7 +36,7 @@ export default async function Internal({ searchParams }: { searchParams: Promise
         <h1 id="portal-title">{me ? `Halo, ${me.name.split(" ")[0]}. Buka aplikasi:` : "Masuk ke aplikasi kerja"}</h1>
         <p className="portal-lead">
           {!me
-            ? "Pilih aplikasi sesuai pekerjaan Anda. Staf gudang, sopir, dan lapangan masuk ke Operasional dengan nomor HP & PIN."
+            ? "Pilih aplikasi sesuai pekerjaan Anda. Sopir masuk ke Sopir; staf gudang & lapangan ke Operasional — keduanya dengan nomor HP & PIN."
             : MODULES.every((m) => canOpen(me.roles, m.key))
               ? "Semua aplikasi terbuka untuk akun Anda."
               : "Aplikasi yang bukan bagian Anda tetap tampil, tapi terkunci. Masuk dengan akun lain bila perlu."}

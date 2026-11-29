@@ -129,12 +129,14 @@ export function can(roles: readonly Role[], perm: Perm) {
   return roles.some((r) => ROLE_PERMS[r]?.includes(perm));
 }
 
-export type ModuleKey = "web" | "keuangan" | "operasional" | "anak";
+export type ModuleKey = "sopir" | "web" | "keuangan" | "operasional" | "anak";
 export type Via = "pw" | "pin";
 
 export const MODULES: { key: ModuleKey; href: string; login: string; label: string; perms: Perm[]; pin: boolean }[] = [
+  // Sopir: aplikasi sendiri (keputusan pemilik 29/11) — daftar tugas antar, peta, konfirmasi muat & terkirim. Masuk dengan nomor HP & PIN.
+  { key: "sopir", href: "/sopir", login: "/sopir/masuk", label: "Sopir", perms: ["antar"], pin: true },
   { key: "web", href: "/situs", login: "/situs/masuk", label: "Situs", perms: ["web"], pin: false },
-  { key: "operasional", href: "/operasional", login: "/operasional/masuk", label: "Operasional", perms: ["lihat_ops", "antar"], pin: true },
+  { key: "operasional", href: "/operasional", login: "/operasional/masuk", label: "Operasional", perms: ["lihat_ops"], pin: true },
   { key: "keuangan", href: "/akuntansi", login: "/akuntansi/masuk", label: "Keuangan", perms: ["keuangan"], pin: false },
   { key: "anak", href: "/anak-usaha", login: "/anak-usaha/masuk", label: "Anak Perusahaan", perms: ["ekspedisi", "uditch", "keuangan"], pin: false },
 ];
@@ -156,9 +158,8 @@ export function canOpen(roles: readonly Role[], module: ModuleKey) {
   return moduleOf(module).perms.some((p) => can(roles, p));
 }
 
-/** Halaman awal sebuah aplikasi untuk peran ini (sopir langsung ke daftar tugasnya). */
-export function moduleHome(roles: readonly Role[], module: ModuleKey) {
-  if (module === "operasional" && !can(roles, "lihat_ops") && can(roles, "antar")) return "/operasional/tugas";
+/** Halaman awal sebuah aplikasi. */
+export function moduleHome(_roles: readonly Role[], module: ModuleKey) {
   return moduleOf(module).href;
 }
 
@@ -177,8 +178,6 @@ export function safeNext(next: unknown, roles: readonly Role[]) {
   const mod = MODULES.find((m) => n === m.href || n.startsWith(`${m.href}/`));
   if (!mod || n.startsWith(mod.login)) return null;
   if (!canOpen(roles, mod.key)) return null;
-  // Sopir hanya punya halaman tugas.
-  if (mod.key === "operasional" && !can(roles, "lihat_ops") && !n.startsWith("/operasional/tugas")) return null;
   return n;
 }
 
