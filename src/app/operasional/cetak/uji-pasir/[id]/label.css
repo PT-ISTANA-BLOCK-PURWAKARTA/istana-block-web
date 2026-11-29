@@ -1,6 +1,6 @@
 /* Label uji lumpur A5 "LABORATORIUM BETON". Warna sel mengikuti kartu fisik yang ditempel di gelas ukur. */
 .sand-label { max-width: 150mm; margin: 0 auto; background: #fff; color: #111; padding: 14px; box-shadow: 0 10px 40px rgba(14, 42, 107, .12); }
-.sand-label-table { border-collapse: collapse; width: 100%; }
+.sand-label-table { border-collapse: separate; border-spacing: 0; width: 100%; }
 .sand-label-table td { border: 1.5px solid #333; padding: 6px 10px; font-size: 12pt; }
 .sl-logo { width: 30%; background: #f5a93c; text-align: center; }
 .sl-logo img { height: 62px; width: auto; }
@@ -25,3 +25,8 @@
 .sl-signs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; font-size: 9pt; }
 .sl-signs .qc-signblock { min-width: 0; font-size: 9pt; }
 .sl-signs .qc-sig-img, .sl-signs .qc-sig-space { height: 40px; }
+
+/* Garis tabel tidak hilang saat zoom/skala layar tak bulat: model separate, garis atas/kiri sel hanya di baris/kolom pertama (tidak dobel). */
+:is(.sand-label-table) { border-collapse: separate !important; border-spacing: 0 !important; }
+:is(.sand-label-table) > :is(thead, tbody) ~ :is(tbody, tfoot) > tr > *, :is(.sand-label-table) > * > tr + tr > * { border-top-width: 0 !important; }
+:is(.sand-label-table) tr > * + * { border-left-width: 0 !important; }

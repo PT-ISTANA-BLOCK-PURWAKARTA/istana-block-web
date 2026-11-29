@@ -569,7 +569,7 @@ textarea.ui-site-ctrl:focus {
 .rte-content hr.ProseMirror-selectednode { border-top-color: var(--oranye); }
 .rte-content ul, .rte-content ol { padding-left: 1.4em; }
 .rte-content li > p { margin: 0 0 4px; }
-.rte-content table { width: 100%; border-collapse: collapse; font-size: 15.5px; line-height: 1.45; table-layout: fixed; }
+.rte-content table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 15.5px; line-height: 1.45; table-layout: fixed; }
 .rte-content th, .rte-content td { position: relative; border: 1px solid var(--garis); padding: 8px 10px; vertical-align: top; text-align: left; }
 .rte-content th { background: #eef2fa; font-size: 14px; color: var(--biru-tua); }
 .rte-content th p, .rte-content td p { margin: 0; }
@@ -622,3 +622,8 @@ textarea.ui-site-ctrl:focus {
 }
 .trend-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 @media print { .trend-wrap { overflow: visible; } }
+
+/* Garis tabel tidak hilang saat zoom/skala layar tak bulat: model separate, garis atas/kiri sel hanya di baris/kolom pertama (tidak dobel). */
+:is(.rte-content table) { border-collapse: separate !important; border-spacing: 0 !important; }
+:is(.rte-content table) > :is(thead, tbody) ~ :is(tbody, tfoot) > tr > *, :is(.rte-content table) > * > tr + tr > * { border-top-width: 0 !important; }
+:is(.rte-content table) tr > * + * { border-left-width: 0 !important; }

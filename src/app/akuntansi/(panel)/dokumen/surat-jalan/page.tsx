@@ -5,6 +5,8 @@ import { STATUS_LABEL } from "@/components/ops/delivery/status";
 import { PageHead } from "@/components/erp/ui";
 import { getDb } from "@/db";
 import type { DeliveryStatus } from "@/db/erp";
+import { TanggalInput } from "@/components/erp/TanggalInput";
+import { dateRange } from "@/lib/erp/dateFilter";
 import { requireModule } from "@/lib/auth";
 
 export const metadata = { title: "Surat Jalan" };
@@ -13,11 +15,11 @@ export const dynamic = "force-dynamic";
 type Row = { id: string; number: string; date: string; status: DeliveryStatus; po: string; customer: string | null; invoice: string | null; invoice_id: string | null; driver: string | null; plate: string | null; items: string | null };
 type Note = { id: string; issuer: string; number: string; note_date: string; customer_name: string; po_number: string | null; driver_name: string | null; plate: string | null; pickup: number };
 
-export default async function DaftarSuratJalan({ searchParams }: { searchParams: Promise<{ q?: string; bulan?: string; tab?: string; status?: string }> }) {
+export default async function DaftarSuratJalan({ searchParams }: { searchParams: Promise<{ q?: string; bulan?: string; dari?: string; sampai?: string; tab?: string; status?: string }> }) {
   await requireModule("keuangan");
   const sp = await searchParams;
   const db = await getDb();
-  const month = /^\d{4}-\d{2}$/.test(sp.bulan ?? "") ? sp.bulan! : "";
+  const { dari, sampai } = dateRange(sp);
   const term = `%${(sp.q ?? "").trim()}%`;
   const tab = sp.tab === "arsip" ? "arsip" : "sj";
   const rows = tab === "sj" ? await db.all<Row>(sql`
@@ -25,12 +27,12 @@ export default async function DaftarSuratJalan({ searchParams }: { searchParams:
       (select group_concat(coalesce(i.name, ol.description) || ' ' || dl.qty || ' ' || ol.unit, ' · ') from ops_delivery_lines dl join ops_order_lines ol on ol.id = dl.order_line_id left join fin_items i on i.id = dl.item_id where dl.delivery_id = d.id) items
     from ops_deliveries d join ops_orders o on o.id = d.order_id left join fin_contacts c on c.id = o.contact_id
     left join ops_sales_invoices si on si.order_id = o.id left join ops_drivers dr on dr.id = d.driver_id left join ops_vehicles v on v.id = d.vehicle_id
-    where d.number not like 'SJ-UD/%' and (${month} = '' or substr(d.date, 1, 7) = ${month}) and (${sp.status ?? ""} = '' or d.status = ${sp.status ?? ""})
+    where d.number not like 'SJ-UD/%' and (${dari} = '' or substr(d.date, 1, 10) >= ${dari}) and (${sampai} = '' or substr(d.date, 1, 10) <= ${sampai}) and (${sp.status ?? ""} = '' or d.status = ${sp.status ?? ""})
       and (d.number like ${term} or o.number like ${term} or coalesce(c.name, '') like ${term} or coalesce(si.number, '') like ${term} or coalesce(o.external_ref, '') like ${term})
     order by d.date desc, d.number desc limit 500`) : [];
   const notes = tab === "arsip" ? await db.all<Note>(sql`
     select id, issuer, number, note_date, customer_name, po_number, driver_name, plate, pickup from ops_delivery_notes
-    where issuer <> 'ibn' and (${month} = '' or substr(note_date, 1, 7) = ${month}) and (number like ${term} or customer_name like ${term} or coalesce(po_number, '') like ${term})
+    where issuer <> 'ibn' and (${dari} = '' or substr(note_date, 1, 10) >= ${dari}) and (${sampai} = '' or substr(note_date, 1, 10) <= ${sampai}) and (number like ${term} or customer_name like ${term} or coalesce(po_number, '') like ${term})
     order by note_date desc, seq desc limit 500`) : [];
   const waiting = rows.filter((r) => r.status === "dijadwalkan" && !r.driver).length;
   return (
@@ -45,7 +47,7 @@ export default async function DaftarSuratJalan({ searchParams }: { searchParams:
       <form className="filter-bar" method="get">
         {tab === "arsip" && <input type="hidden" name="tab" value="arsip" />}
         <input name="q" defaultValue={sp.q} placeholder="Cari nomor, pelanggan, invoice, PO" aria-label="Cari" />
-        <input type="month" name="bulan" defaultValue={month} aria-label="Bulan" />
+        <TanggalInput name="dari" defaultValue={dari} label="Dari tanggal" /><span className="tgl-sep">s.d.</span><TanggalInput name="sampai" defaultValue={sampai} label="Sampai tanggal" />
         {tab === "sj" && <select name="status" defaultValue={sp.status ?? ""} aria-label="Status"><option value="">Semua status</option>{Object.entries(STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
         <button className="btn btn-ghost btn-sm">Tampilkan</button>
       </form>

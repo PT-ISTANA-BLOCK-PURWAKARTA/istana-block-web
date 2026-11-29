@@ -506,10 +506,10 @@ export const PAYSLIP_A5_STYLE = `
 .ps-brand h2 { margin: 0; font-size: 11pt; color: var(--doc); letter-spacing: .02em; }
 .ps-brand p { margin: 2px 0 0; font-size: 7pt; color: #444; }
 .ps-title { border: 1.5px solid var(--doc); color: var(--doc); font-size: 11pt; font-weight: 700; letter-spacing: .06em; padding: 3px 10px; white-space: nowrap; }
-table.ps-meta { width: 100%; margin: 6px 0 4px; font-size: 8.5pt; border-collapse: collapse; }
+table.ps-meta { width: 100%; margin: 6px 0 4px; font-size: 8.5pt; border-collapse: separate; border-spacing: 0; }
 table.ps-meta td { padding: 1px 0; }
 table.ps-meta td.r { text-align: right; }
-table.ps { width: 100%; border-collapse: collapse; font-size: 8pt; }
+table.ps { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 8pt; }
 table.ps th { background: var(--doc); color: #fff; font-weight: 700; padding: 3px 4px; border: 1px solid var(--doc); }
 table.ps td { border: 1px solid var(--doc); padding: 1px 4px; height: 13px; }
 table.ps tbody td { border-top: none; border-bottom: none; }
@@ -525,8 +525,13 @@ table.ps .r { text-align: right; font-variant-numeric: tabular-nums; }
 .ps-sign-box img { max-height: 38px; width: auto; margin: 2px auto; object-fit: contain; }
 .ps-sign-name { border-top: 1px solid #222; padding-top: 2px; font-weight: 700; }
 .ps-kasbon { border: 1px solid var(--doc); padding: 4px 6px; font-size: 7.5pt; min-height: 28px; white-space: pre-line; }
-table.ps-total { width: 100%; border-collapse: collapse; margin-top: 4px; }
+table.ps-total { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 4px; }
 table.ps-total td { border: 1.5px solid var(--doc); padding: 4px 6px; font-size: 9.5pt; font-weight: 700; color: var(--doc); }
+/* Garis tabel tidak hilang saat zoom/skala layar tak bulat: model separate, garis atas/kiri sel hanya di baris/kolom pertama (tidak dobel). */
+:is(table.ps, table.ps-total, table.rk-table) { border-collapse: separate !important; border-spacing: 0 !important; }
+:is(table.ps, table.ps-total, table.rk-table) > :is(thead, tbody) ~ :is(tbody, tfoot) > tr > *, :is(table.ps, table.ps-total, table.rk-table) > * > tr + tr > * { border-top-width: 0 !important; }
+:is(table.ps, table.ps-total, table.rk-table) tr > * + * { border-left-width: 0 !important; }
+table.ps tr > .gap + * { border-left-width: 1px !important; }
 table.ps-total td.r { text-align: right; font-variant-numeric: tabular-nums; }
 .ps-note { font-size: 7.5pt; margin: 4px 0 0; color: #333; white-space: pre-line; }
 @media print {
@@ -561,8 +566,13 @@ export const REKAP_A5_STYLE = `
 .rk-brand span { display: block; font-size: 7pt; color: #444; }
 .rk-title { text-align: center; margin: 6px 0 2px; font-size: 12pt; font-weight: 700; color: #0e2a6b; }
 .rk-meta { text-align: center; margin: 0 0 10px; font-size: 8.5pt; color: #333; }
-table.rk-table { width: 100%; border-collapse: collapse; font-size: 8.5pt; margin-bottom: 10px; page-break-inside: avoid; break-inside: avoid; }
+table.rk-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 8.5pt; margin-bottom: 10px; page-break-inside: avoid; break-inside: avoid; }
 table.rk-table th, table.rk-table td { border: 1px solid #334155; padding: 3px 5px; }
+/* Garis tabel tidak hilang saat zoom/skala layar tak bulat: model separate, garis atas/kiri sel hanya di baris/kolom pertama (tidak dobel). */
+:is(table.ps, table.ps-total, table.rk-table) { border-collapse: separate !important; border-spacing: 0 !important; }
+:is(table.ps, table.ps-total, table.rk-table) > :is(thead, tbody) ~ :is(tbody, tfoot) > tr > *, :is(table.ps, table.ps-total, table.rk-table) > * > tr + tr > * { border-top-width: 0 !important; }
+:is(table.ps, table.ps-total, table.rk-table) tr > * + * { border-left-width: 0 !important; }
+table.ps tr > .gap + * { border-left-width: 1px !important; }
 table.rk-table thead tr:first-child th { background: #0e2a6b; color: #fff; text-align: left; font-size: 9.5pt; }
 table.rk-table thead tr:nth-child(2) th { background: #eef3fb; color: #0e2a6b; font-size: 8pt; }
 table.rk-table .c { text-align: center; }

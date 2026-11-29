@@ -1,9 +1,11 @@
-// Invoice penjualan (Keuangan): daftar per bulan + cari + status + penerbit. Dibuat hanya di Keuangan; Operasional melihat saja.
+// Invoice penjualan (Keuangan): daftar per rentang tanggal (DD/MM/YYYY) + cari + status + penerbit. Dibuat hanya di Keuangan; Operasional melihat saja.
 // Invoice U-Ditch (PT. Istana Block · U-Ditch, IN-UD-…) terpisah dari keuangan IB → hanya di Anak Perusahaan › Invoice U-Ditch.
 import Link from "next/link";
 import { and, desc, eq, gte, like, lt, notInArray, or } from "drizzle-orm";
 import { PageHead } from "@/components/erp/ui";
 import { getDb, schema } from "@/db";
+import { TanggalInput } from "@/components/erp/TanggalInput";
+import { dateBounds, dateRange } from "@/lib/erp/dateFilter";
 import { requireModule } from "@/lib/auth";
 import { INVOICE_ISSUERS, INVOICE_STATUS_LABEL, invoiceTotals, type InvoiceLine } from "@/lib/erp/salesInvoice";
 
@@ -13,14 +15,13 @@ export const dynamic = "force-dynamic";
 const rp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
 const tanggal = (d: Date) => d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 
-export default async function DaftarInvoice({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; penerbit?: string; bulan?: string }> }) {
+export default async function DaftarInvoice({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; penerbit?: string; bulan?: string; dari?: string; sampai?: string }> }) {
   await requireModule("keuangan");
   const sp = await searchParams;
   const db = await getDb();
   const term = sp.q?.trim();
-  const month = /^\d{4}-\d{2}$/.test(sp.bulan ?? "") ? sp.bulan! : "";
-  const from = month ? new Date(`${month}-01T00:00:00+07:00`) : undefined;
-  const to = month ? new Date(`${Number(month.slice(5)) === 12 ? `${Number(month.slice(0, 4)) + 1}-01` : `${month.slice(0, 4)}-${String(Number(month.slice(5)) + 1).padStart(2, "0")}`}-01T00:00:00+07:00`) : undefined;
+  const { dari, sampai } = dateRange(sp);
+  const { from, to } = dateBounds({ dari, sampai });
   const all = await db.select().from(schema.salesInvoices).where(and(
     term ? or(like(schema.salesInvoices.number, `%${term}%`), like(schema.salesInvoices.customerName, `%${term}%`), like(schema.salesInvoices.poNumber, `%${term}%`), like(schema.salesInvoices.customerPhone, `%${term}%`)) : undefined,
     from ? gte(schema.salesInvoices.invoiceDate, from) : undefined, to ? lt(schema.salesInvoices.invoiceDate, to) : undefined,
@@ -37,7 +38,7 @@ export default async function DaftarInvoice({ searchParams }: { searchParams: Pr
       </PageHead>
       <form className="filter-bar" method="get">
         <input name="q" defaultValue={sp.q} placeholder="Cari nomor, pelanggan, no. PO, telp" aria-label="Cari" />
-        <input type="month" name="bulan" defaultValue={month} aria-label="Bulan" />
+        <TanggalInput name="dari" defaultValue={dari} label="Dari tanggal" /><span className="tgl-sep">s.d.</span><TanggalInput name="sampai" defaultValue={sampai} label="Sampai tanggal" />
         <select name="penerbit" defaultValue={sp.penerbit ?? ""} aria-label="Penerbit"><option value="">Semua penerbit</option>{INVOICE_ISSUERS.filter((i) => i.key !== "ud" && i.key !== "eib").map((i) => <option key={i.key} value={i.key}>{i.label}</option>)}</select>
         <select name="status" defaultValue={sp.status ?? ""} aria-label="Status"><option value="">Semua status</option>{Object.entries(INVOICE_STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <button className="btn btn-ghost btn-sm">Tampilkan</button>

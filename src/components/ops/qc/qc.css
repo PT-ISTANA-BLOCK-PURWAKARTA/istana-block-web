@@ -70,7 +70,7 @@
 .qc-sig-now img { height: 56px; max-width: 220px; object-fit: contain; background: #fff; border-radius: 6px; }
 
 /* Cetak: kolom tanda tangan & tabel berbingkai */
-.qc-grid { width: 100%; border-collapse: collapse; }
+.qc-grid { width: 100%; border-collapse: separate; border-spacing: 0; }
 .qc-grid th, .qc-grid td { border: 1px solid #333; padding: 4px 6px; font-size: 11.5px; vertical-align: top; }
 .qc-grid th { background: #eef2fa; color: #111; text-align: center; }
 .qc-grid .c { text-align: center; }
@@ -124,3 +124,8 @@
   .qc-s-name { grid-column: 1 / -1; }
   .qc-mat { grid-template-columns: minmax(0, 1fr) 84px 70px 40px; }
 }
+
+/* Garis tabel tidak hilang saat zoom/skala layar tak bulat: model separate, garis atas/kiri sel hanya di baris/kolom pertama (tidak dobel). */
+:is(.qc-grid) { border-collapse: separate !important; border-spacing: 0 !important; }
+:is(.qc-grid) > :is(thead, tbody) ~ :is(tbody, tfoot) > tr > *, :is(.qc-grid) > * > tr + tr > * { border-top-width: 0 !important; }
+:is(.qc-grid) tr > * + * { border-left-width: 0 !important; }

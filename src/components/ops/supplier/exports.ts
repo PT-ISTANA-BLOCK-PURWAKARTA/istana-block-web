@@ -20,7 +20,7 @@ const PRINT_STYLE = `
   body { font-family: Arial, sans-serif; font-size: 10pt; color: #000; margin: 0; }
   .company { text-align: center; } .company h1 { font-size: 15pt; margin: 0; } .company p { margin: 1px 0; font-size: 8.5pt; }
   h2 { text-align: center; font-size: 12pt; margin: 12px 0 2px; } .period { text-align: center; margin-bottom: 8px; font-weight: bold; }
-  table { width: 100%; border-collapse: collapse; } th, td { border: 1px solid #000; padding: 4px 5px; vertical-align: top; font-size: 8.5pt; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; } tr + tr > *, thead ~ tbody > tr > * { border-top-width: 0 !important; } tr > * + * { border-left-width: 0 !important; } th, td { border: 1px solid #000; padding: 4px 5px; vertical-align: top; font-size: 8.5pt; }
   th { background: #eee; text-align: center; } td.c { text-align: center; } td.r { text-align: right; } small { color: #444; }
 `;
 
