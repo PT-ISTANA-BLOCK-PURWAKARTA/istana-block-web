@@ -59,8 +59,9 @@ export default async function OperationalUditch({ searchParams }: { searchParams
 
   return (
     <ZahirPage title="Operational U-Ditch" sub="Buku kas proyek U-Ditch (PIC Lina): uang masuk & keluar per sumber dana dan kategori, kontrabon dengan Istana Block." hub="/anak-usaha/menu/uditch" actions={<>
-        {canEdit && tab === "transaksi" && <Link href={qs({ baru: "1" })} className="btn btn-primary btn-sm">+ Transaksi</Link>}
-        {canEdit && tab === "transaksi" && <Link href="/anak-usaha/uditch/banyak" className="btn btn-ghost btn-sm">Input banyak / 2 sumber dana</Link>}
+        {canEdit && tab === "transaksi" && <Link href="/anak-usaha/uditch/kas?jenis=keluar" className="btn btn-primary btn-sm">+ Kas Keluar</Link>}
+        {canEdit && tab === "transaksi" && <Link href="/anak-usaha/uditch/kas?jenis=masuk" className="btn btn-blue btn-sm">+ Kas Masuk</Link>}
+        
         <PrintButton label="Cetak / PDF" />
       </>}>
       <div className="no-print">

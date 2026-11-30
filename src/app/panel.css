@@ -1476,3 +1476,8 @@ table.signs6 img { max-height: 44px; max-width: 100%; display: block; margin: 0 
 .inv-stm-go { background: #15803d; color: #fff; border: 0; } .inv-stm-go:hover { background: #166534; color: #fff; }
 .inv-stm-err { font-size: 12px; color: #b91c1c; padding: 4px 6px; }
 .ai-row > .ai-st { overflow: visible; }
+
+/* Kas Keluar / Masuk U-Ditch gaya Zahir: kolom Kode · Kategori · Keterangan · Nilai. */
+.zk-row.uk-row { grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1.3fr) 170px; }
+.zk-row.uk-row input.zk-cell:not(.num) { cursor: text; }
+.zk-head input#uk-who { background: #fff; }

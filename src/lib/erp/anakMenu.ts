@@ -28,7 +28,8 @@ export const ANAK_HUBS: AnakHub[] = [
     tiles: [
       { label: "Operational U-Ditch", href: "/anak-usaha/uditch", icon: "book", color: "blue", w: 2 },
       { label: "Invoice IBN & U-Ditch", href: "/anak-usaha/invoice-uditch", icon: "invoice", color: "crimson", h: 2 },
-      { label: "Input Banyak Transaksi", href: "/anak-usaha/uditch/banyak", icon: "list", color: "navy" },
+      { label: "Kas Keluar U-Ditch", href: "/anak-usaha/uditch/kas?jenis=keluar", icon: "pay", color: "navy" },
+      { label: "Kas Masuk U-Ditch", href: "/anak-usaha/uditch/kas?jenis=masuk", icon: "receive", color: "green" },
       { label: "Hutang Piutang U-Ditch", href: "/anak-usaha/hutang-piutang", icon: "ledger", color: "purple" },
       { label: "Bahan Baku IBN", href: "/anak-usaha/bahan-baku", icon: "sand", color: "brown", w: 2 },
       { label: "Slip Gaji U-Ditch", href: "/anak-usaha/gaji", icon: "pay", color: "orange" },
