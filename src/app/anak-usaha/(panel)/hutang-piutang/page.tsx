@@ -35,7 +35,7 @@ export default async function HutangPiutangUditch({ searchParams }: { searchPara
   ]);
   const piutang = invs.map((r) => {
     const items = (typeof r.items === "string" ? JSON.parse(r.items) : r.items) as InvoiceLine[];
-    const total = invoiceTotals(items, r.ppn_percent, r.down_payment_percent, r.down_payment_amount).grandTotal;
+    const total = invoiceTotals(items, r.ppn_percent ?? 0, r.down_payment_percent, r.down_payment_amount).grandTotal;
     const date = wibDay(new Date(r.invoice_date * 1000));
     return { ...r, date, total, paid: r.paid_amount ?? 0, sisa: Math.max(0, total - (r.paid_amount ?? 0)) };
   }).filter((r) => r.sisa > 0.5);

@@ -193,6 +193,37 @@ export async function setSalesInvoiceStatus(id: string, status: string): Promise
     return { ok: "Status diubah." };
   });
   revalidatePath(`${invoiceBase(issuer)}/${id}`);
+  revalidatePath(invoiceBase(issuer));
+  return res;
+}
+
+/**
+ * Ubah status langsung dari daftar invoice (desain disetujui 30/11/2026). Status selain Lunas = sama dengan tombol status di detail.
+ * Lunas memakai tanggal dilunasi, jumlah total dibayar, dan metode → tercatat sebagai pembayaran (U-Ditch / IBN ikut saldo Lina).
+ */
+export async function quickInvoiceStatus(id: string, status: string, pay?: { date: string; amount: number; method: string }): Promise<{ ok?: string; error?: string }> {
+  if (status !== "lunas" || !pay) return setSalesInvoiceStatus(id, status);
+  const issuer = await issuerOfInvoice(id);
+  const res = await guard(async () => {
+    const me = await invoiceEditor(issuer);
+    const db = await getDb();
+    const inv = await db.query.salesInvoices.findFirst({ where: eq(schema.salesInvoices.id, id) });
+    if (!inv) throw new UserError("Invoice tidak ditemukan.");
+    if (inv.status === "batal") throw new UserError("Invoice batal tidak bisa ditandai lunas — ubah statusnya dulu.");
+    if (!isDate(pay.date)) throw new UserError("Isi tanggal dilunasi.");
+    const { grandTotal } = invoiceTotals(inv.items as unknown as InvoiceLine[], inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount);
+    const amount = Math.round(Number(pay.amount) || 0);
+    if (amount < grandTotal) throw new UserError(`Jumlah dibayar kurang dari total tagihan (Rp ${Math.round(grandTotal).toLocaleString("id-ID")}). Untuk pembayaran sebagian pilih DP lewat halaman invoice.`);
+    await db.update(schema.salesInvoices).set({
+      status: "lunas", paidAmount: amount, paidAt: wibMidnight(pay.date), paymentMethod: String(pay.method ?? "").slice(0, 120) || null,
+      paymentNote: inv.paymentNote ?? "Ditandai lunas dari daftar", paidByName: me.name, updatedAt: new Date(),
+    }).where(eq(schema.salesInvoices.id, id));
+    if (issuer === "ud" || issuer === "ibn") await syncUditchIncome(db, id);
+    await logActivity(me, { action: "keuangan.invoice.bayar", label: "Menandai invoice lunas", summary: `${inv.number} · Rp ${amount.toLocaleString("id-ID")} · ${pay.date}` });
+    return { ok: `${inv.number} ditandai Lunas.` };
+  });
+  revalidatePath(invoiceBase(issuer));
+  revalidatePath(`${invoiceBase(issuer)}/${id}`);
   return res;
 }
 

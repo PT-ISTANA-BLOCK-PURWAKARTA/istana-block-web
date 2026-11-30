@@ -8,6 +8,7 @@ import { useState } from "react";
 import { formatAmount, tgl } from "@/lib/erp/util";
 import { BackButton } from "./BackButton";
 import { CashFilter } from "./CashFilter";
+import { InvoiceStatusMenu } from "./InvoiceStatusMenu";
 
 export type AnakInvoiceRow = { id: string; number: string; date: string; customer: string; info: string; total: number; paid: number; status: string; statusLabel: string };
 
@@ -22,7 +23,12 @@ export function AnakInvoiceDaftar({
   to,
   canEdit,
   tabs,
+  methods = [],
+  today = "",
 }: {
+  /** Metode bayar saat menandai Lunas dari daftar. */
+  methods?: string[];
+  today?: string;
   title: string;
   /** Halaman daftar ini, mis. /anak-usaha/invoice-uditch (detail = path/id, baru = path/baru). */
   path: string;
@@ -87,7 +93,7 @@ export function AnakInvoiceDaftar({
             <span className="ai-info" title={r.info}>{r.info}</span>
             <span className="num tabular">Rp{formatAmount(r.total)}</span>
             <span className="num tabular">{r.paid ? `Rp${formatAmount(r.paid)}` : "—"}</span>
-            <span className={`ai-st ai-${r.status}`}>{r.statusLabel}</span>
+            <span className={`ai-st ai-${r.status}`}><InvoiceStatusMenu id={r.id} number={r.number} status={r.status} grandTotal={r.total} paid={r.paid} methods={methods} today={today} canEdit={canEdit} /></span>
           </div>
         ))}
         {!rows.length && <p className="muted" style={{ padding: 14 }}>{q ? `Tidak ada invoice yang cocok dengan “${q}”.` : "Belum ada invoice pada rentang ini."}</p>}

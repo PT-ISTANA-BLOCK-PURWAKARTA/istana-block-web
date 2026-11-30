@@ -7,7 +7,9 @@ import { getDb, schema } from "@/db";
 import { TanggalInput } from "@/components/erp/TanggalInput";
 import { dateBounds, dateRange } from "@/lib/erp/dateFilter";
 import { requireModule } from "@/lib/auth";
-import { INVOICE_ISSUERS, INVOICE_STATUS_LABEL, invoiceTotals, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { InvoiceStatusMenu } from "@/components/erp/InvoiceStatusMenu";
+import { INVOICE_ISSUERS, INVOICE_STATUS_LABEL, invoiceTotals, PAYMENT_METHODS, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { today } from "@/lib/erp/util";
 
 export const metadata = { title: "Invoice Penjualan" };
 export const dynamic = "force-dynamic";
@@ -62,7 +64,7 @@ export default async function DaftarInvoice({ searchParams }: { searchParams: Pr
                 <td className="num">{rp(r.t.grandTotal)}</td>
                 <td className="num">{r.paidAmount ? rp(r.paidAmount) : "-"}</td>
                 <td className="num">{r.status === "batal" ? "-" : rp(Math.max(0, r.t.grandTotal - (r.paidAmount ?? 0)))}</td>
-                <td><span className={`badge badge-${r.status}`}>{INVOICE_STATUS_LABEL[r.status] ?? r.status}</span></td>
+                <td><InvoiceStatusMenu id={r.id} number={r.number} status={r.status} grandTotal={r.t.grandTotal} paid={r.paidAmount ?? 0} methods={PAYMENT_METHODS} today={today()} canEdit /></td>
                 <td><Link href={`/akuntansi/cetak/invoice/${r.id}`} target="_blank" className="btn btn-ghost btn-sm">Lihat</Link></td>
               </tr>
             ))}

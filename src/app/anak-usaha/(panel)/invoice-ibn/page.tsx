@@ -4,6 +4,8 @@ import { AnakInvoiceDaftar } from "@/components/erp/AnakInvoiceDaftar";
 import { requireAnak } from "@/lib/auth";
 import { anakInvoiceRows } from "@/lib/erp/anakInvoices";
 import { can } from "@/lib/roles";
+import { UDITCH_PAYMENT_METHODS } from "@/lib/erp/salesInvoice";
+import { today } from "@/lib/erp/util";
 
 export const metadata = { title: "Invoice IBN" };
 export const dynamic = "force-dynamic";
@@ -23,6 +25,8 @@ export default async function InvoiceIbn({ searchParams }: { searchParams: Promi
       q={q}
       from={from}
       to={to}
+      methods={UDITCH_PAYMENT_METHODS}
+      today={today()}
       canEdit={can(user.roles, "keuangan") || can(user.roles, "uditch")}
     />
   );

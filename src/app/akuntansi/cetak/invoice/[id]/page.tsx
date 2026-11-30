@@ -2,6 +2,7 @@
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { A5Page } from "@/components/erp/A5Page";
+import { LunasStamp, stampKindOf } from "@/components/erp/LunasStamp";
 import { PrintButton } from "@/components/erp/PrintButton";
 import { getDb, schema } from "@/db";
 import { requireAnyModule } from "@/lib/auth";
@@ -41,6 +42,9 @@ export default async function CetakInvoice({ params, searchParams }: { params: P
     ...(t.downPayment !== null ? [[inv.downPaymentAmount || !inv.downPaymentPercent ? "Uang Muka" : `Uang Muka ${pct(inv.downPaymentPercent)}`, t.downPayment] as [string, number], ["Sisa", t.remaining ?? 0] as [string, number]] : [])];
   const back = sp.dari === "ops" ? "/operasional/faktur-jual" : eib ? `/anak-usaha/invoice-angkutan/${inv.id}` : inv.issuer === "ud" ? `/anak-usaha/invoice-uditch/${inv.id}` : inv.issuer === "ibn" ? `/anak-usaha/invoice-ibn/${inv.id}` : `/akuntansi/dokumen/invoice/${inv.id}`;
   const company = inv.issuer === "ibn" ? "CV. ISTANA BANGUN NUSANTARA" : eib ? "EKSPEDISI ISTANA BLOCK" : site.legal_name || site.company_name || "PT. Istana Block Purwakarta";
+  // Cap LUNAS bulat (IB / U-Ditch / IBN) dengan tanggal dilunasi; invoice angkutan tetap cap kotak.
+  const stampKind = stampKindOf(inv.issuer);
+  const paidDay = inv.paidAt ? inv.paidAt.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Jakarta" }) : null;
   const page = (label: string, copy: boolean) => (
     <article key={label} className={`print-page inv-page${copy ? " inv-copy" : ""}`}>
       {inv.issuer !== "polos" && (
@@ -86,7 +90,7 @@ export default async function CetakInvoice({ params, searchParams }: { params: P
         </div>
         <div>
         <div className="itotalwrap">
-          {inv.status === "lunas" && <div className="istamp"><b>LUNAS</b>{inv.paidAt && <small>{inv.paidAt.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Jakarta" })}</small>}</div>}
+          {inv.status === "lunas" && (stampKind ? <LunasStamp kind={stampKind} date={paidDay} uid={label} /> : <div className="istamp"><b>LUNAS</b>{paidDay && <small>{paidDay}</small>}</div>)}
           <table className="itotal"><tbody>{totals.map(([l, v]) => <tr key={l} className={l === "Grand Total" || l === "Sisa" ? "strong" : ""}><td>{l}</td><td className="r">{rp(v)}</td></tr>)}</tbody></table>
         </div>
         {/* Tanda tangan: hanya nama PIC / salesman (Hormat Kami) dan nama tamu yang ditulis sendiri (Tanda Terima). */}
