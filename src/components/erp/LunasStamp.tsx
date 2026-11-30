@@ -2,8 +2,9 @@
 // tinta), pita LUNAS, tanggal dilunasi, busur bawah "★ PURWAKARTA ★". IB (juga U-Ditch IN-UD) dan IBN; angkutan tetap cap kotak.
 const INK = "#c62828";
 const STAMPS = {
-  ib: { company: "PT ISTANA BLOCK PURWAKARTA", logo: "/brand/logo-istana-block.png", iw: 501, ih: 150, crop: "2 2 114 146", top: 44, height: 50 },
-  ibn: { company: "CV ISTANA BANGUN NUSANTARA", logo: "/brand/logo-ibn.png", iw: 502, ih: 392, crop: "132 112 276 196", top: 48, height: 46 },
+  // Tanda logo saja (file terpisah, tanpa tulisan) supaya utuh dan tidak ada huruf yang ikut terpotong.
+  ib: { company: "PT ISTANA BLOCK PURWAKARTA", logo: "/brand/logo-ib-mark.png", x: 80, y: 48, w: 40, h: 46 },
+  ibn: { company: "CV ISTANA BANGUN NUSANTARA", logo: "/brand/logo-ibn-mark.png", x: 60, y: 46, w: 80, h: 47 },
 } as const;
 
 export type StampKind = keyof typeof STAMPS;
@@ -33,9 +34,7 @@ export function LunasStamp({ kind, date, uid, size = 150 }: { kind: StampKind; /
       <text fontFamily="Poppins, Arial, sans-serif" fontWeight={700} fontSize="9.6" letterSpacing="1.6" fill={INK} dominantBaseline="hanging">
         <textPath href={`#${id}-bot`} startOffset="50%" textAnchor="middle">★ PURWAKARTA ★</textPath>
       </text>
-      <svg x="66" y={s.top} width="68" height={s.height} viewBox={s.crop} preserveAspectRatio="xMidYMid meet">
-        <image href={s.logo} width={s.iw} height={s.ih} filter={`url(#${id}-ink)`} />
-      </svg>
+      <image href={s.logo} x={s.x} y={s.y} width={s.w} height={s.h} preserveAspectRatio="xMidYMid meet" filter={`url(#${id}-ink)`} />
       <rect x="24" y="96" width="152" height="30" rx="3" fill="#fff" stroke={INK} strokeWidth="3" />
       <text x="100" y="119" textAnchor="middle" fontFamily="Poppins, 'Arial Black', sans-serif" fontWeight={900} fontSize="25" letterSpacing="6" fill={INK}>LUNAS</text>
       {date && <text x="100" y="142" textAnchor="middle" fontFamily="Poppins, Arial, sans-serif" fontWeight={700} fontSize="11.5" letterSpacing="1" fill={INK}>Tgl. {date}</text>}
