@@ -44,6 +44,8 @@ export async function hapusPiutangCepi(fd: FormData) {
   const id = String(fd.get("id") || "");
   if (!id) return;
   const db = await getDb();
+  const linked = await db.query.fleetCash.findFirst({ where: eq(schema.fleetCash.linkId, id) });
+  if (linked) throw new Error("Pinjaman ini dicatat lewat Dana Cepi (jalur Pinjaman IB) — hapus dari halaman Dana Cepi.");
   await db.delete(schema.cepiLoans).where(eq(schema.cepiLoans.id, id));
   revalidatePath("/anak-usaha/piutang-cepi");
 }

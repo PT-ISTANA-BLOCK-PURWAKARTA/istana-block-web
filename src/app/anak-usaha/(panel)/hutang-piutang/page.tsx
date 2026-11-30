@@ -31,7 +31,7 @@ export default async function HutangPiutangUditch({ searchParams }: { searchPara
   const t = today();
   const [invs, debts] = await Promise.all([
     db.all<InvRow>(sql`select id, number, issuer, invoice_date, customer_name, items, ppn_percent, down_payment_percent, down_payment_amount, paid_amount from ops_sales_invoices where issuer in ('ud', 'ibn') and status <> 'batal' order by invoice_date`),
-    db.all<DebtRow>(sql`select d.id, d.debt_date, d.supplier, d.description, d.amount, d.due_date, d.category, d.source_key, coalesce((select sum(p.amount) from ops_uditch_debt_payments p where p.debt_id = d.id), 0) paid from ops_uditch_debts d order by d.debt_date desc, d.created_at desc`),
+    db.all<DebtRow>(sql`select d.id, d.debt_date, d.supplier, d.description, d.amount, d.due_date, d.category, d.source_key, coalesce((select sum(p.amount) from ops_uditch_debt_payments p where p.debt_id = d.id), 0) paid from ops_uditch_debts d where d.unit = 'uditch' order by d.debt_date desc, d.created_at desc`),
   ]);
   const piutang = invs.map((r) => {
     const items = (typeof r.items === "string" ? JSON.parse(r.items) : r.items) as InvoiceLine[];

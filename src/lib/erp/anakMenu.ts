@@ -9,13 +9,14 @@ export const ANAK_HUBS: AnakHub[] = [
   {
     slug: "ekspedisi",
     title: "Ekspedisi Istana Block",
-    sub: "PIC Kendaraan: biaya armada per mobil, invoice angkutan, Dana & Piutang Cepi, kasbon sopir.",
+    sub: "PIC Kendaraan: biaya armada per mobil, invoice angkutan, Dana Cepi (setoran, Pinjaman IB, Pinjaman lain), hutang piutang Ekspedisi, Piutang Cepi, kasbon sopir.",
     perms: ["ekspedisi", "keuangan"],
     tiles: [
       { label: "Biaya Armada", href: "/anak-usaha/biaya-armada", icon: "car", color: "blue", w: 2 },
       { label: "Invoice Angkutan", href: "/anak-usaha/invoice-angkutan", icon: "invoice", color: "red", h: 2 },
       { label: "Invoice Angkutan Baru", href: "/anak-usaha/invoice-angkutan/baru", icon: "pencil", color: "navy" },
       { label: "Dana Cepi", href: "/anak-usaha/dana-cepi", icon: "pay", color: "green" },
+      { label: "Hutang Piutang Ekspedisi", href: "/anak-usaha/hutang-piutang-ekspedisi", icon: "ledger", color: "crimson" },
       { label: "Piutang Cepi", href: "/anak-usaha/piutang-cepi", icon: "ledger", color: "purple" },
       { label: "Kasbon Sopir", href: "/anak-usaha/kasbon-sopir", icon: "cash", color: "orange" },
     ],

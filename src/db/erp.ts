@@ -1815,6 +1815,10 @@ export const fleetCash = sqliteTable(
     amount: real("amount").notNull(),
     source: text("source"),
     note: text("note"),
+    /** Jalur dana masuk: setoran (kantor, operasional) | pinjaman_ib (→ Piutang Cepi) | pinjaman_lain (→ hutang Ekspedisi). */
+    kind: text("kind").notNull().default("setoran"),
+    /** Catatan pasangan: id ops_cepi_loans (pinjaman_ib) atau id ops_uditch_debts (pinjaman_lain). */
+    linkId: text("link_id"),
     createdBy: createdBy(),
     createdByName: text("created_by_name"),
     createdAt: integer("created_at", { mode: "timestamp" }),
