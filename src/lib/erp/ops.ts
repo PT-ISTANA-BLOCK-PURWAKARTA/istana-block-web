@@ -5,7 +5,7 @@ import type { Delivery, OrderStatus } from "@/db/erp";
 import { requirePerm } from "@/lib/auth";
 import { permsOf } from "@/lib/roles";
 import { deriveOrderStatus, orderProgress } from "./orders";
-import { chunk, deleteJournalOps, insertMany, inventoryAccount, isStockItem, journalOps, stockLevels, unitCost, type Accounts, type DB, type JLine } from "./server";
+import { chunk, deleteJournalOps, insertMany, inventoryAccount, isStockItem, journalOps, loadAccounts, runBatch, stockLevels, unitCost, type Accounts, type DB, type JLine } from "./server";
 
 /**
  * Akses modul operasional per izin: operasional (pesanan & pengiriman), gudang (stok & muat),
@@ -70,6 +70,18 @@ export async function postDeliveryOps(db: DB, acc: Accounts, d: Pick<Delivery, "
     ...insertMany(db, schema.stockMoves, moves),
     ...journalOps(db, { number: d.number, date: d.date, memo: `HPP surat jalan ${d.number}${order ? ` · ${order.number}` : ""}`, source: "pengiriman", sourceId: d.id, createdBy, lines: jl }),
   ];
+}
+
+/**
+ * Stok keluar saat surat jalan DIBUAT (keputusan pemilik 30/11/2026): posting ulang stok keluar & HPP sebuah surat jalan
+ * yang tidak batal (dihapus dulu → idempoten). Batal / dihapus = stok kembali. Aturan "berangkat" (isPosted) tetap dipakai
+ * untuk penjaga lain (hapus, faktur), bukan untuk stok.
+ */
+export async function repostDelivery(db: DB, deliveryId: string, createdBy: number | null) {
+  const d = await db.query.deliveries.findFirst({ where: eq(schema.deliveries.id, deliveryId) });
+  if (!d) return;
+  const acc = d.status !== "batal" ? await loadAccounts(db) : null;
+  await runBatch(db, [...unpostDeliveryOps(db, d.id), ...(acc ? await postDeliveryOps(db, acc, d, createdBy) : [])]);
 }
 
 /** Hitung ulang status pesanan dari kemajuan pengirimannya. */

@@ -10,6 +10,7 @@ import { requireAnyModule, requireModule } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { guard, insertMany, nextNumber, parseRows, requireDate, runBatch, UserError } from "@/lib/erp/server";
 import { orderProgress } from "@/lib/erp/orders";
+import { refreshOrderStatus, repostDelivery } from "@/lib/erp/ops";
 import { logActivity } from "@/lib/ops/activity";
 import { notificationOp } from "@/lib/ops/notify";
 import { findCustomerByPhone, normPhone } from "@/lib/ops/orders";
@@ -124,13 +125,23 @@ export async function saveSalesInvoice(_prev: FormState, form: FormData): Promis
     if (!isDate(day)) throw new UserError("Isi tanggal invoice.");
     const customerName = String(form.get("customerName") ?? "").trim();
     if (!customerName) throw new UserError("Isi nama pelanggan (Kepada).");
-    const items: InvoiceLine[] = parseRows(form.get("items")).map((r) => ({
+    let items: InvoiceLine[] = parseRows(form.get("items")).map((r) => ({
       name: String(r.name ?? "").trim(), unit: String(r.unit ?? "").trim() || "pcs", quantity: numOf(r.quantity) ?? 0, price: numOf(r.price) ?? 0,
       ...(String(r.plateNumber ?? "").trim() ? { plateNumber: String(r.plateNumber).trim() } : {}), ...(String(r.driverName ?? "").trim() ? { driverName: String(r.driverName).trim() } : {}),
       ...(String(r.cargo ?? "").trim() ? { cargo: String(r.cargo).trim() } : {}),
     })).filter((i) => i.name);
     if (!items.length) throw new UserError("Isi minimal satu barang / jasa.");
     if (items.some((i) => !(i.quantity > 0))) throw new UserError("Isi banyaknya untuk setiap baris.");
+    // Barang yang dijual hanya dari daftar stok (keputusan pemilik 30/11/2026) — untuk invoice IB & U-Ditch. Baris lama pada invoice yang diubah tetap boleh.
+    if (issuer === "ib" || issuer === "ud") {
+      const stock = await db.all<{ name: string; unit: string }>(sql`select name, unit from fin_items where active = 1 and kind = 'barang_jadi' and track_stock = 1`);
+      const byName = new Map(stock.map((x) => [x.name.toLowerCase(), x]));
+      const old = id ? await db.query.salesInvoices.findFirst({ where: eq(schema.salesInvoices.id, id) }) : undefined;
+      const oldNames = new Set(((old?.items ?? []) as unknown as InvoiceLine[]).map((x) => x.name.toLowerCase()));
+      const bad = items.find((x) => !byName.has(x.name.toLowerCase()) && !oldNames.has(x.name.toLowerCase()));
+      if (bad) throw new UserError(`Barang "${bad.name}" tidak ada di daftar stok — pilih dari daftar barang.`);
+      items = items.map((x) => { const st = byName.get(x.name.toLowerCase()); return st ? { ...x, name: st.name, unit: x.unit || st.unit } : x; });
+    }
     const s = (k: string) => String(form.get(k) ?? "").trim() || null;
     const dpMode = String(form.get("dpMode") ?? "none");
     // Invoice angkutan ditandatangani PIC Kendaraan (akun ekspedisi), invoice U-Ditch oleh PIC U-Ditch (akun uditch), bila tidak dipilih lain.
@@ -146,6 +157,11 @@ export async function saveSalesInvoice(_prev: FormState, form: FormData): Promis
       driverName: s("driverName"), plate: s("plate"), route: s("route"), shipDate: s("shipDate"),
       signerId: signer?.id ?? null, signerName: s("signerName") ?? signer?.name ?? null, updatedAt: new Date(),
     };
+    // Nama pelanggan baru → langsung didaftarkan sebagai pelanggan (Data Nama), bila belum ada dengan nama yang sama.
+    if (form.get("registerCustomer") === "on") {
+      const exists = await db.get<{ id: string }>(sql`select id from fin_contacts where active = 1 and kind <> 'pemasok' and lower(name) = ${customerName.toLowerCase()} limit 1`);
+      if (!exists) await db.insert(schema.contacts).values({ id: crypto.randomUUID(), kind: "pelanggan", name: customerName, phone: normPhone(s("customerPhone") ?? ""), address: s("customerAddress") ?? "" });
+    }
     // Nomor boleh diisi sendiri (mis. disamakan dengan faktur Zahir); harus unik.
     const custom = s("number")?.toUpperCase();
     if (custom) {
@@ -293,8 +309,10 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
     const ud = inv.issuer === "ud";
     const items = inv.items as unknown as InvoiceLine[];
     const date = requireDate(form.get("date"), "Tanggal surat jalan");
-    const address = String(form.get("address") ?? "").trim().slice(0, 500);
-    if (address.length < 5) throw new UserError("Isi alamat kirim (minimal 5 huruf) untuk sopir.");
+    // Diambil tamu: surat jalan untuk barang yang diambil sendiri di pabrik — langsung selesai, tanpa tugas sopir.
+    const pickup = String(form.get("mode") ?? "") === "ambil";
+    const address = pickup ? (String(form.get("address") ?? "").trim() || "Diambil tamu di pabrik").slice(0, 500) : String(form.get("address") ?? "").trim().slice(0, 500);
+    if (!pickup && address.length < 5) throw new UserError("Isi alamat kirim (minimal 5 huruf) untuk sopir.");
     const mapsUrl = String(form.get("mapsUrl") ?? "").trim().slice(0, 500);
     if (mapsUrl && !/^https?:\/\//i.test(mapsUrl)) throw new UserError("Tautan peta harus diawali https://");
     const siteContact = String(form.get("siteContact") ?? "").trim().slice(0, 120);
@@ -360,12 +378,17 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
     const shipments = [...((inv.shipments ?? []) as unknown[]), { deliveryId, deliveryNumber: sjNumber, orderId: order!.id, poNumber: order!.number, date, createdAt: new Date().toISOString(), createdByName: me.name, items: shipped }];
     await runBatch(db, [
       ...ops,
-      db.insert(schema.deliveries).values({ id: deliveryId, number: sjNumber, orderId: order!.id, date, status: "dijadwalkan", note, createdBy: me.id }),
+      pickup
+        ? db.insert(schema.deliveries).values({ id: deliveryId, number: sjNumber, orderId: order!.id, date, status: "terkirim", note: ["DIAMBIL TAMU", note].filter(Boolean).join(" · "), loadedAt: new Date(), departedAt: new Date(), arrivedAt: new Date(), deliveredAt: new Date(), receivedBy: String(form.get("receivedBy") ?? "").trim().slice(0, 120) || inv.customerName, createdBy: me.id })
+        : db.insert(schema.deliveries).values({ id: deliveryId, number: sjNumber, orderId: order!.id, date, status: "dijadwalkan", note, createdBy: me.id }),
       ...insertMany(db, schema.deliveryLines, dl),
-      db.insert(schema.deliveryHistory).values({ deliveryId, fromStatus: null, toStatus: "dijadwalkan", changedBy: me.id, note: `Surat jalan dibuat ${ud ? "U-Ditch" : "Keuangan"} dari invoice ${inv.number}` }),
+      db.insert(schema.deliveryHistory).values({ deliveryId, fromStatus: null, toStatus: pickup ? "terkirim" : "dijadwalkan", changedBy: me.id, note: pickup ? `Diambil tamu · surat jalan ${ud ? "U-Ditch" : "Keuangan"} dari invoice ${inv.number}` : `Surat jalan dibuat ${ud ? "U-Ditch" : "Keuangan"} dari invoice ${inv.number}` }),
       db.update(schema.salesInvoices).set({ orderId: order!.id, orderPoNumber: order!.number, shipments, updatedAt: new Date() }).where(eq(schema.salesInvoices.id, inv.id)),
-      notificationOp(db, "umum", deliveryId, ud ? "Surat jalan U-Ditch baru perlu ditugaskan sopir" : "Surat jalan baru perlu ditugaskan sopir", `${sjNumber} · ${inv.customerName} · invoice ${inv.number}`),
+      pickup ? null : notificationOp(db, "umum", deliveryId, ud ? "Surat jalan U-Ditch baru perlu ditugaskan sopir" : "Surat jalan baru perlu ditugaskan sopir", `${sjNumber} · ${inv.customerName} · invoice ${inv.number}`),
     ]);
+    // Stok berkurang saat surat jalan dibuat (dikirim maupun diambil tamu).
+    await repostDelivery(db, deliveryId, me.id);
+    if (pickup) await refreshOrderStatus(db, order!.id);
     await logActivity(me, { action: "keuangan.surat_jalan_dari_invoice", label: "Membuat surat jalan dari invoice", summary: `${sjNumber} dari ${inv.number}` });
     return { id: deliveryId, number: sjNumber };
   });

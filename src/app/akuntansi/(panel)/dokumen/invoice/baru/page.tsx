@@ -7,7 +7,7 @@ import { getDb, schema } from "@/db";
 import { requireModule } from "@/lib/auth";
 import { BANK_ACCOUNTS } from "@/lib/erp/quotation";
 import { INVOICE_ISSUERS, invoiceNumber, LAST_MANUAL_INVOICE_SEQ, wibDay, type InvoiceFormValue, type InvoiceLine } from "@/lib/erp/salesInvoice";
-import { documentSigners, productNames } from "@/lib/erp/signers";
+import { customerPicks, documentSigners, productNames, stockProducts } from "@/lib/erp/signers";
 import { today } from "@/lib/erp/util";
 
 export const metadata = { title: "Invoice Penjualan" };
@@ -24,7 +24,7 @@ export default async function InvoiceBaru({ searchParams }: { searchParams: Prom
   if (inv?.issuer === "ud") redirect(`/anak-usaha/invoice-uditch/baru?id=${inv.id}`);
   if (inv?.issuer === "eib") redirect(`/anak-usaha/invoice-angkutan/baru?id=${inv.id}`);
   const q = !inv && sp.penawaran ? await db.query.quotations.findFirst({ where: eq(schema.quotations.id, sp.penawaran) }) : undefined;
-  const [signers, products, seqs] = await Promise.all([documentSigners(db), productNames(db), db.all<{ issuer: string; s: number }>(sql`select issuer, max(seq) s from ops_sales_invoices group by issuer`)]);
+  const [signers, products, seqs, stockItems, customers] = await Promise.all([documentSigners(db), productNames(db), db.all<{ issuer: string; s: number }>(sql`select issuer, max(seq) s from ops_sales_invoices group by issuer`), stockProducts(db), customerPicks(db)]);
   // Keuangan menerbitkan invoice PT. Istana Block; invoice angkutan (Ekspedisi IB) dibuat di Anak Perusahaan.
   const issuers = INVOICE_ISSUERS.filter((i) => i.key === "ib" || i.key === inv?.issuer).map((i) => ({ key: i.key, label: i.label }));
   const nextNumber = Object.fromEntries(INVOICE_ISSUERS.map((i) => [i.key, invoiceNumber(Math.max(i.key === "ib" ? LAST_MANUAL_INVOICE_SEQ : 0, Number(seqs.find((s) => s.issuer === i.key)?.s ?? 0)) + 1, i.key)]));
@@ -46,7 +46,7 @@ export default async function InvoiceBaru({ searchParams }: { searchParams: Prom
     <>
       <BackLink href={inv ? `/akuntansi/dokumen/invoice/${inv.id}` : "/akuntansi/dokumen/invoice"}>Invoice Penjualan</BackLink>
       <PageHead title={inv ? `Ubah ${inv.number}` : q ? `Invoice dari ${q.number}` : "Invoice baru"} />
-      <SalesInvoiceForm initial={initial} signers={signers} products={products} nextNumber={nextNumber} issuers={issuers} />
+      <SalesInvoiceForm initial={initial} signers={signers} products={products} nextNumber={nextNumber} issuers={issuers} stockItems={stockItems} customers={customers} />
     </>
   );
 }

@@ -13,11 +13,31 @@ import { invoiceTotals, PAYMENT_METHODS, type InvoiceFormValue } from "@/lib/erp
 const num = (s: string) => { const t = s.replace(/\./g, "").replace(",", ".").trim(); const n = Number(t); return t && Number.isFinite(n) ? n : null; };
 const rp = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
 
-export function SalesInvoiceForm({ initial, signers, products, nextNumber, issuers }: { initial: InvoiceFormValue; signers: Signer[]; products: string[]; nextNumber: Record<string, string>; issuers: { key: string; label: string }[] }) {
+export type StockPick = { name: string; unit: string; stock: number };
+export type CustomerPick = { name: string; phone: string; address: string };
+
+/**
+ * stockItems: barang yang boleh dijual (daftar stok, keputusan pemilik 30/11/2026) — invoice IB / U-Ditch hanya memilih dari sini.
+ * customers: pelanggan terdaftar; nama baru bisa langsung didaftarkan sebagai pelanggan.
+ */
+export function SalesInvoiceForm({ initial, signers, products, nextNumber, issuers, stockItems, customers }: { initial: InvoiceFormValue; signers: Signer[]; products: string[]; nextNumber: Record<string, string>; issuers: { key: string; label: string }[]; stockItems?: StockPick[]; customers?: CustomerPick[] }) {
   const [f, setF] = useState(initial);
+  const [register, setRegister] = useState(true);
   const set = (patch: Partial<InvoiceFormValue>) => setF((x) => ({ ...x, ...patch }));
   const setItem = (i: number, patch: Partial<InvoiceFormValue["items"][number]>) => set({ items: f.items.map((it, j) => (j === i ? { ...it, ...patch } : it)) });
   const fleet = f.issuer === "eib";
+  const fromStock = Boolean(stockItems?.length) && (f.issuer === "ib" || f.issuer === "ud");
+  const stockBy = new Map((stockItems ?? []).map((s) => [s.name.toLowerCase(), s]));
+  const custBy = new Map((customers ?? []).map((c) => [c.name.toLowerCase(), c]));
+  const knownCustomer = !customers || !f.customerName.trim() || custBy.has(f.customerName.trim().toLowerCase());
+  const pickCustomer = (name: string) => {
+    const c = custBy.get(name.trim().toLowerCase());
+    set({ customerName: name, ...(c ? { customerPhone: f.customerPhone || c.phone, customerAddress: f.customerAddress || c.address } : {}) });
+  };
+  const pickItem = (i: number, name: string) => {
+    const s = stockBy.get(name.trim().toLowerCase());
+    setItem(i, { name: s?.name ?? name, ...(s ? { unit: s.unit } : {}) });
+  };
   const t = invoiceTotals(f.items.map((i) => ({ name: i.name, unit: i.unit, quantity: num(i.quantity) ?? 0, price: num(i.price) ?? 0 })), num(f.ppnPercent) ?? 0, f.dpMode === "persen" ? num(f.downPaymentPercent) : null, f.dpMode === "nominal" ? num(f.downPaymentAmount) : null);
   const field = (label: string, key: keyof InvoiceFormValue, placeholder?: string) => (
     <div className="field"><label htmlFor={`i-${key}`}>{label}</label><input id={`i-${key}`} value={String(f[key] ?? "")} onChange={(e) => set({ [key]: e.target.value } as Partial<InvoiceFormValue>)} placeholder={placeholder} /></div>
@@ -27,13 +47,22 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
       {f.id && <input type="hidden" name="id" value={f.id} />}
       {(["number", "issuer", "invoiceDate", "quotationId", "customerName", "customerAddress", "customerPhone", "poNumber", "ppnPercent", "dpMode", "downPaymentPercent", "downPaymentAmount", "note", "bankName", "bankAccount", "signerId", "signerName", "route", "shipDate"] as const).map((k) => <input key={k} type="hidden" name={k} value={String(f[k] ?? "")} />)}
       <input type="hidden" name="items" value={JSON.stringify(f.items)} />
+      {customers && !knownCustomer && register && <input type="hidden" name="registerCustomer" value="on" />}
       <div className="form-grid">
         <div className="field"><label htmlFor="i-iss">Penerbit</label>
           <select id="i-iss" value={f.issuer} disabled={Boolean(f.id)} onChange={(e) => set({ issuer: e.target.value })}>{issuers.map((i) => <option key={i.key} value={i.key}>{i.label}</option>)}</select>
         </div>
         <div className="field"><label htmlFor="i-number">No. invoice</label><input id="i-number" value={f.number} onChange={(e) => set({ number: e.target.value })} placeholder={nextNumber[f.issuer] ? `Otomatis: ${nextNumber[f.issuer]}` : "Otomatis"} /><span className="help">Kosongkan untuk nomor otomatis; isi bila ingin sama dengan faktur Zahir.</span></div>
         <div className="field"><label htmlFor="i-date">Tanggal</label><input id="i-date" type="date" value={f.invoiceDate} onChange={(e) => set({ invoiceDate: e.target.value })} required /></div>
-        {field("Kepada (nama pelanggan)", "customerName")}
+        <div className="field"><label htmlFor="i-customerName">Kepada (nama pelanggan)</label>
+          <input id="i-customerName" list={customers ? "i-customers" : undefined} value={f.customerName} onChange={(e) => pickCustomer(e.target.value)} autoComplete="off" />
+          {customers && <datalist id="i-customers">{customers.map((c) => <option key={c.name} value={c.name}>{c.phone}</option>)}</datalist>}
+          {customers && !knownCustomer && (
+            <label className="small" style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}>
+              <input type="checkbox" checked={register} onChange={(e) => setRegister(e.target.checked)} /> Pelanggan baru — daftarkan sebagai pelanggan
+            </label>
+          )}
+        </div>
         <div className="field"><label htmlFor="i-addr">Alamat</label><textarea id="i-addr" rows={2} value={f.customerAddress} onChange={(e) => set({ customerAddress: e.target.value })} /></div>
         {field("No. telp", "customerPhone")}
         {field("No. PO pelanggan", "poNumber")}
@@ -42,7 +71,8 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
       </div>
 
       <h3 className="form-sub">Barang</h3>
-      <datalist id="i-products">{products.map((p) => <option key={p} value={p} />)}</datalist>
+      <datalist id="i-products">{(fromStock ? stockItems!.map((s) => s.name) : products).map((p) => <option key={p} value={p} />)}</datalist>
+      {fromStock && <p className="small muted" style={{ margin: "0 0 6px" }}>Barang dipilih dari daftar stok (ketik untuk mencari). Satuan terisi otomatis.</p>}
       <div className="admin-table">
         <table>
           <thead><tr><th style={{ width: 28 }}>No</th>{fleet && <th style={{ width: 120 }}>No. polisi</th>}{fleet && <th style={{ width: 120 }}>Sopir</th>}<th>{fleet ? "Uraian jasa (mis. Ongkos kirim Purwakarta–Bekasi)" : "Nama barang"}</th>{fleet && <th>Barang dibawa / qty</th>}<th style={{ width: 100 }}>Banyaknya</th><th style={{ width: 80 }}>Satuan</th><th style={{ width: 140 }}>Harga satuan (Rp)</th><th className="num">Jumlah</th><th /></tr></thead>
@@ -54,7 +84,10 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
                   <td>{i + 1}</td>
                   {fleet && <td><input value={it.plateNumber ?? ""} onChange={(e) => setItem(i, { plateNumber: e.target.value })} aria-label="No. polisi" /></td>}
                   {fleet && <td><input value={it.driverName ?? ""} onChange={(e) => setItem(i, { driverName: e.target.value })} aria-label="Sopir" /></td>}
-                  <td><input list="i-products" value={it.name} onChange={(e) => setItem(i, { name: e.target.value })} aria-label="Nama barang" style={{ minWidth: 220 }} /></td>
+                  <td><input list="i-products" value={it.name} onChange={(e) => (fromStock ? pickItem(i, e.target.value) : setItem(i, { name: e.target.value }))} aria-label="Nama barang" style={{ minWidth: 220 }} />
+                    {fromStock && it.name.trim() && (stockBy.has(it.name.trim().toLowerCase())
+                      ? <div className="small muted">stok {stockBy.get(it.name.trim().toLowerCase())!.stock.toLocaleString("id-ID")} {stockBy.get(it.name.trim().toLowerCase())!.unit}</div>
+                      : <div className="small" style={{ color: "#b42318" }}>Tidak ada di daftar stok</div>)}</td>
                   {fleet && <td><input value={it.cargo ?? ""} onChange={(e) => setItem(i, { cargo: e.target.value })} aria-label="Barang dibawa" placeholder="U-Ditch 40×60 · 20 pcs" /></td>}
                   <td><input inputMode="decimal" value={it.quantity} onChange={(e) => setItem(i, { quantity: e.target.value })} aria-label="Banyaknya" /></td>
                   <td><input value={it.unit} onChange={(e) => setItem(i, { unit: e.target.value })} aria-label="Satuan" /></td>

@@ -93,13 +93,13 @@ export default async function CetakInvoice({ params, searchParams }: { params: P
           {inv.status === "lunas" && (stampKind ? <LunasStamp kind={stampKind} date={paidDay} uid={label} /> : <div className="istamp"><b>LUNAS</b>{paidDay && <small>{paidDay}</small>}</div>)}
           <table className="itotal"><tbody>{totals.map(([l, v]) => <tr key={l} className={l === "Grand Total" || l === "Sisa" ? "strong" : ""}><td>{l}</td><td className="r">{rp(v)}</td></tr>)}</tbody></table>
         </div>
-        {/* Tanda tangan: hanya nama PIC / salesman (Hormat Kami) dan nama tamu yang ditulis sendiri (Tanda Terima). */}
-        <table className="sj signs2">
-          <thead><tr><th>Tanda Terima,</th><th>Hormat Kami,</th></tr></thead>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <tbody><tr><td>(Nama Jelas)</td><td>{sig && <img src={sig} alt="" />}{inv.signerName || ""}</td></tr></tbody>
-        </table>
         </div>
+      </div>
+      {/* Tanda tangan seperti faktur lama (foto pemilik 30/11): tanpa kotak — Tanda Terima (nama tamu ditulis sendiri) dan Hormat Kami (PIC / salesman). */}
+      <div className="isigns">
+        <div><b>Tanda Terima</b><span className="isig-space" /><span>(Nama Jelas)</span></div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <div><b>Hormat Kami,</b><span className="isig-space">{sig && <img src={sig} alt="" />}</span><span>( {inv.signerName || "…………"} )</span></div>
       </div>
       {(inv.issuer === "ib" || inv.issuer === "ud") && <p className="iiso">ISO 9001:2015</p>}
     </article>
@@ -108,8 +108,8 @@ export default async function CetakInvoice({ params, searchParams }: { params: P
     <div className="print-wrap a5">
       <A5Page />
       <div className="print-tools no-print"><a href={back} className="btn btn-ghost btn-sm">← Kembali</a><PrintButton label="Cetak / simpan PDF" /></div>
-      {page("UTAMA", false)}
-      {page("COPY", true)}
+      {page("Utama", false)}
+      {page("Copy", true)}
       <p className="no-print small muted" style={{ textAlign: "center" }}>{issuer.label} · halaman 1 untuk pelanggan, halaman 2 arsip kantor.</p>
     </div>
   );

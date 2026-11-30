@@ -46,10 +46,10 @@ export const HUBS: Hub[] = [
     sub: "Dari penawaran harga sampai pembayaran piutang.",
     tiles: [
       { label: "Penawaran Harga", href: "/akuntansi/dokumen/penawaran", icon: "mail", color: "blue" },
-      { label: "Order Penjualan", href: "/akuntansi/ops/order", icon: "clipboard", color: "navy" },
+      // Order Penjualan, Invoice (Surat Tagihan) dan Invoice Penjualan disatukan jadi satu "Invoice" (permintaan pemilik 30/11/2026):
+      // semua penjualan dibuat lewat invoice → surat jalan. Halaman lama tetap bisa dibuka dari Laporan.
+      { label: "Invoice", href: "/akuntansi/dokumen/invoice", icon: "invoice", color: "orange", w: 2 },
       { label: "Surat Jalan (Pengiriman Barang)", href: "/akuntansi/dokumen/surat-jalan", icon: "truck", color: "red", w: 2 },
-      { label: "Invoice (Surat Tagihan)", href: "/akuntansi/dokumen/invoice", icon: "doc", color: "orange" },
-      { label: "Invoice Penjualan", href: "/akuntansi/penjualan", icon: "invoice", color: "lime", w: 2 },
       { label: "Piutang Usaha", href: "/akuntansi/laporan/piutang", icon: "book", color: "crimson" },
       { label: "Pembayaran Piutang Usaha", href: "/akuntansi/penerimaan", icon: "receive", color: "purple" },
       { label: "Uang Muka Penjualan", href: "/akuntansi/uang-muka", icon: "pay", color: "salmon" },

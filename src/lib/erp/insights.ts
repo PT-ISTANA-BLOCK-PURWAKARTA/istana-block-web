@@ -39,7 +39,7 @@ export async function stockPosition(db: DB, kind?: "barang_jadi" | "bahan_baku")
     select i.id, i.code, i.name, i.unit, i.kind, i.min_stock as minStock,
       coalesce((select sum(qty) from inv_stock_moves m where m.item_id = i.id), 0) as onHand,
       coalesce((select sum(dl.qty) from ops_delivery_lines dl join ops_deliveries d on d.id = dl.delivery_id
-                where dl.item_id = i.id and ${sql.raw(SQL_AT_YARD)}), 0) as scheduled
+                where dl.item_id = i.id and ${sql.raw(SQL_AT_YARD)} and not exists (select 1 from inv_stock_moves sm where sm.source = 'pengiriman' and sm.source_id = d.id)), 0) as scheduled
     from fin_items i
     where i.track_stock = 1 and i.active = 1 ${kind ? sql`and i.kind = ${kind}` : sql``}
     order by i.code`);

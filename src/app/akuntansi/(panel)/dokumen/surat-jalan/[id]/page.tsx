@@ -1,6 +1,7 @@
 // Detail surat jalan (Keuangan): isi muatan, status perjalanan, penugasan sopir (oleh Operasional), riwayat, cetak.
 import Link from "next/link";
-import { desc, eq, sql } from "drizzle-orm";
+import { asc, desc, eq, or, sql } from "drizzle-orm";
+import { AssignForm } from "@/components/ops/delivery/AssignForm";
 import { notFound } from "next/navigation";
 import { STATUS_LABEL } from "@/components/ops/delivery/status";
 import { BackLink, PageHead } from "@/components/erp/ui";
@@ -29,6 +30,12 @@ export default async function SuratJalanDetail({ params, searchParams }: { param
     db.get<{ id: string; number: string }>(sql`select id, number from ops_sales_invoices where order_id = ${d.orderId} limit 1`),
   ]);
   const posted = isPosted(d.status, d.departedAt);
+  // Dari surat jalan langsung tugaskan sopir & armada (jadi tugas di aplikasi Sopir), selama belum berangkat.
+  const canAssign = d.status === "dijadwalkan" || d.status === "dimuat";
+  const [vehicles, drivers] = canAssign ? await Promise.all([
+    db.select().from(schema.vehicles).where(d.vehicleId ? or(eq(schema.vehicles.active, true), eq(schema.vehicles.id, d.vehicleId)) : eq(schema.vehicles.active, true)).orderBy(asc(schema.vehicles.plate)),
+    db.select().from(schema.drivers).where(d.driverId ? or(eq(schema.drivers.active, true), eq(schema.drivers.id, d.driverId)) : eq(schema.drivers.active, true)).orderBy(asc(schema.drivers.name)),
+  ]) : [[], []];
   return (
     <>
       <BackLink href="/akuntansi/dokumen/surat-jalan">Surat Jalan</BackLink>
@@ -36,13 +43,14 @@ export default async function SuratJalanDetail({ params, searchParams }: { param
         <Link href={`/akuntansi/cetak/surat-jalan/${d.id}`} className="btn btn-blue btn-sm">Cetak / PDF</Link>
         {inv && <Link href={`/akuntansi/dokumen/invoice/${inv.id}`} className="btn btn-ghost btn-sm">Invoice {inv.number}</Link>}
       </PageHead>
-      {sp.ok && <p className="alert alert-ok">Surat jalan dibuat dan dikirim ke Operasional untuk penugasan sopir.</p>}
+      {sp.ok && <p className="alert alert-ok">Surat jalan dibuat dan stok sudah berkurang. Tugaskan sopir di bawah ini (atau dari Operasional).</p>}
+      {canAssign && <section className="form-section"><h2 className="form-sub">Tugaskan sopir & armada</h2><AssignForm id={d.id} vehicleId={d.vehicleId} driverId={d.driverId} vehicles={vehicles} drivers={drivers} /></section>}
       <dl className="kv">
         <dt>PO pengiriman</dt><dd>{order?.number ?? "-"}{order?.customerRef ? ` · PO pelanggan ${order.customerRef}` : ""}</dd>
         <dt>Alamat kirim</dt><dd className="pre">{order?.address || "-"}{order?.mapsUrl && <> · <a href={order.mapsUrl} target="_blank" rel="noreferrer">peta</a></>}</dd>
         {order?.siteContact && <><dt>Kontak lokasi</dt><dd>{order.siteContact}</dd></>}
-        <dt>Sopir / armada</dt><dd>{driver ? `${driver.name}${vehicle ? ` · ${vehicle.plate}` : ""}` : <span className="muted">Belum ditugaskan — penugasan sopir dilakukan Operasional</span>}</dd>
-        <dt>Stok keluar</dt><dd>{posted ? "Sudah tercatat keluar (truk berangkat)" : d.status === "batal" ? "Batal — tidak mengurangi stok" : "Tercatat saat truk dimuat & berangkat"}</dd>
+        <dt>Sopir / armada</dt><dd>{driver ? `${driver.name}${vehicle ? ` · ${vehicle.plate}` : ""}` : <span className="muted">Belum ditugaskan</span>}</dd>
+        <dt>Stok keluar</dt><dd>{d.status === "batal" ? "Batal — stok dikembalikan" : `Sudah dikurangi saat surat jalan dibuat${posted ? " · truk sudah berangkat" : ""}`}</dd>
         {d.note && <><dt>Catatan</dt><dd className="pre">{d.note}</dd></>}
       </dl>
       <div className="admin-table">

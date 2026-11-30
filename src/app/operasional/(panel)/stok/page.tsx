@@ -22,7 +22,7 @@ export default async function Stok({ searchParams }: { searchParams: Promise<{ j
     stockLevels(db),
     db.all<{ itemId: string; qty: number }>(sql`
       select dl.item_id itemId, sum(dl.qty) qty from ops_delivery_lines dl join ops_deliveries d on d.id = dl.delivery_id
-      where ${sql.raw(SQL_AT_YARD)} group by dl.item_id`),
+      where ${sql.raw(SQL_AT_YARD)} and not exists (select 1 from inv_stock_moves sm where sm.source = 'pengiriman' and sm.source_id = d.id) group by dl.item_id`),
     conversionNet(db),
     lastCountPerItem(db),
   ]);

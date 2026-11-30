@@ -9,7 +9,7 @@ import { getDb, schema } from "@/db";
 import { requirePerm } from "@/lib/auth";
 import { assertLive } from "@/lib/erp/archive";
 import { docTotals } from "@/lib/erp/docs";
-import { refreshOrderStatus, reopenStatus, SQL_OPEN } from "@/lib/erp/ops";
+import { SQL_OPEN, refreshOrderStatus, reopenStatus, repostDelivery, unpostDeliveryOps } from "@/lib/erp/ops";
 import { orderProgress } from "@/lib/erp/orders";
 import { guard, insertMany, nextNumber, parseRows, requireDate, runBatch, UserError } from "@/lib/erp/server";
 import { formatQty, isDate, parseQty, parseRupiah, today } from "@/lib/erp/util";
@@ -260,6 +260,7 @@ export async function deleteOrder(_prev: FormState, form: FormData): Promise<For
     for (const d of sjs) if (d.driverId && d.status !== "batal") await notifyDriver(db, d.driverId, "dibatalkan", d.id, "Pesanan dihapus oleh kantor.");
     await runBatch(db, [
       db.insert(schema.orderDeletions).values({ orderId: id, number: o.number, customerName: contact?.name ?? "", customerPhone: contact?.phone ?? "", reason, snapshot, deletedBy: me.id }),
+      ...sjIds.flatMap((x) => unpostDeliveryOps(db, x)),
       sjIds.length ? db.delete(schema.deliveryLines).where(inArray(schema.deliveryLines.deliveryId, sjIds)) : null,
       sjIds.length ? db.delete(schema.deliveryHistory).where(inArray(schema.deliveryHistory.deliveryId, sjIds)) : null,
       sjIds.length ? db.delete(schema.trackingLinks).where(inArray(schema.trackingLinks.deliveryId, sjIds)) : null,
@@ -452,6 +453,7 @@ export async function importFromInvoice(raw: ImportInput): Promise<{ error: stri
           ]
         : null,
     ]);
+    if (deliveryId) await repostDelivery(db, deliveryId, me.id);
     if (deliveryId && driverId) await notifyDriver(db, driverId, "baru", deliveryId);
     await logActivity(me, { action: "pesanan.impor", label: "Impor pesanan dari Zahir", summary: `${number} dari ${ref}${deliveryNumber ? ` · ${deliveryNumber}` : ""}` });
     return { id: orderId, number, deliveryNumber };

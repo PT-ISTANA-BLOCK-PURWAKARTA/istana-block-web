@@ -11,7 +11,7 @@ import { requirePerm, type CurrentUser } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { deleteImage, saveImage, UploadError } from "@/lib/media";
 import { assertLive } from "@/lib/erp/archive";
-import { postDeliveryOps, refreshOrderStatus, unpostDeliveryOps } from "@/lib/erp/ops";
+import { postDeliveryOps, refreshOrderStatus, repostDelivery, unpostDeliveryOps } from "@/lib/erp/ops";
 import { orderProgress } from "@/lib/erp/orders";
 import { assertOpen, getFinSettings, guard, insertMany, loadAccounts, nextNumber, parseRows, requireDate, runBatch, UserError, type DB } from "@/lib/erp/server";
 import { formatQty, parseQty, today } from "@/lib/erp/util";
@@ -96,6 +96,8 @@ export async function saveDelivery(_prev: FormState, form: FormData): Promise<Fo
           ],
       ...insertMany(db, schema.deliveryLines, lines.map((l) => ({ ...l, deliveryId }))),
     ]);
+    // Stok keluar saat surat jalan dibuat / diubah (bukan saat berangkat).
+    await repostDelivery(db, deliveryId, me.id);
     // Push ke sopir: tugas baru; bila sopir diganti, yang lama diberi tahu "dialihkan".
     if (driverId && driverId !== existing?.driverId) await notifyDriver(db, driverId, "baru", deliveryId);
     if (existing?.driverId && existing.driverId !== driverId) await notifyDriver(db, existing.driverId, "dialihkan", deliveryId);
@@ -108,7 +110,8 @@ export async function saveDelivery(_prev: FormState, form: FormData): Promise<Fo
 
 /** Ganti sopir/armada surat jalan yang belum berangkat (dijadwalkan atau sudah dimuat). */
 export async function assignDelivery(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("pengiriman");
+  // Keuangan juga boleh menugaskan sopir langsung dari surat jalan (permintaan pemilik 30/11/2026).
+  const me = await requirePerm("pengiriman", "keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const d = await db.query.deliveries.findFirst({ where: eq(schema.deliveries.id, String(form.get("id") ?? "")) });
@@ -321,12 +324,15 @@ async function transition(me: CurrentUser, id: string, to: DeliveryStatus, o: Op
   // Notifikasi "PO baru perlu diperiksa" untuk PO ini selesai begitu surat jalan dimuat/berjalan/selesai/batal.
   const closesPoNotice = to !== "dijadwalkan" && to !== "tertunda";
 
-  const acc = willPost && (!wasPosted || date !== d.date) ? await loadAccounts(db) : null;
+  // Stok keluar mengikuti surat jalan yang tidak batal (dibuat → stok keluar; batal → kembali). Selalu diposting ulang
+  // saat status berubah agar tanggal & isi muatan terbaru ikut, dan surat jalan lama (sebelum aturan ini) ikut tercatat.
+  const stockWill = to !== "batal";
+  const acc = stockWill ? await loadAccounts(db) : null;
   await runBatch(db, [
     db.update(schema.deliveries).set(patch).where(eq(schema.deliveries.id, d.id)),
     // Selalu hapus dulu sebelum memposting ulang: kalau tombol ditekan dua kali bersamaan,
     // hasil akhirnya tetap satu set stok keluar & satu jurnal (batch D1 berjalan berurutan).
-    (wasPosted && !willPost) || (willPost && (!wasPosted || date !== d.date)) ? unpostDeliveryOps(db, d.id) : null,
+    unpostDeliveryOps(db, d.id),
     acc ? await postDeliveryOps(db, acc, { ...d, date }, me.id) : null,
     db.insert(schema.deliveryHistory).values({ deliveryId: d.id, fromStatus: from, toStatus: to, changedBy: me.id, changedByDriver: byDriver ? me.driverId : null, note: histNote }),
     notificationOp(db, to === "dimuat" ? "dimuat" : "status_kirim", d.id, notifTitle, notifMsg),
@@ -464,6 +470,7 @@ export async function deleteDelivery(id: string): Promise<FormState> {
     const keys = await deliveryProofKeys(db, id, d.proofKey);
     if (d.driverId && d.status !== "batal") await notifyDriver(db, d.driverId, "dibatalkan", id, "Surat jalan dihapus oleh kantor.");
     await runBatch(db, [
+      ...unpostDeliveryOps(db, id),
       db.delete(schema.deliveryLines).where(eq(schema.deliveryLines.deliveryId, id)),
       db.delete(schema.deliveryHistory).where(eq(schema.deliveryHistory.deliveryId, id)),
       db.delete(schema.deliveryProofs).where(eq(schema.deliveryProofs.deliveryId, id)),
