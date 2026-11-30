@@ -41,3 +41,10 @@ export function imageUrl(key: string | null | undefined) {
   if (key.startsWith("/") || key.startsWith("http")) return key;
   return `/media/${key}`;
 }
+
+/** Gambar tanda tangan (folder ttd/ atau signatures/) untuk dokumen & Pengguna — lewat /internal/ttd (wajib masuk). */
+export function signatureUrl(key: string | null | undefined) {
+  if (!key) return null;
+  if (key.startsWith("/") || key.startsWith("http")) return key;
+  return `/internal/ttd/${key}`;
+}

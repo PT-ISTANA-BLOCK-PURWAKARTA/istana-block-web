@@ -6,7 +6,7 @@ import { LunasStamp, stampKindOf } from "@/components/erp/LunasStamp";
 import { PrintButton } from "@/components/erp/PrintButton";
 import { getDb, schema } from "@/db";
 import { requireAnyModule } from "@/lib/auth";
-import { imageUrl } from "@/lib/format";
+import { signatureUrl } from "@/lib/format";
 import { EIB_BANK, INVOICE_NOTE, invoiceTotals, issuerOf, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { getSettings } from "@/lib/settings";
 import { can, canOpen } from "@/lib/roles";
@@ -37,7 +37,7 @@ export default async function CetakInvoice({ params, searchParams }: { params: P
   const cars = eib && items.some((i) => i.plateNumber || i.driverName);
   const cargo = eib && items.some((i) => i.cargo);
   const bankName = eib ? EIB_BANK.name : inv.bankName, bankAccount = eib ? EIB_BANK.account : inv.bankAccount;
-  const sig = imageUrl(signer?.signatureKey);
+  const sig = signatureUrl(signer?.signatureKey);
   const totals: [string, number][] = [["Total", t.total], ...(inv.ppnPercent ? [[`PPN ${pct(inv.ppnPercent)}`, t.ppn] as [string, number]] : []), ["Grand Total", t.grandTotal],
     ...(t.downPayment !== null ? [[inv.downPaymentAmount || !inv.downPaymentPercent ? "Uang Muka" : `Uang Muka ${pct(inv.downPaymentPercent)}`, t.downPayment] as [string, number], ["Sisa", t.remaining ?? 0] as [string, number]] : [])];
   const back = sp.dari === "ops" ? "/operasional/faktur-jual" : eib ? `/anak-usaha/invoice-angkutan/${inv.id}` : inv.issuer === "ud" ? `/anak-usaha/invoice-uditch/${inv.id}` : inv.issuer === "ibn" ? `/anak-usaha/invoice-ibn/${inv.id}` : `/akuntansi/dokumen/invoice/${inv.id}`;

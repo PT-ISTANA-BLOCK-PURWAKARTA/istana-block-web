@@ -6,7 +6,7 @@ import { tanggal } from "@/lib/format";
 import { formatPhone, normalizeRoles, ROLE_SHORT, ROLES, type Role } from "@/lib/roles";
 import { deleteUser, removeUserPin } from "../actions/users";
 import { EditUser, NewUserForm, type DriverOption } from "./UserForms";
-import { imageUrl } from "@/lib/format";
+import { signatureUrl } from "@/lib/format";
 
 export const metadata = { title: "Pengguna & peran" };
 
@@ -110,7 +110,7 @@ export default async function Pengguna() {
                       <div className="role-badges">
                         {roles.length ? roles.map((r) => <span key={r} className={`badge role-${r}`}>{ROLE_SHORT[r]}{r === "sopir" && u.driverId ? `: ${driverName.get(u.driverId) ?? "?"}` : ""}</span>) : <span className="muted small">Tanpa akses</span>}
                       </div>
-                      <EditUser user={{ id: u.id, name: u.name, email: u.email, phone: u.phone, roles, driverId: u.driverId, signatureUrl: imageUrl(u.signatureKey) }} drivers={driverOptions} self={u.id === me.id} />
+                      <EditUser user={{ id: u.id, name: u.name, email: u.email, phone: u.phone, roles, driverId: u.driverId, signatureUrl: signatureUrl(u.signatureKey) }} drivers={driverOptions} self={u.id === me.id} />
                     </td>
                     <td>{tanggal(u.createdAt)}</td>
                     <td className="num">{u.id !== me.id && <DeleteButton action={deleteUser.bind(null, u.id)} confirmText={`Hapus akses ${u.name}?`} />}</td>

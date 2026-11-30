@@ -5,7 +5,7 @@ import { SuratJalanSheet } from "@/components/erp/SuratJalanSheet";
 import { getDb, schema } from "@/db";
 import { requireAnyModule } from "@/lib/auth";
 import { kopOf, noteLines } from "@/lib/erp/deliveryNote";
-import { imageUrl } from "@/lib/format";
+import { signatureUrl } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
 import { can } from "@/lib/roles";
 
@@ -29,7 +29,7 @@ export default async function CetakSuratJalanManual({ params }: { params: Promis
       data={{
         issuer: n.issuer, number: n.number, poNumber: n.poNumber, date: n.noteDate, terms: n.terms, reference: null,
         recipient: [n.customerName, n.customerPhone, n.address], note: n.note, lines: noteLines(n.items),
-        driverName: n.driverName, plateNumber: n.plate, signerName: n.signerName, signatureUrl: imageUrl(signer?.signatureKey), isInternal: n.isInternal, paid: /lunas/i.test(n.terms ?? ""),
+        driverName: n.driverName, plateNumber: n.plate, signerName: n.signerName, signatureUrl: signatureUrl(signer?.signatureKey), isInternal: n.isInternal, paid: /lunas/i.test(n.terms ?? ""),
       }}
     />
   );

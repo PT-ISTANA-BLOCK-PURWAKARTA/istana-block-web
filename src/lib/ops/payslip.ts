@@ -625,7 +625,7 @@ function renderSlipSheetHtml(slip: PayslipView, label: "Utama" | "Copy", site: S
   const makerHtml = slip.signerName
     ? `${
         slip.signerSignatureKey
-          ? `<img src="/operasional/berkas/${escHtml(slip.signerSignatureKey)}" alt="TTD ${escHtml(slip.signerName)}" />`
+          ? `<img src="/internal/ttd/${escHtml(slip.signerSignatureKey)}" alt="TTD ${escHtml(slip.signerName)}" />`
           : "<div style=\"height:36px\"></div>"
       }<span class="ps-sign-name">${escHtml(slip.signerName.toUpperCase())}</span>`
     : `<div style="height:36px"></div><span class="ps-sign-name">${escHtml((slip.createdByName ?? "").toUpperCase() || "ADMIN")}</span>`;

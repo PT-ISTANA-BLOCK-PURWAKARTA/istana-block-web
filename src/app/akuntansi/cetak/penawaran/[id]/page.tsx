@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { PrintDoc } from "@/components/erp/PrintDoc";
 import { getDb, schema } from "@/db";
 import { requireAnyModule } from "@/lib/auth";
-import { imageUrl } from "@/lib/format";
+import { signatureUrl } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
 
 export const metadata = { title: "Cetak surat penawaran", robots: { index: false } };
@@ -31,7 +31,7 @@ export default async function CetakPenawaran({ params, searchParams }: { params:
   const terms = (q.terms ?? []) as unknown as Term[];
   const withQty = items.some((i) => i.quantity);
   const total = items.reduce((s, i) => s + (i.quantity ?? 0) * i.price, 0);
-  const sig = imageUrl(signer?.signatureKey);
+  const sig = signatureUrl(signer?.signatureKey);
   const back = sp.dari === "ops" ? "/operasional/penawaran" : `/akuntansi/dokumen/penawaran/${q.id}`;
   return (
     <PrintDoc site={site} title="SURAT PENAWARAN" subtitle={q.number} back={back}>
