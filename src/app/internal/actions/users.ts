@@ -222,3 +222,44 @@ export async function updateProfile(_prev: FormState, form: FormData): Promise<F
   revalidatePath("/", "layout");
   return { ok: "Nama diperbarui." };
 }
+
+/**
+ * Tanda tangan pengguna diatur pemilik di Pengguna & peran (seperti app.kirimistanablock.com: "Unggah foto tanda tangan",
+ * latar putih dihapus di peramban; bisa juga digambar). Isian `data` = PNG data URL, maks 2 MB; `hapus` = "1" menghapus.
+ * Dipakai di invoice, surat jalan, slip gaji, dan formulir QC.
+ */
+export async function setUserSignature(id: number, _prev: FormState, form: FormData): Promise<FormState> {
+  await requireOwner();
+  const { deleteImage, saveImage, UploadError } = await import("@/lib/media");
+  const db = await getDb();
+  const user = await db.query.users.findFirst({ where: eq(schema.users.id, id) });
+  if (!user) return { error: "Pengguna tidak ditemukan." };
+  if (form.get("hapus") === "1") {
+    await db.update(schema.users).set({ signatureKey: null }).where(eq(schema.users.id, id));
+    await deleteImage(user.signatureKey).catch(() => undefined);
+    revalidatePath("/internal/pengguna");
+    return { ok: `Tanda tangan ${user.name} dihapus.` };
+  }
+  const raw = String(form.get("data") ?? "").replace(/^data:image\/png;base64,/, "").trim();
+  if (raw.length < 100) return { error: "Pilih foto tanda tangan atau gambar dulu di kotak." };
+  let bytes: Uint8Array;
+  try {
+    bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
+  } catch {
+    return { error: "Gambar tanda tangan tidak valid." };
+  }
+  if (bytes.length > 2 * 1024 * 1024) return { error: "Ukuran tanda tangan maksimal 2 MB." };
+  if (!(bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47)) return { error: "Tanda tangan harus berformat PNG." };
+  let key: string | null;
+  try {
+    key = await saveImage(new File([bytes as BlobPart], "tanda-tangan.png", { type: "image/png" }), "ttd");
+  } catch (e) {
+    if (e instanceof UploadError) return { error: e.message };
+    throw e;
+  }
+  if (!key) return { error: "Gambar tanda tangan kosong." };
+  await db.update(schema.users).set({ signatureKey: key, updatedAt: nowDate() }).where(eq(schema.users.id, id));
+  await deleteImage(user.signatureKey).catch(() => undefined);
+  revalidatePath("/internal/pengguna");
+  return { ok: `Tanda tangan ${user.name} tersimpan.` };
+}

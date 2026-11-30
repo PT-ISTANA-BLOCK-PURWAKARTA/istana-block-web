@@ -5,6 +5,7 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { FIELD_ROLES, ROLE_LABEL, ROLES, type Role } from "@/lib/roles";
 import { createUser, resetUserPassword, setUserPin, updateUserRoles } from "../actions/users";
+import { UserSignature } from "./UserSignature";
 import { Select } from "@/components/ui";
 
 export type DriverOption = { id: string; name: string; phone: string; linkedTo: string | null };
@@ -108,7 +109,7 @@ export function EditUser({
   drivers,
   self,
 }: {
-  user: { id: number; name: string; email: string | null; phone: string | null; roles: Role[]; driverId: string | null };
+  user: { id: number; name: string; email: string | null; phone: string | null; roles: Role[]; driverId: string | null; signatureUrl?: string | null };
   drivers: DriverOption[];
   self: boolean;
 }) {
@@ -116,7 +117,7 @@ export function EditUser({
   const hasField = roles.some((r) => FIELD_ROLES.includes(r));
   return (
     <details className="role-edit">
-      <summary>Ubah peran{user.email && !self ? " / password" : ""}{hasField ? " / PIN" : ""}</summary>
+      <summary>Ubah peran{user.email && !self ? " / password" : ""}{hasField ? " / PIN" : ""} / tanda tangan</summary>
       <div className="stack" style={{ gap: 14, paddingTop: 10 }}>
         <ActionForm action={updateUserRoles.bind(null, user.id)} className="stack" style={{ gap: 10 }}>
           <RoleChecks idPrefix={`r${user.id}`} value={user.roles} fieldOnly={!user.email} onChange={setRoles} />
@@ -146,6 +147,7 @@ export function EditUser({
             <SubmitButton className="btn btn-ghost btn-sm">{user.phone ? "Atur ulang PIN" : "Beri akses HP & PIN"}</SubmitButton>
           </ActionForm>
         )}
+        <UserSignature userId={user.id} name={user.name} currentUrl={user.signatureUrl ?? null} />
       </div>
     </details>
   );
