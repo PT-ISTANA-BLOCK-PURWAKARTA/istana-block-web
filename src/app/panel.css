@@ -1114,7 +1114,7 @@ a.zt:focus-visible { outline: 3px solid #0f2a4a; outline-offset: 2px; }
 .zf-c-date { width: 82px; } .zf-c-tp { width: 34px; } .zf-c-ref { width: 92px; } .zf-c-num { width: 112px; }
 .zf-table thead th { text-align: left; font-weight: 700; padding: 4px 6px; border-bottom: 1px solid #111; }
 .zf-table th.num, .zf-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
-.zf-table td { padding: 3px 6px; vertical-align: top; border: 0; }
+.zf-table td { padding: 3px 6px; vertical-align: top; border: 0; overflow-wrap: anywhere; }
 .zf-table td a { color: inherit; text-decoration: none; }
 .zf-table td a:hover { text-decoration: underline; color: #1e6fd0; }
 .zf-sub { display: block; font-style: italic; font-weight: 600; }

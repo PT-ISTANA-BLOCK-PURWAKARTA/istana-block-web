@@ -115,6 +115,8 @@ export default async function BukuKasIbn({ searchParams }: { searchParams: Promi
           <>
             <h3 className="zf-h3">Transaksi ({list.length.toLocaleString("id-ID")}){list.length > LIMIT ? ` — ${LIMIT.toLocaleString("id-ID")} pertama, persempit filter` : ""}</h3>
             <table className="zf-table">
+              {/* Lebar kolom tetap: teks transaksi panjang tanpa spasi (UJ+RIT+PENGELUARAN…) dipotong, tidak menimpa kolom Akun. */}
+              <colgroup><col style={{ width: 84 }} /><col style={{ width: "34%" }} /><col style={{ width: "24%" }} /><col style={{ width: "10%" }} /><col style={{ width: 110 }} /><col style={{ width: 110 }} />{!filtered && <col style={{ width: 120 }} />}{canEdit && <col className="no-print" style={{ width: 96 }} />}</colgroup>
               <thead><tr><th className="zf-c-date">Tanggal</th><th>Transaksi</th><th>Akun</th><th>Nama / PIC</th><th className="num">Masuk</th><th className="num">Keluar</th>{!filtered && <th className="num">Saldo</th>}{canEdit && <th className="no-print" />}</tr></thead>
               <tbody>
                 {!filtered && <tr><td className="nowrap">{zDate(from)}</td><td colSpan={4}><i>Saldo awal</i></td><td /><td className="num">{zn(saldoAwal, true)}</td>{canEdit && <td className="no-print" />}</tr>}
