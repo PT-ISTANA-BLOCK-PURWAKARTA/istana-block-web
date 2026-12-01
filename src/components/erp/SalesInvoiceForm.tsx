@@ -87,7 +87,8 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
                   <td><input list="i-products" value={it.name} onChange={(e) => (fromStock ? pickItem(i, e.target.value) : setItem(i, { name: e.target.value }))} aria-label="Nama barang" style={{ minWidth: 220 }} />
                     {fromStock && it.name.trim() && (stockBy.has(it.name.trim().toLowerCase())
                       ? <div className="small muted">stok {stockBy.get(it.name.trim().toLowerCase())!.stock.toLocaleString("id-ID")} {stockBy.get(it.name.trim().toLowerCase())!.unit}</div>
-                      : <div className="small" style={{ color: "#b42318" }}>Tidak ada di daftar stok</div>)}</td>
+                      : <div className="small" style={{ color: "#b42318" }}>Tidak ada di daftar stok</div>)}
+                    {!fleet && <input value={it.keterangan ?? ""} onChange={(e) => setItem(i, { keterangan: e.target.value })} aria-label="Keterangan barang" placeholder="Keterangan (opsional), mis. 65,45 m² + jasa bongkar 1 rit" maxLength={300} style={{ minWidth: 220, marginTop: 4, fontSize: 13 }} />}</td>
                   {fleet && <td><input value={it.cargo ?? ""} onChange={(e) => setItem(i, { cargo: e.target.value })} aria-label="Barang dibawa" placeholder="U-Ditch 40×60 · 20 pcs" /></td>}
                   <td><input inputMode="decimal" value={it.quantity} onChange={(e) => setItem(i, { quantity: e.target.value })} aria-label="Banyaknya" /></td>
                   <td><input value={it.unit} onChange={(e) => setItem(i, { unit: e.target.value })} aria-label="Satuan" /></td>

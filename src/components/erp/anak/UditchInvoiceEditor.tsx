@@ -36,7 +36,7 @@ export async function UditchInvoiceEditor({ issuer, id }: { issuer: UditchIssuer
   const initial: InvoiceFormValue = inv
     ? {
         id: inv.id, number: inv.number, issuer, invoiceDate: wibDay(inv.invoiceDate), quotationId: "", customerName: inv.customerName, customerAddress: inv.customerAddress ?? "", customerPhone: inv.customerPhone ?? "", poNumber: inv.poNumber ?? "",
-        items: (inv.items as unknown as InvoiceLine[]).map((i) => ({ name: i.name, unit: i.unit, quantity: String(i.quantity ?? ""), price: String(i.price ?? "") })),
+        items: (inv.items as unknown as InvoiceLine[]).map((i) => ({ name: i.name, keterangan: i.keterangan ?? "", unit: i.unit, quantity: String(i.quantity ?? ""), price: String(i.price ?? "") })),
         ppnPercent: inv.ppnPercent ? String(inv.ppnPercent) : "", dpMode: inv.downPaymentAmount ? "nominal" : inv.downPaymentPercent ? "persen" : "none",
         downPaymentPercent: inv.downPaymentPercent ? String(inv.downPaymentPercent) : "", downPaymentAmount: inv.downPaymentAmount ? String(inv.downPaymentAmount) : "",
         note: inv.note ?? "", bankName: inv.bankName ?? "", bankAccount: inv.bankAccount ?? "", signerId: inv.signerId ? String(inv.signerId) : "", signerName: inv.signerName ?? "",

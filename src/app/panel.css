@@ -1191,6 +1191,7 @@ table.imeta { width: auto; border: none; } table.imeta td { border: none; paddin
 table.iitems { width: 100%; border-collapse: separate; border-spacing: 0; }
 table.iitems th { background: var(--doc); color: #fff; border: 1px solid var(--doc); font-size: 12px; padding: 4px 6px; }
 table.iitems td { border-left: 1px solid var(--doc); border-right: 1px solid var(--doc); font-size: 12px; padding: 4px 6px; }
+table.iitems .iket { font-size: 11px; font-style: italic; color: #334155; }
 table.iitems tbody tr:last-child td { border-bottom: 1px solid var(--doc); } table.iitems tr.empty td { height: 18px; }
 table.iitems td.c { text-align: center; } table.iitems td.r, table.itotal td.r { text-align: right; white-space: nowrap; }
 .ifoot { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }

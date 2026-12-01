@@ -129,6 +129,7 @@ export async function saveSalesInvoice(_prev: FormState, form: FormData): Promis
       name: String(r.name ?? "").trim(), unit: String(r.unit ?? "").trim() || "pcs", quantity: numOf(r.quantity) ?? 0, price: numOf(r.price) ?? 0,
       ...(String(r.plateNumber ?? "").trim() ? { plateNumber: String(r.plateNumber).trim() } : {}), ...(String(r.driverName ?? "").trim() ? { driverName: String(r.driverName).trim() } : {}),
       ...(String(r.cargo ?? "").trim() ? { cargo: String(r.cargo).trim() } : {}),
+      ...(String(r.keterangan ?? "").trim() ? { keterangan: String(r.keterangan).trim().slice(0, 300) } : {}),
     })).filter((i) => i.name);
     if (!items.length) throw new UserError("Isi minimal satu barang / jasa.");
     if (items.some((i) => !(i.quantity > 0))) throw new UserError("Isi banyaknya untuk setiap baris.");
@@ -337,7 +338,7 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
       const lines = items.map((it, idx) => {
         const item = byId.get(want.get(idx)?.itemId ?? "");
         if (!item) throw new UserError(`Pilih barang stok untuk "${it.name}".`);
-        return { id: crypto.randomUUID(), orderId, itemId: item.id, description: it.name.slice(0, 300), qty: Number(it.quantity) || 0, unit: it.unit || item.unit, price: Math.round(Number(it.price) || 0), sort: idx };
+        return { id: crypto.randomUUID(), orderId, itemId: item.id, description: [it.name, it.keterangan].filter(Boolean).join(" — ").slice(0, 300), qty: Number(it.quantity) || 0, unit: it.unit || item.unit, price: Math.round(Number(it.price) || 0), sort: idx };
       });
       // Pelanggan: lewat nomor HP, atau nama persis; bila belum ada dibuat baru.
       const phone = normPhone(inv.customerPhone ?? "");

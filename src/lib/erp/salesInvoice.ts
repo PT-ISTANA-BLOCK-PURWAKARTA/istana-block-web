@@ -22,7 +22,8 @@ export const UDITCH_PAYMENT_METHODS = ["Transfer BCA Muhamad Abdulah (TF Lina)",
 /** Rekening invoice U-Ditch (dipakai invoice U-Ditch IN-IB-0001273/1275/1283/1284 sebelumnya). */
 export const UDITCH_BANK = { name: "BCA A/N MUHAMAD ABDULAH", account: "231 330 3900" } as const;
 
-export type InvoiceLine = { name: string; unit: string; quantity: number; price: number; plateNumber?: string; driverName?: string; cargo?: string };
+/** keterangan: isian bebas per baris (mis. ukuran/luas custom, + jasa bongkar) — pengganti barang CUSTOM-* app lama (keputusan pemilik 01/12/2026). */
+export type InvoiceLine = { name: string; keterangan?: string; unit: string; quantity: number; price: number; plateNumber?: string; driverName?: string; cargo?: string };
 
 /** Total → PPN → Grand total → uang muka (nominal, atau persen dari grand total) → sisa. Dibulatkan ke rupiah. */
 export function invoiceTotals(items: InvoiceLine[], ppnPercent: number, downPaymentPercent: number | null, downPaymentAmount: number | null = null) {
@@ -35,7 +36,7 @@ export function invoiceTotals(items: InvoiceLine[], ppnPercent: number, downPaym
 
 export type InvoiceFormValue = {
   id?: string; number: string; issuer: string; invoiceDate: string; quotationId: string; customerName: string; customerAddress: string; customerPhone: string; poNumber: string;
-  items: { name: string; unit: string; quantity: string; price: string; plateNumber?: string; driverName?: string; cargo?: string }[]; route?: string; shipDate?: string; ppnPercent: string; dpMode: "none" | "persen" | "nominal"; downPaymentPercent: string; downPaymentAmount: string;
+  items: { name: string; keterangan?: string; unit: string; quantity: string; price: string; plateNumber?: string; driverName?: string; cargo?: string }[]; route?: string; shipDate?: string; ppnPercent: string; dpMode: "none" | "persen" | "nominal"; downPaymentPercent: string; downPaymentAmount: string;
   note: string; bankName: string; bankAccount: string; signerId: string; signerName: string;
 };
 
