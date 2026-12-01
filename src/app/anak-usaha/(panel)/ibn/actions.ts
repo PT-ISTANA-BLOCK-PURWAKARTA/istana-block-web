@@ -1,0 +1,104 @@
+"use server";
+
+// Buku kas IBN · Kas Masuk / Kas Keluar gaya Zahir (permintaan pemilik 01/12/2026, sama seperti Kas U-Ditch): satu bukti =
+// sumber dana + nama + PIC + tanggal; tiap baris Alokasi Dana (akun IBN, keterangan, nilai) jadi satu baris buku kas IBN.
+// Ubah satu baris & hapus dari halaman Buku Kas IBN. Baris otomatis (invoice IBN / bahan baku IBN) diubah dari sumbernya.
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { eq, sql } from "drizzle-orm";
+import type { FormState } from "@/components/admin/FormMessage";
+import { getDb, schema } from "@/db";
+import { requireAnak } from "@/lib/auth";
+import { guard, parseRows, UserError } from "@/lib/erp/server";
+import { isDate, parseRupiah } from "@/lib/erp/util";
+import { IBN_ACCOUNT_LABEL, isIbnAkun } from "@/lib/ops/ibnCash";
+import { can } from "@/lib/roles";
+
+const PATH = "/anak-usaha/ibn";
+async function editor() {
+  const user = await requireAnak("uditch", "keuangan");
+  if (!can(user.roles, "keuangan") && !can(user.roles, "uditch")) throw new UserError("Hanya PIC IBN / U-Ditch (Lina) atau Keuangan yang boleh mengisi buku kas IBN.");
+  return user;
+}
+
+export async function saveIbnKas(_prev: FormState, form: FormData): Promise<FormState> {
+  const kind = String(form.get("kind")) === "masuk" ? "masuk" : "keluar";
+  const res = await guard(async () => {
+    const user = await editor();
+    const account = String(form.get("account") ?? "");
+    if (!IBN_ACCOUNT_LABEL[account]) throw new UserError("Pilih sumber dana (akun kas).");
+    const date = String(form.get("date") ?? "");
+    if (!isDate(date)) throw new UserError("Isi tanggal.");
+    const party = String(form.get("party") ?? "").trim().slice(0, 160) || null;
+    const memo = String(form.get("memo") ?? "").trim().slice(0, 300);
+    const pic = String(form.get("pic") ?? "").trim() || null;
+    const lines = parseRows(form.get("lines"))
+      .map((r) => ({ akun: String(r.category ?? ""), item: String(r.item ?? "").trim().slice(0, 300), amount: Math.round(parseRupiah(r.amount)) }))
+      .filter((l) => l.akun || l.item || l.amount);
+    if (!lines.length) throw new UserError("Isi minimal satu baris Alokasi Dana.");
+    lines.forEach((l, i) => {
+      if (!(l.amount > 0)) throw new UserError(`Baris ${i + 1}: isi nilai.`);
+      if (!l.item && !memo) throw new UserError(`Baris ${i + 1}: isi keterangan (atau Memo).`);
+      if (!l.akun) throw new UserError(`Baris ${i + 1}: pilih akun.`);
+      if (!isIbnAkun(l.akun)) throw new UserError(`Baris ${i + 1}: akun tidak dikenal.`);
+    });
+    const db = await getDb();
+    const last = await db.get<{ s: number | null }>(sql`select max(sort) s from ops_ibn_cash where entry_date = ${date}`);
+    let sort = Number(last?.s ?? 0);
+    await db.insert(schema.ibnCash).values(lines.map((l) => ({
+      entryDate: date, account, direction: kind, akun: l.akun, item: l.item || memo, total: l.amount,
+      party, note: l.item && memo ? memo : null, pic, sort: ++sort, createdBy: user.id, createdByName: user.name,
+    })));
+    return { n: lines.length, total: lines.reduce((s, l) => s + l.amount, 0) };
+  });
+  if ("error" in res) return res;
+  revalidatePath(PATH);
+  redirect(`${PATH}/kas?jenis=${kind}&ok=${res.n}&total=${res.total}`);
+}
+
+/** Ubah satu baris buku kas IBN (tanggal, arah, akun, keterangan, nama, PIC, nilai, catatan). */
+export async function updateIbnEntry(_prev: FormState, form: FormData): Promise<FormState> {
+  const back = String(form.get("back") ?? PATH);
+  const res = await guard(async () => {
+    const user = await editor();
+    const db = await getDb();
+    const id = String(form.get("id") ?? "");
+    const row = await db.query.ibnCash.findFirst({ where: eq(schema.ibnCash.id, id) });
+    if (!row) throw new UserError("Baris tidak ditemukan.");
+    if (row.sourceKey && !row.sourceKey.startsWith("cf2026:")) throw new UserError("Baris ini otomatis dari invoice / bahan baku IBN — ubah dari sumbernya.");
+    const date = String(form.get("date") ?? "");
+    if (!isDate(date)) throw new UserError("Isi tanggal.");
+    const direction = String(form.get("direction")) === "masuk" ? "masuk" : "keluar";
+    const akun = String(form.get("akun") ?? "");
+    if (akun && !isIbnAkun(akun)) throw new UserError("Akun tidak dikenal.");
+    const item = String(form.get("item") ?? "").trim().slice(0, 300);
+    if (!item) throw new UserError("Isi keterangan.");
+    const total = Math.round(parseRupiah(String(form.get("total") ?? "")));
+    if (!(total > 0)) throw new UserError("Isi nilai.");
+    await db.update(schema.ibnCash).set({
+      entryDate: date, direction, akun: akun || null, item, total,
+      party: String(form.get("party") ?? "").trim().slice(0, 160) || null,
+      pic: String(form.get("pic") ?? "").trim() || null,
+      note: String(form.get("note") ?? "").trim().slice(0, 300) || null,
+      updatedByName: user.name, updatedAt: new Date(),
+    }).where(eq(schema.ibnCash.id, id));
+    return {};
+  });
+  if ("error" in res) return res;
+  revalidatePath(PATH);
+  redirect(back.startsWith(PATH) ? `${back}${back.includes("?") ? "&" : "?"}ok=ubah` : PATH);
+}
+
+export async function deleteIbnEntry(id: string): Promise<{ ok?: string; error?: string }> {
+  const res = await guard(async () => {
+    await editor();
+    const db = await getDb();
+    const row = await db.query.ibnCash.findFirst({ where: eq(schema.ibnCash.id, id) });
+    if (!row) return { ok: "Sudah terhapus." };
+    if (row.sourceKey && !row.sourceKey.startsWith("cf2026:")) throw new UserError("Baris ini otomatis dari invoice / bahan baku IBN — hapus dari sumbernya.");
+    await db.delete(schema.ibnCash).where(eq(schema.ibnCash.id, id));
+    return { ok: "Transaksi dihapus." };
+  });
+  revalidatePath(PATH);
+  return res;
+}

@@ -1700,6 +1700,33 @@ export const uditchEntries = sqliteTable(
   (t) => [index("ops_uditch_date_idx2").on(t.entryDate)],
 );
 
+/** Buku kas IBN (CV. Istana Bangun Nusantara), terpisah dari U-Ditch: Kas Masuk / Kas Keluar per akun IBN (lib/ops/ibnCash.ts). */
+export const ibnCash = sqliteTable(
+  "ops_ibn_cash",
+  {
+    id: id(),
+    entryDate: text("entry_date").notNull(),
+    account: text("account").notNull().default("kas_ibn"),
+    direction: text("direction").notNull(),
+    akun: text("akun"),
+    item: text("item").notNull().default(""),
+    party: text("party"),
+    pic: text("pic"),
+    total: real("total").notNull().default(0),
+    note: text("note"),
+    /** Baris hijau di Excel lama: uang service kendaraan. */
+    service: integer("service", { mode: "boolean" }).notNull().default(false),
+    sourceKey: text("source_key"),
+    /** Urutan dalam satu tanggal (nomor baris Excel / urutan input). */
+    sort: integer("sort").notNull().default(0),
+    createdBy: createdBy(),
+    createdByName: text("created_by_name"),
+    updatedByName: text("updated_by_name"),
+    ...created,
+  },
+  (t) => [index("ops_ibn_cash_date_idx").on(t.entryDate, t.sort), index("ops_ibn_cash_akun_idx").on(t.akun), uniqueIndex("ops_ibn_cash_source_uq").on(t.sourceKey)],
+);
+
 /** Jadwal ketersediaan sopir per hari (padanan `driverSchedules`). */
 export const driverSchedules = sqliteTable(
   "ops_driver_schedules",

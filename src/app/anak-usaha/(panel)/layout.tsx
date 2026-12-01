@@ -22,7 +22,11 @@ const ITEMS: ShellItem[] = [
   { href: "/anak-usaha/uditch", label: "Operational U-Ditch", group: "Proyek U-Ditch", icon: "book", perm: UDITCH },
   { href: "/anak-usaha/invoice-uditch", label: "Invoice U-Ditch", group: "Proyek U-Ditch", icon: "invoice", perm: UDITCH },
   { href: "/anak-usaha/surat-jalan-uditch", label: "Surat Jalan U-Ditch", group: "Proyek U-Ditch", icon: "truckGo", perm: UDITCH },
-  { href: "/anak-usaha/surat-jalan-ibn", label: "Surat Jalan IBN", group: "Proyek U-Ditch", icon: "truck", perm: UDITCH },
+  { href: "/anak-usaha/menu/ibn", label: "Semua menu IBN", group: "IBN", icon: "menu", perm: UDITCH },
+  { href: "/anak-usaha/ibn", label: "Buku Kas IBN", group: "IBN", icon: "book", perm: UDITCH },
+  { href: "/anak-usaha/invoice-ibn", label: "Invoice IBN", group: "IBN", icon: "invoice", perm: UDITCH },
+  { href: "/anak-usaha/bahan-baku", label: "Bahan Baku IBN", group: "IBN", icon: "sand", perm: UDITCH },
+  { href: "/anak-usaha/surat-jalan-ibn", label: "Surat Jalan IBN", group: "IBN", icon: "truck", perm: UDITCH },
 ];
 
 export default async function AnakUsahaLayout({ children }: { children: React.ReactNode }) {

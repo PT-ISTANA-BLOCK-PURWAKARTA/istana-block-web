@@ -16,8 +16,7 @@ export default async function InvoiceUditch({ searchParams }: { searchParams: Pr
   return (
     <AnakInvoiceDaftar
       key={`${q}|${from}|${to}`}
-      title="Invoice IBN & U-Ditch"
-      tabs={[{ label: "U-Ditch (IN-UD)", href: "/anak-usaha/invoice-uditch", active: true }, { label: "IBN (IN-IBN)", href: "/anak-usaha/invoice-ibn", active: false }]}
+      title="Invoice U-Ditch"
       path="/anak-usaha/invoice-uditch"
       hub="/anak-usaha/menu/uditch"
       infoLabel="Barang"

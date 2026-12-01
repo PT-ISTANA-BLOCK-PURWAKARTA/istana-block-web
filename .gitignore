@@ -28,3 +28,6 @@ drizzle/data/
 
 # Data migrasi Zahir berisi telepon pelanggan (jangan masuk git)
 scripts/impor-zahir/data/migrasi-30nov/
+
+# Excel cashflow IBN & SQL hasil impor (data keuangan CV IBN) — dibuat ulang dengan scripts/impor-ibn/cashflow-2026.cjs
+scripts/impor-ibn/data/

@@ -1,4 +1,5 @@
-// Menu ubin Anak Perusahaan (gaya Zahir, sama dengan menu Keuangan): Ekspedisi Istana Block dan Proyek U-Ditch.
+// Menu ubin Anak Perusahaan (gaya Zahir, sama dengan menu Keuangan): Ekspedisi Istana Block, Proyek U-Ditch, dan IBN
+// (CV. Istana Bangun Nusantara — dipisah dari U-Ditch atas permintaan pemilik 01/12/2026, punya buku kas sendiri).
 // Tiap bagian hanya untuk pemegang izinnya: Ekspedisi = PIC Kendaraan (Cepi) + Keuangan, U-Ditch = PIC U-Ditch (Lina) + Keuangan.
 import type { Hub } from "@/lib/erp/zahirMenu";
 import type { Perm } from "@/lib/roles";
@@ -24,18 +25,30 @@ export const ANAK_HUBS: AnakHub[] = [
   {
     slug: "uditch",
     title: "Proyek U-Ditch",
-    sub: "Invoice IBN & U-Ditch, surat jalan, hutang piutang, bahan baku IBN, slip gaji & mix design U-Ditch — terpisah dari keuangan IB. Pembayaran masuk saldo Lina di Operational U-Ditch.",
+    sub: "Invoice U-Ditch, surat jalan, hutang piutang, slip gaji & mix design U-Ditch — terpisah dari keuangan IB. Pembayaran masuk saldo Lina di Operational U-Ditch.",
     perms: ["uditch", "keuangan"],
     tiles: [
       { label: "Operational U-Ditch", href: "/anak-usaha/uditch", icon: "book", color: "blue", w: 2 },
-      { label: "Invoice IBN & U-Ditch", href: "/anak-usaha/invoice-uditch", icon: "invoice", color: "crimson", h: 2 },
+      { label: "Invoice U-Ditch", href: "/anak-usaha/invoice-uditch", icon: "invoice", color: "crimson", h: 2 },
       { label: "Kas Keluar U-Ditch", href: "/anak-usaha/uditch/kas?jenis=keluar", icon: "pay", color: "navy" },
       { label: "Kas Masuk U-Ditch", href: "/anak-usaha/uditch/kas?jenis=masuk", icon: "receive", color: "green" },
       { label: "Hutang Piutang U-Ditch", href: "/anak-usaha/hutang-piutang", icon: "ledger", color: "purple" },
-      { label: "Bahan Baku IBN", href: "/anak-usaha/bahan-baku", icon: "sand", color: "brown", w: 2 },
       { label: "Slip Gaji U-Ditch", href: "/anak-usaha/gaji", icon: "pay", color: "orange" },
       { label: "Mix Design U-Ditch", href: "/anak-usaha/mix-design", icon: "flask", color: "cyan" },
       { label: "Surat Jalan U-Ditch", href: "/anak-usaha/surat-jalan-uditch", icon: "truckGo", color: "green" },
+    ],
+  },
+  {
+    slug: "ibn",
+    title: "IBN · CV. Istana Bangun Nusantara",
+    sub: "Buku kas IBN sendiri (Kas Masuk / Kas Keluar per akun, gaya Zahir), invoice IBN, bahan baku & surat jalan IBN — terpisah dari U-Ditch dan keuangan IB.",
+    perms: ["uditch", "keuangan"],
+    tiles: [
+      { label: "Buku Kas IBN", href: "/anak-usaha/ibn", icon: "book", color: "blue", w: 2 },
+      { label: "Invoice IBN", href: "/anak-usaha/invoice-ibn", icon: "invoice", color: "crimson", h: 2 },
+      { label: "Kas Keluar IBN", href: "/anak-usaha/ibn/kas?jenis=keluar", icon: "pay", color: "navy" },
+      { label: "Kas Masuk IBN", href: "/anak-usaha/ibn/kas?jenis=masuk", icon: "receive", color: "green" },
+      { label: "Bahan Baku IBN", href: "/anak-usaha/bahan-baku", icon: "sand", color: "brown", w: 2 },
       { label: "Surat Jalan IBN", href: "/anak-usaha/surat-jalan-ibn", icon: "truck", color: "lime" },
     ],
   },

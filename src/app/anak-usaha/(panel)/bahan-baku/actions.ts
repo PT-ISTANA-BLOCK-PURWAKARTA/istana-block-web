@@ -13,6 +13,7 @@ import { isDate, parseRupiah } from "@/lib/erp/util";
 import { IBN_PRODUCTS, materialCategory, materialKey, type IbnKind } from "@/lib/ops/ibnMaterials";
 import { CATEGORY_BY_CODE, type UditchCategoryCode } from "@/lib/ops/uditch";
 import { isLinaAccount, setLinkedEntry } from "@/lib/ops/uditchLinks";
+import { IBN_MATERIAL_AKUN } from "@/lib/ops/ibnCash";
 import { can } from "@/lib/roles";
 
 const PATH = "/anak-usaha/bahan-baku";
@@ -54,6 +55,13 @@ async function syncPurchase(db: Db, r: Row, dueDate: string | null, user: { id: 
   const key = `bahan:${r.id}`;
   const isBuy = r.direction === "masuk";
   const paidNow = isBuy && r.pay_account && isLinaAccount(r.pay_account);
+  // Kas IBN (sejak IBN dipisah dari U-Ditch 01/12/2026): baris Kas Keluar di Buku Kas IBN, akun 5-101.
+  const fromIbn = isBuy && r.pay_account === "kas_ibn";
+  const ibnRow = await db.get<{ id: string }>(sql`select id from ops_ibn_cash where source_key = ${key}`);
+  if (fromIbn) {
+    if (ibnRow) await db.run(sql`update ops_ibn_cash set entry_date = ${r.move_date}, item = ${what}, party = ${r.supplier}, total = ${r.total}, akun = ${IBN_MATERIAL_AKUN}, updated_by_name = ${user.name}, updated_at = unixepoch() where id = ${ibnRow.id}`);
+    else await db.run(sql`insert into ops_ibn_cash (id, entry_date, account, direction, akun, item, party, pic, total, note, source_key, sort, created_by, created_by_name) values (${crypto.randomUUID()}, ${r.move_date}, 'kas_ibn', 'keluar', ${IBN_MATERIAL_AKUN}, ${what}, ${r.supplier}, 'Lina', ${r.total}, 'Otomatis dari Bahan Baku IBN', ${key}, 9999, ${user.id}, ${user.name})`);
+  } else if (ibnRow) await db.run(sql`delete from ops_ibn_cash where id = ${ibnRow.id}`);
   await setLinkedEntry(db, key, paidNow ? { entryDate: r.move_date, account: r.pay_account!, direction: "keluar", item: what, total: r.total, category: r.category, party: r.supplier, qty: r.quantity, price: r.quantity ? Math.round(r.total / r.quantity) : null, note: "Otomatis dari Bahan Baku IBN" } : null, user.name);
   const debt = await db.get<{ id: string; paid: number }>(sql`select d.id, coalesce((select sum(amount) from ops_uditch_debt_payments p where p.debt_id = d.id), 0) paid from ops_uditch_debts d where d.source_key = ${key}`);
   if (isBuy && r.pay_account === "tempo") {
@@ -94,7 +102,7 @@ export async function saveIbnMaterial(_prev: FormState, form: FormData): Promise
       total = Math.round(parseRupiah(form.get("total")) || quantity * price);
       if (!(total > 0)) throw new UserError("Isi harga atau total pembelian.");
       payAccount = String(form.get("payAccount") ?? "");
-      if (!isLinaAccount(payAccount) && payAccount !== "tempo") throw new UserError("Pilih pembayaran: TF Lina, Cash Lina, atau tempo (hutang).");
+      if (!isLinaAccount(payAccount) && payAccount !== "tempo" && payAccount !== "kas_ibn") throw new UserError("Pilih pembayaran: Kas IBN, TF Lina, Cash Lina, atau tempo (hutang).");
       const due = String(form.get("dueDate") ?? "");
       dueDate = payAccount === "tempo" && isDate(due) ? due : null;
       const c = String(form.get("category") ?? "");

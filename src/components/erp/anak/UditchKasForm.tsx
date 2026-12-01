@@ -9,14 +9,17 @@ import { SubmitButton } from "@/components/admin/SubmitButton";
 import { DateField, Select } from "@/components/ui";
 import { Icon } from "@/components/panel/Icon";
 import { formatAmount, parseRupiah } from "@/lib/erp/util";
+import type { FormState } from "@/components/admin/FormMessage";
 import { saveUditchKas } from "@/app/anak-usaha/(panel)/uditch/kasActions";
 import { PickerDialog } from "../PickerDialog";
 
 type Line = { category: string; item: string; amount: string };
 type Cat = { code: string; label: string; group: string };
 
-export function UditchKasForm({ kind, today, accounts, categories, parties, pics }: {
+/** Dipakai juga untuk Kas IBN: unit = nama di judul, base = halaman daftar, action = simpan, catLabel = nama kolom kategori/akun. */
+export function UditchKasForm({ kind, today, accounts, categories, parties, pics, unit = "U-Ditch", base = "/anak-usaha/uditch", action = saveUditchKas, catLabel = "Kategori" }: {
   kind: "masuk" | "keluar"; today: string; accounts: { value: string; label: string }[]; categories: Cat[]; parties: string[]; pics: string[];
+  unit?: string; base?: string; action?: (prev: FormState, form: FormData) => Promise<FormState>; catLabel?: string;
 }) {
   const blank = (): Line => ({ category: "", item: "", amount: "" });
   const [rows, setRows] = useState<Line[]>(() => [blank()]);
@@ -34,14 +37,14 @@ export function UditchKasForm({ kind, today, accounts, categories, parties, pics
     });
   const json = JSON.stringify(rows.filter((r) => r.category || r.item || parseRupiah(r.amount)).map((r) => ({ category: r.category, item: r.item, amount: parseRupiah(r.amount) })));
   return (
-    <ActionForm action={saveUditchKas}>
+    <ActionForm action={action}>
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="lines" value={json} />
       <div className="zk">
         <div className="zk-title">
-          <h1><Icon name={kind === "keluar" ? "pay" : "receive"} size={22} /> {kind === "keluar" ? "Kas Keluar" : "Kas Masuk"} U-Ditch</h1>
-          <Link href={`/anak-usaha/uditch/kas?jenis=${kind === "keluar" ? "masuk" : "keluar"}`} className="btn btn-ghost btn-sm">{kind === "keluar" ? "Kas Masuk" : "Kas Keluar"}</Link>
-          <Link href="/anak-usaha/uditch" className="btn btn-ghost btn-sm zk-list">Daftar transaksi</Link>
+          <h1><Icon name={kind === "keluar" ? "pay" : "receive"} size={22} /> {kind === "keluar" ? "Kas Keluar" : "Kas Masuk"} {unit}</h1>
+          <Link href={`${base}/kas?jenis=${kind === "keluar" ? "masuk" : "keluar"}`} className="btn btn-ghost btn-sm">{kind === "keluar" ? "Kas Masuk" : "Kas Keluar"}</Link>
+          <Link href={base} className="btn btn-ghost btn-sm zk-list">Daftar transaksi</Link>
         </div>
 
         <div className="zk-head">
@@ -68,7 +71,7 @@ export function UditchKasForm({ kind, today, accounts, categories, parties, pics
         <h2 className="zk-sub">Alokasi Dana :</h2>
         <div className="zk-grid" role="table" aria-label="Alokasi dana">
           <div className="zk-row uk-row zk-th" role="row">
-            <span role="columnheader">Kode</span><span role="columnheader">Kategori</span><span role="columnheader">Keterangan / barang</span>
+            <span role="columnheader">Kode</span><span role="columnheader">{catLabel}</span><span role="columnheader">Keterangan / barang</span>
             <span role="columnheader" className="num">Nilai</span>
           </div>
           {rows.map((r, i) => {
@@ -76,7 +79,7 @@ export function UditchKasForm({ kind, today, accounts, categories, parties, pics
             return (
               <div key={i} role="row" className={`zk-row uk-row${i === cur ? " is-cur" : ""}`} onFocusCapture={() => setCur(i)} onClick={() => setCur(i)}>
                 <button type="button" className="zk-cell" onClick={() => setPicker(i)} aria-label={`Kode kategori baris ${i + 1}`}>{c?.code ?? ""}</button>
-                <button type="button" className="zk-cell zk-name" onClick={() => setPicker(i)} aria-label={`Kategori baris ${i + 1}`}>{c?.label ?? ""}</button>
+                <button type="button" className="zk-cell zk-name" onClick={() => setPicker(i)} aria-label={`${catLabel} baris ${i + 1}`}>{c?.label ?? ""}</button>
                 <input className="zk-cell" aria-label={`Keterangan baris ${i + 1}`} value={r.item} onChange={(e) => update(i, { item: e.target.value })} maxLength={300} />
                 <input className="zk-cell num" inputMode="numeric" aria-label={`Nilai baris ${i + 1}`} value={r.amount}
                   onChange={(e) => update(i, { amount: e.target.value })}
@@ -89,18 +92,18 @@ export function UditchKasForm({ kind, today, accounts, categories, parties, pics
         <div className="zk-foot">
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setRows((rs) => { const n = rs.filter((_, j) => j !== cur); return n.length && !(n[n.length - 1].category || n[n.length - 1].item || n[n.length - 1].amount) ? n : [...n, blank()]; })}>Hapus Baris</button>
           <span className="zk-total">Total <b>Rp{formatAmount(total)}</b></span>
-          <Link href="/anak-usaha/uditch" className="btn btn-ghost btn-sm">Batal</Link>
+          <Link href={base} className="btn btn-ghost btn-sm">Batal</Link>
           <SubmitButton className="btn btn-blue btn-sm" pendingText="Merekam…">Rekam</SubmitButton>
         </div>
       </div>
 
       <PickerDialog
         open={picker !== null}
-        title={kind === "keluar" ? "Kategori pengeluaran" : "Kategori pemasukan"}
-        columns={["Kode", "Kategori", "Kelompok"]}
+        title={kind === "keluar" ? `${catLabel} pengeluaran` : `${catLabel} pemasukan`}
+        columns={["Kode", catLabel, "Kelompok"]}
         rows={categories.map((c) => ({ id: c.code, cells: [c.code, c.label, c.group] }))}
         selectedId={picker !== null ? rows[picker]?.category : null}
-        clearLabel="Belum dikategorikan"
+        clearLabel={catLabel === "Akun" ? "Belum ada akun" : "Belum dikategorikan"}
         onPick={(id) => { if (picker !== null) update(picker, { category: id }); setPicker(null); }}
         onClose={() => setPicker(null)}
       />

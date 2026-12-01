@@ -40,7 +40,7 @@ export default async function SuratJalanIbn({ searchParams }: { searchParams: Pr
       }
     : { issuer: "ibn", number: "", noteDate: today(), poNumber: "", terms: "", customerName: "", customerPhone: "", address: "", note: "", items: [{ name: "", quantity: "", unit: "pcs", remark: "" }], driverName: "", plate: "", pickup: false, isInternal: false, signerId: "", signerName: "" };
   return (
-    <ZahirPage title="Surat Jalan IBN" sub="CV. Istana Bangun Nusantara · proyek U-Ditch · tanpa harga, cetak Lembar Asli + Copy" hub="/anak-usaha/menu/uditch" actions={<>
+    <ZahirPage title="Surat Jalan IBN" sub="CV. Istana Bangun Nusantara · tanpa harga, cetak Lembar Asli + Copy" hub="/anak-usaha/menu/ibn" actions={<>
         {canEdit && <Link href="/anak-usaha/surat-jalan-ibn?baru=1" className="btn btn-blue btn-sm">+ Surat jalan IBN</Link>}
       </>}>
       {sp.ok && <p className="alert alert-ok">Surat jalan tersimpan.</p>}

@@ -18,7 +18,7 @@ const n = (s: string) => { const v = Number(s.replace(/\./g, "").replace(",", ".
 
 export function IbnMaterialForm({ value, categories, stock, sjNumbers }: { value: IbnMaterialValue; categories: Opt[]; stock: { material: string; unit: string; qty: number }[]; sjNumbers: string[] }) {
   const [kind, setKind] = useState<IbnKind>(value.kind);
-  const [pay, setPay] = useState(value.payAccount || "tf_lina");
+  const [pay, setPay] = useState(value.payAccount || "kas_ibn");
   const [qty, setQty] = useState(value.quantity?.toString() ?? "");
   const [price, setPrice] = useState(value.price?.toString() ?? "");
   const [total, setTotal] = useState(value.total?.toString() ?? "");
@@ -51,7 +51,7 @@ export function IbnMaterialForm({ value, categories, stock, sjNumbers }: { value
             {kind === "langsung" && <div className="field"><label htmlFor="ib-cust">Tamu penerima</label><input id="ib-cust" name="customerName" defaultValue={value.customerName} required /></div>}
             <div className="field"><label htmlFor="ib-price">Harga satuan (Rp)</label><input id="ib-price" name="price" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} /></div>
             <div className="field"><label htmlFor="ib-total">Total (Rp) {!manual && <span className="help">otomatis</span>}</label><input id="ib-total" name="total" inputMode="numeric" value={shown} onChange={(e) => { setManual(true); setTotal(e.target.value); }} /></div>
-            <div className="field"><label htmlFor="ib-pay">Pembayaran</label><Select id="ib-pay" name="payAccount" value={pay} onChange={setPay} options={[{ value: "tf_lina", label: "TF Lina (transfer)" }, { value: "cash_lina", label: "Cash Lina (tunai)" }, { value: "tempo", label: "Tempo → hutang U-Ditch" }]} /></div>
+            <div className="field"><label htmlFor="ib-pay">Pembayaran</label><Select id="ib-pay" name="payAccount" value={pay} onChange={setPay} options={[{ value: "kas_ibn", label: "Kas IBN (Buku Kas IBN)" }, { value: "tf_lina", label: "TF Lina (transfer)" }, { value: "cash_lina", label: "Cash Lina (tunai)" }, { value: "tempo", label: "Tempo → hutang U-Ditch" }]} /></div>
             {pay === "tempo" && <div className="field"><label htmlFor="ib-due">Jatuh tempo (opsional)</label><input id="ib-due" type="date" name="dueDate" defaultValue={value.dueDate} /></div>}
             <div className="field"><label htmlFor="ib-cat">Kategori biaya</label><Select id="ib-cat" name="category" defaultValue={value.category} searchable menuWidth={360} options={[{ value: "", label: "Otomatis dari nama bahan" }, ...categories]} /></div>
           </>

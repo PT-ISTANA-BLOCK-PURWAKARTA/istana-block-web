@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 
 const rp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
 const qty = (v: number) => v.toLocaleString("id-ID", { maximumFractionDigits: 2 });
-const PAY: Record<string, string> = { tf_lina: "TF Lina", cash_lina: "Cash Lina", tempo: "Tempo (hutang)" };
+const PAY: Record<string, string> = { kas_ibn: "Kas IBN", tf_lina: "TF Lina", cash_lina: "Cash Lina", tempo: "Tempo (hutang)" };
 const OK: Record<string, string> = { stok: "Pembelian tersimpan: masuk stok IB (tercatat juga di Barang masuk IB).", langsung: "Pembelian tersimpan: langsung ke tamu, stok tidak berubah.", sj: "Bahan keluar lewat surat jalan tercatat.", pakai: "Pemakaian produksi tercatat." };
 
 type Row = { id: string; move_date: string; direction: string; kind: IbnKind; material: string; quantity: number; unit: string; price: number; total: number; supplier: string | null; for_product: string | null; customer_name: string | null; sj_number: string | null; pay_account: string | null; category: string | null; note: string; created_by_name: string | null };
@@ -61,7 +61,7 @@ export default async function BahanBakuIbn({ searchParams }: { searchParams: Pro
     <ZahirPage
       title="Bahan Baku IBN"
       sub="Bahan baku dibeli Lina (CV. Istana Bangun Nusantara): masuk stok IB atau langsung ke tamu (IBN sebagai ekspedisi). Keluar dari IB lewat surat jalan atau dipakai produksi."
-      hub="/anak-usaha/menu/uditch"
+      hub="/anak-usaha/menu/ibn"
       actions={canEdit ? <>
         <Link href={qs({ baru: "beli" })} className="btn btn-blue btn-sm">Catat pembelian</Link>
         <Link href={qs({ baru: "keluar" })} className="btn btn-ghost btn-sm">Catat bahan keluar</Link>
@@ -78,7 +78,7 @@ export default async function BahanBakuIbn({ searchParams }: { searchParams: Pro
           value={editing ? {
             id: editing.id, kind: editing.kind, moveDate: editing.move_date, material: editing.material, quantity: editing.quantity, unit: editing.unit, price: editing.price || null, total: editing.total || null,
             supplier: editing.supplier ?? "", forProduct: editing.for_product ?? "", customerName: editing.customer_name ?? "", sjNumber: editing.sj_number ?? "", payAccount: editing.pay_account ?? "", dueDate: debtOf(editing.id)?.due_date ?? "", category: editing.category ?? "", note: editing.note,
-          } : { kind: sp.baru === "keluar" ? "sj" : "stok", moveDate: t, material: "", quantity: null, unit: "m³", price: null, total: null, supplier: "", forProduct: "", customerName: "", sjNumber: "", payAccount: "tf_lina", dueDate: "", category: "", note: "" }}
+          } : { kind: sp.baru === "keluar" ? "sj" : "stok", moveDate: t, material: "", quantity: null, unit: "m³", price: null, total: null, supplier: "", forProduct: "", customerName: "", sjNumber: "", payAccount: "kas_ibn", dueDate: "", category: "", note: "" }}
         />
       )}
 
