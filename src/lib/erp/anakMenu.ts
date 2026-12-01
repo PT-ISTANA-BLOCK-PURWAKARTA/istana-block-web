@@ -33,6 +33,7 @@ export const ANAK_HUBS: AnakHub[] = [
       { label: "Kas Keluar U-Ditch", href: "/anak-usaha/uditch/kas?jenis=keluar", icon: "pay", color: "navy" },
       { label: "Kas Masuk U-Ditch", href: "/anak-usaha/uditch/kas?jenis=masuk", icon: "receive", color: "green" },
       { label: "Hutang Piutang U-Ditch", href: "/anak-usaha/hutang-piutang", icon: "ledger", color: "purple" },
+      { label: "Bahan Baku & Stok U-Ditch", href: "/anak-usaha/stok-uditch", icon: "sand", color: "brown", w: 2 },
       { label: "Slip Gaji U-Ditch", href: "/anak-usaha/gaji", icon: "pay", color: "orange" },
       { label: "Mix Design U-Ditch", href: "/anak-usaha/mix-design", icon: "flask", color: "cyan" },
       { label: "Surat Jalan U-Ditch", href: "/anak-usaha/surat-jalan-uditch", icon: "truckGo", color: "green" },

@@ -21,6 +21,7 @@ const ITEMS: ShellItem[] = [
   { href: "/anak-usaha/menu/uditch", label: "Semua menu U-Ditch", group: "Proyek U-Ditch", icon: "menu", perm: UDITCH },
   { href: "/anak-usaha/uditch", label: "Operational U-Ditch", group: "Proyek U-Ditch", icon: "book", perm: UDITCH },
   { href: "/anak-usaha/invoice-uditch", label: "Invoice U-Ditch", group: "Proyek U-Ditch", icon: "invoice", perm: UDITCH },
+  { href: "/anak-usaha/stok-uditch", label: "Bahan Baku & Stok U-Ditch", group: "Proyek U-Ditch", icon: "sand", perm: UDITCH },
   { href: "/anak-usaha/surat-jalan-uditch", label: "Surat Jalan U-Ditch", group: "Proyek U-Ditch", icon: "truckGo", perm: UDITCH },
   { href: "/anak-usaha/menu/ibn", label: "Semua menu IBN", group: "IBN", icon: "menu", perm: UDITCH },
   { href: "/anak-usaha/ibn", label: "Buku Kas IBN", group: "IBN", icon: "book", perm: UDITCH },
