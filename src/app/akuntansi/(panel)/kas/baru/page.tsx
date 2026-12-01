@@ -11,10 +11,11 @@ import { today } from "@/lib/erp/util";
 
 export const metadata = { title: "Transaksi kas" };
 
-export default async function KasBaru({ searchParams }: { searchParams: Promise<{ jenis?: string; ok?: string; last?: string }> }) {
+export default async function KasBaru({ searchParams }: { searchParams: Promise<{ jenis?: string; ok?: string; last?: string; tarik?: string }> }) {
   await requireModule("keuangan");
   const sp = await searchParams;
-  const kind = sp.jenis === "masuk" || sp.jenis === "transfer" ? sp.jenis : "keluar";
+  // Tarik tunai ATM = transfer bank → kas (permintaan pemilik 01/12/2026): form transfer terisi Bank BCA → Kas Kecil.
+  const kind = sp.tarik ? "transfer" : sp.jenis === "masuk" || sp.jenis === "transfer" ? sp.jenis : "keluar";
   const db = await getDb();
   const lists = await pickLists(db);
   const cashAccounts = lists.pick((a) => a.group === "kas_bank");
@@ -30,9 +31,9 @@ export default async function KasBaru({ searchParams }: { searchParams: Promise<
     return (
       <>
         <BackLink href="/akuntansi/kas?jenis=transfer">Daftar Transfer Kas</BackLink>
-        <PageHead title="Transfer antar kas/bank" />
+        <PageHead title={sp.tarik ? "Tarik tunai (bank → kas)" : "Transfer antar kas/bank"} />
         {saved}
-        <CashForm kind="transfer" head={{ date: today() }} lines={[]} cashAccounts={cashAccounts} otherAccounts={otherAccounts} contacts={contacts} />
+        <CashForm kind="transfer" head={sp.tarik ? { date: today(), accountId: cashAccounts.find((a) => /bank/i.test(a.name))?.id, toAccountId: cashAccounts.find((a) => /^kas kecil/i.test(a.name))?.id ?? cashAccounts.find((a) => !/bank/i.test(a.name))?.id, memo: "Tarik tunai ATM" } : { date: today() }} lines={[]} cashAccounts={cashAccounts} otherAccounts={otherAccounts} contacts={contacts} />
       </>
     );
   }

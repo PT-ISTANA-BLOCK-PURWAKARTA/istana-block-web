@@ -12,6 +12,7 @@ import { guard, parseRows, UserError } from "@/lib/erp/server";
 import { isDate, parseRupiah } from "@/lib/erp/util";
 import { ACCOUNT_BY_KEY, CATEGORY_BY_CODE, type UditchAccount, type UditchCategoryCode } from "@/lib/ops/uditch";
 import { can } from "@/lib/roles";
+import { TARIK_UDITCH_CATS, writeUditchTarik } from "@/lib/ops/tarikTunai";
 
 export async function saveUditchKas(_prev: FormState, form: FormData): Promise<FormState> {
   const kind = String(form.get("kind")) === "masuk" ? "masuk" : "keluar";
@@ -35,7 +36,12 @@ export async function saveUditchKas(_prev: FormState, form: FormData): Promise<F
       if (l.category && !CATEGORY_BY_CODE[l.category as UditchCategoryCode]) throw new UserError(`Baris ${i + 1}: kategori tidak dikenal.`);
     });
     const db = await getDb();
-    await db.insert(schema.uditchEntries).values(lines.map((l) => ({
+    // Tarik tunai (M09 / C05): selalu dicatat berpasangan TF Lina keluar → Cash Lina masuk, apa pun sumber dana yang dipilih.
+    for (const l of lines.filter((x) => TARIK_UDITCH_CATS.includes(x.category))) {
+      await writeUditchTarik(db, crypto.randomUUID(), { date, total: l.amount, item: l.item || memo || "Tarik tunai", party, pic, note: l.item && memo ? memo : null, byId: user.id, byName: user.name });
+    }
+    const normal = lines.filter((x) => !TARIK_UDITCH_CATS.includes(x.category));
+    if (normal.length) await db.insert(schema.uditchEntries).values(normal.map((l) => ({
       entryDate: date, account, direction: kind, item: l.item || memo, total: l.amount, category: l.category || null,
       party, note: l.item && memo ? memo : null, pic, createdBy: user.id, createdByName: user.name,
     })));

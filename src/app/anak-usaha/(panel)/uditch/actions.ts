@@ -11,6 +11,7 @@ import { guard, UserError } from "@/lib/erp/server";
 import { isDate, parseRupiah } from "@/lib/erp/util";
 import { ACCOUNT_BY_KEY, CATEGORY_BY_CODE, type UditchAccount, type UditchCategoryCode } from "@/lib/ops/uditch";
 import { can } from "@/lib/roles";
+import { deleteUditchTarik, isTarikKey, tarikPairId, TARIK_UDITCH_CATS, writeUditchTarik } from "@/lib/ops/tarikTunai";
 
 const PATH = "/anak-usaha/uditch";
 async function editor() {
@@ -42,7 +43,17 @@ export async function saveUditchEntry(_prev: FormState, form: FormData): Promise
       party: String(form.get("party") ?? "").trim() || null, note: String(form.get("note") ?? "").trim() || null,
       remark: String(form.get("remark") ?? "").trim() || null, pic: String(form.get("pic") ?? "").trim() || null,
     };
-    if (id) await db.update(schema.uditchEntries).set({ ...values, updatedByName: user.name, updatedAt: new Date() }).where(eq(schema.uditchEntries.id, id));
+    const prev = id ? await db.query.uditchEntries.findFirst({ where: eq(schema.uditchEntries.id, id) }) : undefined;
+    const tarik = { date: entryDate, total: values.total, item, party: values.party, pic: values.pic, note: values.note, byId: user.id, byName: user.name };
+    if (prev && isTarikKey(prev.sourceKey)) {
+      // Baris tarik tunai: tanggal, nilai & keterangan diubah di kedua sisinya (rekening keluar & kas masuk).
+      if (category && TARIK_UDITCH_CATS.includes(category)) await writeUditchTarik(db, tarikPairId(prev.sourceKey!), tarik);
+      else {
+        await deleteUditchTarik(db, tarikPairId(prev.sourceKey!));
+        await db.insert(schema.uditchEntries).values({ ...values, createdBy: user.id, createdByName: user.name });
+      }
+    } else if (!id && category && TARIK_UDITCH_CATS.includes(category)) await writeUditchTarik(db, crypto.randomUUID(), tarik);
+    else if (id) await db.update(schema.uditchEntries).set({ ...values, updatedByName: user.name, updatedAt: new Date() }).where(eq(schema.uditchEntries.id, id));
     else await db.insert(schema.uditchEntries).values({ ...values, createdBy: user.id, createdByName: user.name });
     return { ok: true };
   });
@@ -55,8 +66,10 @@ export async function deleteUditchEntry(id: string): Promise<{ ok?: string; erro
   const res = await guard(async () => {
     await editor();
     const db = await getDb();
-    await db.delete(schema.uditchEntries).where(eq(schema.uditchEntries.id, id));
-    return { ok: "Transaksi dihapus." };
+    const row = await db.query.uditchEntries.findFirst({ where: eq(schema.uditchEntries.id, id) });
+    if (row && isTarikKey(row.sourceKey)) await deleteUditchTarik(db, tarikPairId(row.sourceKey!));
+    else await db.delete(schema.uditchEntries).where(eq(schema.uditchEntries.id, id));
+    return { ok: row && isTarikKey(row.sourceKey) ? "Tarik tunai dihapus (TF Lina & Cash Lina)." : "Transaksi dihapus." };
   });
   revalidatePath(PATH);
   return res;

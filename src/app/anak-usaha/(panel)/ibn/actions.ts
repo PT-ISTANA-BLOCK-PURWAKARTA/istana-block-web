@@ -13,6 +13,7 @@ import { guard, parseRows, UserError } from "@/lib/erp/server";
 import { isDate, parseRupiah } from "@/lib/erp/util";
 import { IBN_ACCOUNT_LABEL, isIbnAkun } from "@/lib/ops/ibnCash";
 import { can } from "@/lib/roles";
+import { deleteIbnTarik, isTarikKey, tarikPairId, writeIbnTarik } from "@/lib/ops/tarikTunai";
 
 const PATH = "/anak-usaha/ibn";
 async function editor() {
@@ -43,9 +44,14 @@ export async function saveIbnKas(_prev: FormState, form: FormData): Promise<Form
       if (!isIbnAkun(l.akun)) throw new UserError(`Baris ${i + 1}: akun tidak dikenal.`);
     });
     const db = await getDb();
+    // Akun 1-101 = tarik tunai: selalu berpasangan Rekening IBN keluar → Kas IBN masuk.
+    for (const l of lines.filter((x) => x.akun === "1-101")) {
+      await writeIbnTarik(db, crypto.randomUUID(), { date, total: l.amount, item: l.item || memo || "Tarik tunai", party, pic, note: l.item && memo ? memo : null, byId: user.id, byName: user.name });
+    }
+    const normal = lines.filter((x) => x.akun !== "1-101");
     const last = await db.get<{ s: number | null }>(sql`select max(sort) s from ops_ibn_cash where entry_date = ${date}`);
     let sort = Number(last?.s ?? 0);
-    await db.insert(schema.ibnCash).values(lines.map((l) => ({
+    if (normal.length) await db.insert(schema.ibnCash).values(normal.map((l) => ({
       entryDate: date, account, direction: kind, akun: l.akun, item: l.item || memo, total: l.amount,
       party, note: l.item && memo ? memo : null, pic, sort: ++sort, createdBy: user.id, createdByName: user.name,
     })));
@@ -65,7 +71,7 @@ export async function updateIbnEntry(_prev: FormState, form: FormData): Promise<
     const id = String(form.get("id") ?? "");
     const row = await db.query.ibnCash.findFirst({ where: eq(schema.ibnCash.id, id) });
     if (!row) throw new UserError("Baris tidak ditemukan.");
-    if (row.sourceKey && !row.sourceKey.startsWith("cf2026:")) throw new UserError("Baris ini otomatis dari invoice / bahan baku IBN — ubah dari sumbernya.");
+    if (row.sourceKey && !row.sourceKey.startsWith("cf2026:") && !isTarikKey(row.sourceKey)) throw new UserError("Baris ini otomatis dari invoice / bahan baku IBN — ubah dari sumbernya.");
     const date = String(form.get("date") ?? "");
     if (!isDate(date)) throw new UserError("Isi tanggal.");
     const direction = String(form.get("direction")) === "masuk" ? "masuk" : "keluar";
@@ -75,6 +81,10 @@ export async function updateIbnEntry(_prev: FormState, form: FormData): Promise<
     if (!item) throw new UserError("Isi keterangan.");
     const total = Math.round(parseRupiah(String(form.get("total") ?? "")));
     if (!(total > 0)) throw new UserError("Isi nilai.");
+    if (isTarikKey(row.sourceKey)) {
+      await writeIbnTarik(db, tarikPairId(row.sourceKey!), { date, total, item, party: String(form.get("party") ?? "").trim().slice(0, 160) || null, pic: String(form.get("pic") ?? "").trim() || null, note: String(form.get("note") ?? "").trim().slice(0, 300) || null, byId: user.id, byName: user.name });
+      return {};
+    }
     await db.update(schema.ibnCash).set({
       entryDate: date, direction, akun: akun || null, item, total,
       party: String(form.get("party") ?? "").trim().slice(0, 160) || null,
@@ -95,6 +105,7 @@ export async function deleteIbnEntry(id: string): Promise<{ ok?: string; error?:
     const db = await getDb();
     const row = await db.query.ibnCash.findFirst({ where: eq(schema.ibnCash.id, id) });
     if (!row) return { ok: "Sudah terhapus." };
+    if (isTarikKey(row.sourceKey)) { await deleteIbnTarik(db, tarikPairId(row.sourceKey!)); return { ok: "Tarik tunai dihapus (rekening & kas)." }; }
     if (row.sourceKey && !row.sourceKey.startsWith("cf2026:")) throw new UserError("Baris ini otomatis dari invoice / bahan baku IBN — hapus dari sumbernya.");
     await db.delete(schema.ibnCash).where(eq(schema.ibnCash.id, id));
     return { ok: "Transaksi dihapus." };

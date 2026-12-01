@@ -5,11 +5,12 @@
 
 export const IBN_ACCOUNTS = [
   { key: "kas_ibn", label: "Kas IBN (Lina)", hint: "Buku kas CV IBN yang dipegang Lina (dulu Excel LAPORAN KEUANGAN CV IBN)" },
+  { key: "tf_ibn", label: "Rekening IBN (TF)", hint: "Rekening bank IBN; tarik tunai ATM memindahkan saldonya ke Kas IBN" },
 ] as const;
 export type IbnAccount = (typeof IBN_ACCOUNTS)[number]["key"];
 export const IBN_ACCOUNT_LABEL: Record<string, string> = Object.fromEntries(IBN_ACCOUNTS.map((a) => [a.key, a.label]));
 
-export type IbnAkunGroup = "Pendapatan" | "Harga Pokok & Operasional Armada" | "Beban Umum" | "Piutang & Talangan" | "Pinjaman";
+export type IbnAkunGroup = "Pendapatan" | "Harga Pokok & Operasional Armada" | "Beban Umum" | "Piutang & Talangan" | "Pinjaman" | "Mutasi Kas";
 /** dir: arah yang lazim. "both" = bisa masuk & keluar (kasbon, talangan, pinjaman). */
 export const IBN_AKUN = [
   { code: "4-101", label: "Pendapatan Sewa Dump Truck, Crane & Angkutan", group: "Pendapatan", dir: "masuk" },
@@ -30,6 +31,8 @@ export const IBN_AKUN = [
   { code: "1-301", label: "Kasbon Karyawan / Sopir (keluar = kasbon, masuk = bayar kasbon)", group: "Piutang & Talangan", dir: "both" },
   { code: "1-302", label: "Talangan untuk Pihak Lain (Rumah Bandung, U-Ditch, IB)", group: "Piutang & Talangan", dir: "both" },
   { code: "2-101", label: "Pinjaman (U-Ditch, Ka Helmi, IT, IB)", group: "Pinjaman", dir: "both" },
+  // Tarik tunai ATM / pindah dana: otomatis berpasangan Rekening IBN keluar → Kas IBN masuk (bukan pemasukan / biaya).
+  { code: "1-101", label: "Tarik Tunai & Pindah Dana (rekening ↔ kas)", group: "Mutasi Kas", dir: "both" },
 ] as const satisfies readonly { code: string; label: string; group: IbnAkunGroup; dir: "masuk" | "keluar" | "both" }[];
 export type IbnAkunCode = (typeof IBN_AKUN)[number]["code"];
 export const IBN_AKUN_BY_CODE = Object.fromEntries(IBN_AKUN.map((a) => [a.code, a])) as Record<IbnAkunCode, (typeof IBN_AKUN)[number]>;
@@ -48,8 +51,8 @@ export function ibnHeadline(rows: E[]) {
   const sum = (f: (e: E) => boolean) => rows.filter(f).reduce((s, e) => s + e.total, 0);
   const grp = (e: E) => (e.akun && isIbnAkun(e.akun) ? IBN_AKUN_BY_CODE[e.akun].group : null);
   return {
-    masuk: sum((e) => e.direction === "masuk"),
-    keluar: sum((e) => e.direction === "keluar"),
+    masuk: sum((e) => e.direction === "masuk" && e.akun !== "1-101"),
+    keluar: sum((e) => e.direction === "keluar" && e.akun !== "1-101"),
     pendapatan: sum((e) => e.direction === "masuk" && grp(e) === "Pendapatan"),
     beban: sum((e) => e.direction === "keluar" && (grp(e) === "Harga Pokok & Operasional Armada" || grp(e) === "Beban Umum")),
     service: sum((e) => e.direction === "keluar" && e.akun === "5-203"),

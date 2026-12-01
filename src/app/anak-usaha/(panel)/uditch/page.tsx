@@ -61,11 +61,12 @@ export default async function OperationalUditch({ searchParams }: { searchParams
     <ZahirPage title="Operational U-Ditch" sub="Buku kas proyek U-Ditch (PIC Lina): uang masuk & keluar per sumber dana dan kategori, kontrabon dengan Istana Block." hub="/anak-usaha/menu/uditch" actions={<>
         {canEdit && tab === "transaksi" && <Link href="/anak-usaha/uditch/kas?jenis=keluar" className="btn btn-primary btn-sm">+ Kas Keluar</Link>}
         {canEdit && tab === "transaksi" && <Link href="/anak-usaha/uditch/kas?jenis=masuk" className="btn btn-blue btn-sm">+ Kas Masuk</Link>}
+        {canEdit && <Link href="/anak-usaha/uditch/tarik" className="btn btn-ghost btn-sm">⇄ Tarik tunai</Link>}
         
         <PrintButton label="Cetak / PDF" />
       </>}>
       <div className="no-print">
-        {sp.ok && <p className="alert alert-ok">Tersimpan.</p>}
+        {sp.ok && <p className="alert alert-ok">{sp.ok === "tarik" ? "Tarik tunai tercatat: TF Lina keluar, Cash Lina masuk." : "Tersimpan."}</p>}
         <form method="get" className="filter-bar">
           <input type="hidden" name="tab" value={tab} />
           <div className="field"><label htmlFor="u-f">Dari</label><input id="u-f" type="date" name="from" defaultValue={from} /></div>

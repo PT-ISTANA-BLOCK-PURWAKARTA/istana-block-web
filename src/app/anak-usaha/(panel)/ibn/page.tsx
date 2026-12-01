@@ -12,7 +12,7 @@ import { Kpis } from "@/components/erp/ui";
 import { getDb, schema } from "@/db";
 import { requireAnak } from "@/lib/auth";
 import { isDate, today } from "@/lib/erp/util";
-import { IBN_AKUN, IBN_PICS, ibnAkunLabel, ibnHeadline, ibnPerAkun } from "@/lib/ops/ibnCash";
+import { IBN_ACCOUNT_LABEL, IBN_ACCOUNTS, IBN_AKUN, IBN_PICS, ibnAkunLabel, ibnHeadline, ibnPerAkun } from "@/lib/ops/ibnCash";
 import { can } from "@/lib/roles";
 import { deleteIbnEntry, updateIbnEntry } from "./actions";
 
@@ -61,10 +61,11 @@ export default async function BukuKasIbn({ searchParams }: { searchParams: Promi
     <ZahirPage title="Buku Kas IBN" sub="CV. Istana Bangun Nusantara (PIC Lina): uang masuk & keluar per akun IBN — terpisah dari U-Ditch." hub="/anak-usaha/menu/ibn" actions={<>
       {canEdit && <Link href="/anak-usaha/ibn/kas?jenis=keluar" className="btn btn-primary btn-sm">+ Kas Keluar</Link>}
       {canEdit && <Link href="/anak-usaha/ibn/kas?jenis=masuk" className="btn btn-blue btn-sm">+ Kas Masuk</Link>}
+      {canEdit && <Link href="/anak-usaha/ibn/tarik" className="btn btn-ghost btn-sm">⇄ Tarik tunai</Link>}
       <PrintButton label="Cetak / PDF" />
     </>}>
       <div className="no-print">
-        {sp.ok && <p className="alert alert-ok">Tersimpan.</p>}
+        {sp.ok && <p className="alert alert-ok">{sp.ok === "tarik" ? "Tarik tunai tercatat: Rekening IBN keluar, Kas IBN masuk." : "Tersimpan."}</p>}
         <form method="get" className="filter-bar">
           <input type="hidden" name="tab" value={tab} />
           <div className="field"><label htmlFor="i-f">Dari</label><input id="i-f" type="date" name="from" defaultValue={from} /></div>
@@ -82,7 +83,7 @@ export default async function BukuKasIbn({ searchParams }: { searchParams: Promi
         {canEdit && editing && (
           <section className="zd-card" style={{ marginBottom: 16 }}>
             <h2>Ubah transaksi</h2>
-            {editing.sourceKey && !editing.sourceKey.startsWith("cf2026:") ? <p className="small muted">Baris ini otomatis dari invoice / bahan baku IBN — ubah dari sumbernya.</p> : (
+            {editing.sourceKey && !editing.sourceKey.startsWith("cf2026:") && !editing.sourceKey.startsWith("tarik:") ? <p className="small muted">Baris ini otomatis dari invoice / bahan baku IBN — ubah dari sumbernya.</p> : (
               <ActionForm action={updateIbnEntry} className="form-grid">
                 <input type="hidden" name="id" value={editing.id} />
                 <input type="hidden" name="back" value={`/anak-usaha/ibn${qs({ ubah: undefined })}`} />
@@ -107,7 +108,8 @@ export default async function BukuKasIbn({ searchParams }: { searchParams: Promi
           { label: "Uang masuk", value: zn(h.masuk, true), sub: `pendapatan ${zn(h.pendapatan, true)}` },
           { label: "Uang keluar", value: zn(h.keluar, true), sub: `beban ${zn(h.beban, true)} · service ${zn(h.service, true)}` },
           { label: "Saldo akhir periode", value: zn(saldoAwal + h.masuk - h.keluar, true), tone: saldoAwal + h.masuk - h.keluar < 0 ? "bad" : "ok" },
-          { label: "Saldo Kas IBN sekarang", value: zn(saldoAkhir, true), tone: saldoAkhir < 0 ? "bad" : "ok" },
+          ...IBN_ACCOUNTS.map((a) => { const s = everything.filter((e) => e.account === a.key).reduce((t, e) => t + (e.direction === "masuk" ? e.total : -e.total), 0); return { label: `Saldo ${a.label} sekarang`, value: zn(s, true), tone: (s < 0 ? "bad" : "ok") as "bad" | "ok" }; }),
+          { label: "Saldo total IBN", value: zn(saldoAkhir, true), tone: saldoAkhir < 0 ? "bad" : "ok" },
           ...(h.tanpaAkun ? [{ label: "Belum ada akun", value: `${h.tanpaAkun} baris`, tone: "warn" as const }] : []),
         ]} />
 
@@ -125,11 +127,11 @@ export default async function BukuKasIbn({ searchParams }: { searchParams: Promi
                     <td className="nowrap">{zDate(e.entryDate)}</td>
                     <td>{e.item}{e.note && <em className="zf-sub">{e.note}</em>}</td>
                     <td className="small">{e.akun ? ibnAkunLabel(e.akun) : <span className="text-bahaya">belum</span>}</td>
-                    <td className="small">{[e.party, e.pic].filter(Boolean).join(" · ")}</td>
+                    <td className="small">{[e.party, e.pic].filter(Boolean).join(" · ")}{e.account !== "kas_ibn" && <div className="muted">{IBN_ACCOUNT_LABEL[e.account] ?? e.account}</div>}</td>
                     <td className="num">{e.direction === "masuk" ? zn(e.total) : ""}</td>
                     <td className="num">{e.direction === "keluar" ? zn(e.total) : ""}</td>
                     {!filtered && <td className="num">{zn(e.saldo, true)}</td>}
-                    {canEdit && <td className="nowrap small no-print">{(!e.sourceKey || e.sourceKey.startsWith("cf2026:")) && <><Link href={qs({ ubah: e.id })}>Ubah</Link> <ActionButton action={deleteIbnEntry.bind(null, e.id)} label="Hapus" confirmText={`Hapus transaksi ${e.item}?`} className="link-btn" /></>}</td>}
+                    {canEdit && <td className="nowrap small no-print">{(!e.sourceKey || e.sourceKey.startsWith("cf2026:") || e.sourceKey.startsWith("tarik:")) && <><Link href={qs({ ubah: e.id })}>Ubah</Link> <ActionButton action={deleteIbnEntry.bind(null, e.id)} label="Hapus" confirmText={`Hapus transaksi ${e.item}?`} className="link-btn" /></>}</td>}
                   </tr>
                 ))}
                 {!list.length && <tr><td colSpan={8}>Tidak ada transaksi pada periode ini.</td></tr>}

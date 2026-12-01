@@ -49,6 +49,7 @@ export default async function Kas({ searchParams }: { searchParams: Promise<{ ok
         <Link href="/akuntansi/kas/baru?jenis=keluar" className="btn btn-primary btn-sm">+ Kas keluar</Link>
         <Link href="/akuntansi/kas/baru?jenis=masuk" className="btn btn-blue btn-sm">+ Kas masuk</Link>
         <Link href="/akuntansi/kas/baru?jenis=transfer" className="btn btn-ghost btn-sm">+ Transfer</Link>
+        <Link href="/akuntansi/kas/baru?jenis=transfer&tarik=1" className="btn btn-ghost btn-sm">⇄ Tarik tunai</Link>
         <Link href="/akuntansi/kas/banyak" className="btn btn-ghost btn-sm">Input banyak</Link>
       </PageHead>
       <Ok ok={sp.ok} />
