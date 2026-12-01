@@ -7,7 +7,7 @@ import { ConfirmAction } from "@/components/erp/ConfirmAction";
 import { PAGE_SIZE, type IsoRow, type IsoSuggestion } from "@/lib/ops/iso-core";
 import { canSignColumn, isSignColumn, type IsoCode, type IsoColumn, type IsoForm } from "@/lib/ops/shared/isoForms";
 import { cellText, rangeText } from "@/lib/ops/shared/isoRecap";
-import { Chip } from "./Chip";
+import { Chip, NOTE_STYLE, ROW_BG, rowTone } from "./Chip";
 import { ExportFormButton } from "./IsoExportButtons";
 import { isoUrl, type IsoView } from "./url";
 
@@ -122,7 +122,7 @@ export function FormsTab({ view, forms, counts, form, rows, nextOffset, canInput
               const canEdit = canInput && (row.source === "manual" || supplementable);
               const canDelete = row.source === "manual" && (isOffice || row.createdBy === userId);
               return (
-                <tr key={row.key}>
+                <tr key={row.key} style={rowTone(form.code, row.values) ? { background: ROW_BG[rowTone(form.code, row.values)!] } : undefined}>
                   <td className="iso-sticky">
                     <b className="muted">{row.number ?? view.offset + index + 1}</b>
                     {row.source === "app" && <span className="iso-dot" title="Dari data aplikasi" />}
@@ -152,7 +152,7 @@ export function FormsTab({ view, forms, counts, form, rows, nextOffset, canInput
                     }
                     return (
                       <td key={c.key} className={`${c.auto ? "iso-auto " : ""}${c.type === "number" ? "num" : wide ? "wrap" : ""}`} title={text.length > 40 ? text : undefined}>
-                        <Chip text={text} />
+                        {c.key === "keterangan" && text && rowTone(form.code, row.values) ? <span style={{ ...NOTE_STYLE[rowTone(form.code, row.values)!], fontWeight: 700, padding: "2px 6px", borderRadius: 6, display: "inline-block" }}>{text}</span> : <Chip text={text} />}
                       </td>
                     );
                   })}

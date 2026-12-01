@@ -44,7 +44,7 @@ export const LISTS = {
   satuan: ["Sak", "Kg", "Ton", "m3", "Liter", "Dus", "Botol", "Jerigen", "Pail", "Drum", "Galon", "Pcs", "Unit", "Set", "Lembar", "Batang", "Roll", "Meter", "Pak", "Rit"],
   bahanAlat: ["Bahan Baku", "Alat"],
   kategoriMinta: ["Semen", "Pasir & Agregat", "Besi & Wiremesh", "Pigmen & Cat", "Oli & BBM", "Sparepart", "Ban & Aki", "Alat Kerja", "Perlengkapan K3", "ATK & Kantor", "Lainnya"],
-  statusMinta: ["Tersedia", "Kurang", "Pending", "Selesai", "Ditolak", "Tidak Tersedia"],
+  statusMinta: ["Tersedia", "Kurang", "Pending", "Diterima", "Selesai", "Ditolak", "Tidak Tersedia"],
   kegiatanPalet: ["Pengecekan", "Penggunaan", "Kerusakan"],
   kondisiPalet: ["Normal", "Retak", "Patah", "Lapuk"],
   bersih: ["Bersih", "Kotor"],
@@ -439,6 +439,8 @@ export const ISO_FORMS: IsoForm[] = [
       { key: "peminta", label: "Peminta", type: "text", defaultUser: true },
       { key: "status", label: "Status", type: "select", options: LISTS.statusMinta, required: true },
       { key: "selesai", label: "Tgl Selesai", type: "date" },
+      // Alasan diterima / ditolak (permintaan pemilik 01/12/2026): disorot hijau / merah sesuai status.
+      { key: "keterangan", label: "Keterangan (diterima / ditolak)", type: "text", width: 28, extra: true, hint: "Alasan diterima atau ditolak" },
       { key: "lama", label: "Lama Proses (hari)", type: "number", format: "integer", auto: v => isDay(v.tanggal) && isDay(v.selesai) ? daysBetween(v.tanggal, v.selesai) : null },
       { key: "paraf", label: "Dibuat (PIC)", type: "text", signRoles: ["owner", "operasional", "qc", "mandor", "qcbeton"], signLabel: "TTD PIC" },
       { key: "ttdManager", label: "Mengetahui Manager", type: "text", signFlag: "canApproveQc", signAfter: "paraf", signLabel: "TTD Manager" },
