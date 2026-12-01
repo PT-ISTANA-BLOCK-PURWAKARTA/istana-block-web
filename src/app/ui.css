@@ -627,3 +627,6 @@ textarea.ui-site-ctrl:focus {
 :is(.rte-content table) { border-collapse: separate !important; border-spacing: 0 !important; }
 :is(.rte-content table) > :is(thead, tbody) ~ :is(tbody, tfoot) > tr > *, :is(.rte-content table) > * > tr + tr > * { border-top-width: 0 !important; }
 :is(.rte-content table) tr > * + * { border-left-width: 0 !important; }
+
+/* rte: teks panjang tanpa spasi di tabel artikel dipotong (tabel memakai table-layout: fixed). */
+.rte-content td, .rte-content th { overflow-wrap: anywhere; }

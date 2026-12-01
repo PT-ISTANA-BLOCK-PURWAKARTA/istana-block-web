@@ -1541,3 +1541,11 @@ table.signs6 img { max-height: 44px; max-width: 100%; display: block; margin: 0 
   .mail-list .mail-subj { grid-column: 1 / -1; grid-row: 2; }
   .mail-search input { min-width: 0; width: 100%; }
 }
+
+/* Teks panjang tanpa spasi (UJ+RIT+PENGELUARAN…, nomor faktur, email) dipotong ke baris baru, tidak menimpa kolom sebelah
+   (permintaan pemilik 01/12/2026). overflow-wrap diwariskan; break-word tidak mengubah lebar kolom tabel otomatis. */
+.admin, .portal, .portal-page, .print-wrap, .zt-page { overflow-wrap: break-word; }
+.admin td, .admin th, .print-wrap td, .print-wrap th { overflow-wrap: break-word; }
+.admin .num, .admin .nowrap, .print-wrap .r, .print-wrap .c { overflow-wrap: normal; }
+/* Isi sel grid & flex boleh menyempit sampai batas kolomnya, sehingga teks dipotong, bukan meluber. */
+.zd-card, .form-grid > *, .zk-row > *, .doc-head > *, .ihead > *, .ifoot > * { min-width: 0; }
