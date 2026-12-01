@@ -3,6 +3,8 @@
 interface CloudflareEnv {
   DB: D1Database;
   MEDIA: R2Bucket;
+  /** Cloudflare Email Service (kirim email dari @istanablock.com). Belum aktif → undefined. */
+  EMAIL?: { send(message: Record<string, unknown>): Promise<{ messageId: string }> };
   SITE_URL: string;
   AUTH_SECRET: string;
   /** "1" di Worker demo: penanda data contoh + noindex. */

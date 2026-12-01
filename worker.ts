@@ -17,6 +17,7 @@
 // @ts-ignore `.open-next/worker.js` baru ada setelah `opennextjs-cloudflare build`.
 import { default as handler } from "./.open-next/worker.js";
 import { runScheduledJobs } from "./src/lib/ops/cron";
+import { storeInbound } from "./src/lib/mail/store";
 
 const PAGE_TTL = 300; // halaman & navigasi: 5 menit (keputusan pemilik 2026-10-19)
 const MEDIA_TTL = 31_536_000; // /media/...: key berisi UUID, isi berkas tidak pernah berubah
@@ -293,5 +294,11 @@ export default {
   // Cron Trigger (wrangler.jsonc "triggers.crons"): pekerjaan terjadwal modul operasional.
   async scheduled(_controller, env, ctx) {
     ctx.waitUntil(runScheduledJobs(env, ctx));
+  },
+
+  // Email Routing (catch-all *@istanablock.com → Worker ini): simpan ke kotak surat di aplikasi (/internal/email).
+  // Gagal menyimpan → lempar error agar server pengirim mencoba lagi (bukan ditolak permanen).
+  async email(message, env) {
+    await storeInbound(message, env);
   },
 } satisfies ExportedHandler<CloudflareEnv>;

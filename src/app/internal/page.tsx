@@ -5,6 +5,7 @@ import { Icon } from "@/components/panel/Icon";
 import { getCurrentAdmin } from "@/lib/auth";
 import { canOpen, MODULES, moduleHome, ROLE_SHORT } from "@/lib/roles";
 import { logout } from "./actions/auth";
+import { mailboxesFor } from "@/lib/mail/access";
 
 export const metadata: Metadata = { title: "Aplikasi internal", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -13,6 +14,9 @@ export const dynamic = "force-dynamic";
 export default async function Internal({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
   const { e } = await searchParams;
   const me = await getCurrentAdmin();
+  // Email @istanablock.com: tampil untuk pemilik dan akun yang diberi kotak surat (masuk dengan email/password).
+  const boxes = me && me.via === "pw" ? await mailboxesFor(me) : [];
+  const unread = boxes.reduce((s, b) => s + b.unread, 0);
   return (
     <main className="portal hexpat">
       <header className="portal-top">
@@ -68,6 +72,13 @@ export default async function Internal({ searchParams }: { searchParams: Promise
             );
           })}
         </div>
+
+        {boxes.length > 0 && (
+          <Link href="/internal/email" className="portal-admin">
+            <Icon name="mail" size={18} /> Email @istanablock.com{unread > 0 ? ` · ${unread} belum dibaca` : ""}
+            <small>{boxes.filter((b) => b.address !== "lainnya").map((b) => b.address).join(", ") || "Kotak surat kantor"}</small>
+          </Link>
+        )}
 
         {me?.roles.includes("owner") && (
           <Link href="/internal/pengguna" className="portal-admin">
