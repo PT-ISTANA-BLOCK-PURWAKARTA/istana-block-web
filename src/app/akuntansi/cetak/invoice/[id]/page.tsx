@@ -50,7 +50,7 @@ export default async function CetakInvoice({ params, searchParams }: { params: P
       {inv.issuer !== "polos" && (
         <header className="sj-kop">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={inv.issuer === "ibn" ? "/brand/logo-ibn.png" : eib ? "/brand/logo-ekspedisi.png" : "/brand/logo-istana-block.webp"} alt="" />
+          <img src={inv.issuer === "ibn" ? "/brand/logo-ibn.png" : eib ? "/brand/logo-ekspedisi.png" : "/brand/logo-ib-mark.png"} alt="" />
           <div>
             <b>{company}</b>{(inv.issuer === "ib" || inv.issuer === "ud") && <div>{PRODUCTS}</div>}{site.address && <div>Office : {site.address}</div>}{(site.phone_office || site.phone) && <div>Phone : {[site.phone_office, site.phone || site.whatsapp].filter(Boolean).join(" · ")}</div>}
           </div>

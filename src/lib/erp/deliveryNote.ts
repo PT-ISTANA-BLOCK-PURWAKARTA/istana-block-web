@@ -22,5 +22,5 @@ export function kopOf(issuer: string, site: Settings): SuratJalanKop {
   if (issuer === "polos") return null;
   if (issuer === "ibn") return { name: "CV. ISTANA BANGUN NUSANTARA", logo: "/brand/logo-ibn.png", address, phone };
   if (issuer === "eib") return { name: "EKSPEDISI ISTANA BLOCK", logo: "/brand/logo-ekspedisi.png", address, phone };
-  return { name: (site.legal_name || "PT. Istana Block Purwakarta").toUpperCase(), logo: "/brand/logo-istana-block.webp", address, phone };
+  return { name: (site.legal_name || "PT. Istana Block Purwakarta").toUpperCase(), logo: "/brand/logo-ib-mark.png", address, phone };
 }
