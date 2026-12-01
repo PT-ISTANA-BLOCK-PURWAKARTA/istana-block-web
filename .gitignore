@@ -25,3 +25,6 @@ scripts/porting/import/
 # Hasil crawling & impor artikel WordPress (dibuat ulang: scripts/migrasi-wp/)
 scripts/migrasi-wp/wp-corpus/
 drizzle/data/
+
+# Data migrasi Zahir berisi telepon pelanggan (jangan masuk git)
+scripts/impor-zahir/data/migrasi-30nov/
