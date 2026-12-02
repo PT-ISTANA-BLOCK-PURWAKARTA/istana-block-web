@@ -14,6 +14,8 @@ const hariIni = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/J
 export default async function PiutangCepi() {
   const user = await requireAnak("ekspedisi", "keuangan");
   const boleh = can(user.roles, "keuangan");
+  // Cepi (izin ekspedisi tanpa keuangan) boleh mencatat pinjamannya sendiri.
+  const cepi = !boleh && can(user.roles, "ekspedisi");
   const db = await getDb();
   const [ringkas, rows] = await Promise.all([
     db.all<{ pinjam: number; bayar: number }>(sql`
@@ -32,14 +34,14 @@ export default async function PiutangCepi() {
           Pinjam {rupiah(r.pinjam)} · dibayar {rupiah(r.bayar)}.
         </p>
       </div>
-      {boleh && (
+      {(boleh || cepi) && (
         <form action={tambahPiutangCepi} className="card" style={{ padding: 16, marginBottom: 20, display: "grid", gap: 10 }}>
-          <strong>Catat pinjaman / pembayaran piutang</strong>
+          <strong>{boleh ? "Catat pinjaman / pembayaran piutang" : "Catat pinjaman"}</strong>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <input name="tanggal" type="date" defaultValue={hariIni()} required style={{ flex: 1, minWidth: 150 }} aria-label="Tanggal" />
             <select name="jenis" defaultValue="pinjam" style={{ flex: 1, minWidth: 160 }} aria-label="Jenis">
               <option value="pinjam">Pinjam dana</option>
-              <option value="bayar">Bayar piutang</option>
+              {boleh && <option value="bayar">Bayar piutang</option>}
             </select>
             <input name="jumlah" inputMode="numeric" placeholder="Jumlah (Rp)" required style={{ flex: 1, minWidth: 150 }} />
             <input name="cara" placeholder="Cara bayar (mis. potong gaji)" style={{ flex: 2, minWidth: 180 }} />
@@ -58,7 +60,7 @@ export default async function PiutangCepi() {
               <th>Cara bayar</th>
               <th>Catatan</th>
               <th>Dicatat oleh</th>
-              {boleh && <th />}
+              {(boleh || cepi) && <th />}
             </tr>
           </thead>
           <tbody>
@@ -70,12 +72,12 @@ export default async function PiutangCepi() {
                 <td>{row.method || "-"}</td>
                 <td>{row.note || "-"}</td>
                 <td>{row.createdByName || "-"}</td>
-                {boleh && (
+                {(boleh || cepi) && (
                   <td>
-                    <form action={hapusPiutangCepi}>
+                    {(boleh || (row.kind === "pinjam" && row.createdBy === user.id)) && <form action={hapusPiutangCepi}>
                       <input type="hidden" name="id" value={row.id} />
                       <button type="submit" className="link">Hapus</button>
-                    </form>
+                    </form>}
                   </td>
                 )}
               </tr>
