@@ -6,8 +6,9 @@ export const metadata: Metadata = { title: { default: "Keuangan", template: "%s 
 export const dynamic = "force-dynamic";
 
 /**
- * Menu Keuangan di sidebar kiri Istana Block (selaras dengan Situs, Operasional, dan Anak Perusahaan):
- * Dashboard · Data · Buku Besar · Penjualan · Pembelian · Kas & Bank · Persediaan · Laporan · Lainnya · Akun.
+ * Menu atas horizontal Keuangan (tema Istana Block):
+ * Dashboard · Data · Buku Besar · Penjualan · Pembelian · Kas & Bank · Persediaan · Laporan · Lainnya.
+ * Akses "Akun saya" (/akuntansi/profil) tersedia langsung di menu profil kanan atas TopNav.
  */
 const ITEMS: ShellItem[] = [
   { href: "/akuntansi", label: "Dashboard", icon: "home" },
@@ -63,13 +64,12 @@ const ITEMS: ShellItem[] = [
   { href: "/akuntansi/kasbon", label: "Kasbon karyawan", group: "Lainnya", icon: "cash" },
   { href: "/akuntansi/tutup-buku", label: "Tutup Buku & Audit", group: "Lainnya", icon: "check" },
   { href: "/akuntansi/pengaturan", label: "Pengaturan", group: "Lainnya", icon: "gear" },
-  { href: "/akuntansi/profil", label: "Akun saya", group: "Akun", icon: "user" },
 ];
 
 export default async function KeuanganLayout({ children }: { children: React.ReactNode }) {
   const user = await requireModule("keuangan");
   return (
-    <PanelShell module="keuangan" tag="Keuangan" items={ITEMS} user={user}>
+    <PanelShell module="keuangan" tag="Keuangan" items={ITEMS} user={user} layout="top">
       {children}
     </PanelShell>
   );

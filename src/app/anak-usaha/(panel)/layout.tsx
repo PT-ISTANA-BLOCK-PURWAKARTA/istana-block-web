@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: { default: "Anak Perusahaan", templat
 export const dynamic = "force-dynamic";
 
 // Anak perusahaan, terpisah dari Operasional Pabrik & keuangan IB: Ekspedisi Istana Block (PIC Kendaraan: Cepi),
-// Proyek U-Ditch & IBN (CV. Istana Bangun Nusantara, PIC: Lina). Memakai sidebar kiri Istana Block yang seragam.
+// Proyek U-Ditch & IBN (CV. Istana Bangun Nusantara, PIC: Lina). Memakai navbar atas horizontal & kartu bento tema Istana Block.
 const EKSPEDISI: Perm[] = ["ekspedisi", "keuangan"];
 const UDITCH: Perm[] = ["uditch", "keuangan"];
 const ITEMS: ShellItem[] = [
@@ -32,13 +32,12 @@ const ITEMS: ShellItem[] = [
   { href: "/anak-usaha/invoice-ibn", label: "Invoice IBN", group: "IBN", icon: "invoice", perm: UDITCH },
   { href: "/anak-usaha/bahan-baku", label: "Bahan Baku IBN", group: "IBN", icon: "sand", perm: UDITCH },
   { href: "/anak-usaha/surat-jalan-ibn", label: "Surat Jalan IBN", group: "IBN", icon: "truck", perm: UDITCH },
-  { href: "/anak-usaha/profil", label: "Akun saya", group: "Akun", icon: "user" },
 ];
 
 export default async function AnakUsahaLayout({ children }: { children: React.ReactNode }) {
   const user = await requireModule("anak");
   return (
-    <PanelShell module="anak" tag="Anak Perusahaan" items={ITEMS} user={user}>
+    <PanelShell module="anak" tag="Anak Perusahaan" items={ITEMS} user={user} layout="top">
       {children}
     </PanelShell>
   );

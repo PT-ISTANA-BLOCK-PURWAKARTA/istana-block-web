@@ -626,7 +626,8 @@ a.kpi:hover .k-label { color: var(--biru); }
   .form-actions .btn { flex: 1 1 auto; min-height: 46px; padding: 0 14px; font-size: 15px; }
   .totals { min-width: 0; width: 100%; }
   .admin-head h1 { font-size: 22px; }
-  .module-switch a { padding: 6px 8px; font-size: 12px; }
+  .module-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  .module-switch a { padding: 6px 6px; font-size: 12px; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
@@ -871,7 +872,7 @@ a.kpi:hover .k-label { color: var(--biru); }
 .zh-modules { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); }
 .zh-mod { background: #fff; border: 1px solid var(--p-line); border-radius: var(--p-radius); padding: 14px; display: grid; gap: 10px; --zh: var(--biru-tua); --zh-bg: var(--info-bg); }
 .zh-orange { --zh: var(--oranye-cta); --zh-bg: var(--oranye-muda); } .zh-blue { --zh: var(--biru); --zh-bg: var(--info-bg); } .zh-green { --zh: var(--sukses); --zh-bg: var(--ok-bg); }
-.zh-violet { --zh: #6d3fc0; --zh-bg: #ece6fb; } .zh-navy { --zh: var(--biru-tua); --zh-bg: var(--info-bg); } .zh-teal { --zh: var(--biru); --zh-bg: var(--info-bg); }
+.zh-violet { --zh: var(--oranye-cta); --zh-bg: var(--oranye-muda); } .zh-navy { --zh: var(--biru-tua); --zh-bg: var(--info-bg); } .zh-teal { --zh: var(--biru); --zh-bg: var(--info-bg); }
 .zh-mod h2 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--zh); }
 .zh-mod-icon { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--zh-bg); }
 .zh-flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px 22px; }
@@ -902,7 +903,7 @@ a.kpi:hover .k-label { color: var(--biru); }
 .admin-top { display: block; background: var(--latar); --zo: var(--biru); --zo-dark: var(--biru-tua); --zo-green: var(--oranye-cta); }
 .admin-top .admin-main { padding: 22px 28px 80px; }
 .tn { position: sticky; top: 0; z-index: 40; background-color: var(--biru-tua); color: #fff; box-shadow: 0 2px 12px rgba(14, 42, 107, .22); border-bottom: 1px solid rgba(255, 255, 255, .1); }
-.panel-anak .tn { background-color: #201a4a; }
+.panel-anak .tn { background-color: var(--biru-tua); }
 .tn-bar { display: flex; align-items: center; gap: 8px; max-width: 1440px; margin: 0 auto; padding: 0 16px; min-height: 58px; }
 .tn-portal { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; min-height: 34px; padding: 0 11px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .32); background: rgba(255, 255, 255, .1); color: #fff; font: 600 12.5px/1 var(--font-isi, inherit); text-decoration: none; white-space: nowrap; transition: background-color .15s ease, border-color .15s ease; }
 .tn-portal:hover { background: rgba(255, 255, 255, .2); border-color: rgba(255, 255, 255, .6); color: #fff; }
@@ -935,8 +936,8 @@ a.kpi:hover .k-label { color: var(--biru); }
 .tn-who { display: grid; padding: 8px 12px 10px; border-bottom: 1px solid var(--p-line); margin-bottom: 4px; }
 .tn-who b { color: var(--biru-tua); }
 .tn-who span { font-size: 12px; color: var(--p-muted); }
-.tn-avatar { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, .94); color: var(--biru-tua); font-weight: 800; font-size: 13px; }
-.tn-fab { position: fixed; right: 24px; bottom: 24px; z-index: 35; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--oranye-cta); color: #fff; font-size: 28px; font-weight: 400; line-height: 1; text-decoration: none; box-shadow: 0 10px 24px rgba(214, 63, 18, .35); transition: background-color .15s ease, transform .15s ease; }
+.tn-avatar { display: inline-grid; place-items: center; width: 28px; height: 31px; clip-path: var(--hex); background: var(--oranye-cta); color: #fff; font-weight: 800; font-size: 13px; }
+.tn-fab { position: fixed; right: 24px; bottom: 24px; z-index: 35; display: grid; place-items: center; width: 52px; height: 58px; clip-path: var(--hex); background: var(--oranye-cta); color: #fff; font-size: 28px; font-weight: 400; line-height: 1; text-decoration: none; filter: drop-shadow(0 8px 14px rgba(214, 63, 18, .35)); transition: background-color .15s ease, transform .15s ease; }
 .tn-fab:hover { background: var(--oranye-cta-hover); color: #fff; transform: translateY(-2px); }
 /* Konten: permukaan putih bersih bergaris tipis, satu warna CTA oranye & biru merek */
 .admin-top .admin-head h1 { font-size: 24px; color: var(--biru-tua); }
