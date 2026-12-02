@@ -71,6 +71,7 @@ export default async function BukuKasIbn({ searchParams }: { searchParams: Promi
       {canEdit && <Link href="/anak-usaha/ibn/kas?jenis=keluar" className="btn btn-primary btn-sm">+ Kas Keluar</Link>}
       {canEdit && <Link href="/anak-usaha/ibn/kas?jenis=masuk" className="btn btn-blue btn-sm">+ Kas Masuk</Link>}
       {canEdit && <Link href="/anak-usaha/ibn/tarik" className="btn btn-ghost btn-sm">⇄ Tarik tunai</Link>}
+      <Link href={`/anak-usaha/ibn?tab=service&from=2025-01-01&to=${Number(t.slice(0, 4)) + 1}-12-31`} className="btn btn-ghost btn-sm" style={{ background: "#eaf7dc" }}>Service keseluruhan (untuk cetak)</Link>
       <PrintButton label="Cetak / PDF" />
     </>}>
       <div className="no-print">
