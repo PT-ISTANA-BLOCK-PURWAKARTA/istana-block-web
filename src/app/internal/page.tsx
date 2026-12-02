@@ -75,18 +75,21 @@ export default async function Internal({ searchParams }: { searchParams: Promise
           })}
         </div>
 
-        {boxes.length > 0 && (
-          <Link href="/internal/email" className="portal-admin">
-            <Icon name="mail" size={18} /> Email @istanablock.com{unread > 0 ? ` · ${unread} belum dibaca` : ""}
-            <small>{boxes.filter((b) => b.address !== "lainnya").map((b) => b.address).join(", ") || "Kotak surat kantor"}</small>
-          </Link>
-        )}
-
-        {me?.roles.includes("owner") && (
-          <Link href="/internal/pengguna" className="portal-admin">
-            <Icon name="users" size={18} /> Pengguna &amp; peran
-            <small>Buat akun staf, atur peran, nomor HP &amp; PIN</small>
-          </Link>
+        {(boxes.length > 0 || me?.roles.includes("owner")) && (
+          <div className="portal-admin-row">
+            {boxes.length > 0 && (
+              <Link href="/internal/email" className="portal-admin">
+                <Icon name="mail" size={18} /> Email @istanablock.com{unread > 0 ? ` · ${unread} belum dibaca` : ""}
+                <small>{boxes.filter((b) => b.address !== "lainnya").map((b) => b.address).join(", ") || "Kotak surat kantor"}</small>
+              </Link>
+            )}
+            {me?.roles.includes("owner") && (
+              <Link href="/internal/pengguna" className="portal-admin">
+                <Icon name="users" size={18} /> Pengguna &amp; peran
+                <small>Buat akun staf, atur peran, nomor HP &amp; PIN</small>
+              </Link>
+            )}
+          </div>
         )}
       </section>
 

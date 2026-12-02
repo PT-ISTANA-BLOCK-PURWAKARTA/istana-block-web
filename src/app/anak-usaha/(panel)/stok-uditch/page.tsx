@@ -90,7 +90,7 @@ export default async function StokUditch({ searchParams }: { searchParams: Promi
         { label: "Stok tutup U-Ditch (pcs)", value: fmt(sum(tutup)) },
       ]} />
 
-      <section className="admin-table" style={{ marginTop: 16 }}>
+      <section className="admin-table">
         <h2 className="zf-h3">Stok bahan baku U-Ditch</h2>
         <table>
           <thead><tr><th>Bahan</th><th className="num">Beli</th><th className="num">Pakai</th><th className="num">Koreksi</th><th className="num">Sisa stok</th><th className="num">Harga terakhir</th><th className="num">Total dibeli</th></tr></thead>
@@ -99,32 +99,33 @@ export default async function StokUditch({ searchParams }: { searchParams: Promi
               <tr key={udMaterialKey(s.material, s.unit)}>
                 <td><b>{s.material}</b> <span className="muted small">({s.unit})</span></td>
                 <td className="num">{fmt(s.beli)}</td><td className="num">{fmt(s.pakai)}</td><td className="num">{s.koreksi ? fmt(s.koreksi) : "-"}</td>
-                <td className="num"><b style={s.qty <= 0 ? { color: "#b42318" } : undefined}>{fmt(s.qty)} {s.unit}</b></td>
+                <td className="num"><b className={s.qty <= 0 ? "text-bahaya" : undefined}>{fmt(s.qty)} {s.unit}</b></td>
                 <td className="num">{s.lastPrice ? rp(s.lastPrice) : "-"}</td><td className="num">{rp(s.nilai)}</td>
               </tr>
             ))}
-            {!stock.length && <tr><td colSpan={7}>Belum ada catatan bahan baku U-Ditch. Mulai dengan <b>Catat pembelian</b> atau <b>Koreksi hitung fisik</b> untuk stok awal.</td></tr>}
+            {!stock.length && <tr><td colSpan={7} className="muted">Belum ada catatan bahan baku U-Ditch. Mulai dengan <b>Catat pembelian</b> atau <b>Koreksi hitung fisik</b> untuk stok awal.</td></tr>}
           </tbody>
         </table>
       </section>
 
-      <section className="admin-table" style={{ marginTop: 16 }}>
-        <h2 className="zf-h3">Stok produk U-Ditch & tutup (dari Stok pabrik)</h2>
+      <section className="admin-table">
+        <h2 className="zf-h3">Stok produk U-Ditch &amp; tutup (dari Stok pabrik)</h2>
         <table>
           <thead><tr><th>Produk</th><th className="num">Stok</th></tr></thead>
           <tbody>
-            {products.map((p) => <tr key={p.name}><td>{p.name}</td><td className="num"><b style={Number(p.stok) < 0 ? { color: "#b42318" } : undefined}>{fmt(Number(p.stok))} {p.unit}</b></td></tr>)}
+            {products.map((p) => <tr key={p.name}><td>{p.name}</td><td className="num"><b className={Number(p.stok) < 0 ? "text-bahaya" : undefined}>{fmt(Number(p.stok))} {p.unit}</b></td></tr>)}
           </tbody>
         </table>
         <p className="small muted">Angka minus = sudah dikirim melebihi stok tercatat (produksi / opname belum diinput di Stok pabrik).</p>
       </section>
 
-      <section className="admin-table" style={{ marginTop: 16 }}>
-        <form method="get" className="filter-bar">
-          <div className="field"><label htmlFor="s-f">Dari</label><input id="s-f" type="date" name="from" defaultValue={from} /></div>
-          <div className="field"><label htmlFor="s-t">Sampai</label><input id="s-t" type="date" name="to" defaultValue={to} /></div>
-          <button className="btn btn-blue btn-sm">Tampilkan</button>
-        </form>
+      <form method="get" className="filter-bar">
+        <div className="field"><label htmlFor="s-f">Dari</label><input id="s-f" type="date" name="from" defaultValue={from} /></div>
+        <div className="field"><label htmlFor="s-t">Sampai</label><input id="s-t" type="date" name="to" defaultValue={to} /></div>
+        <button className="btn btn-blue btn-sm">Tampilkan</button>
+      </form>
+
+      <section className="admin-table">
         <h2 className="zf-h3">Riwayat catatan ({rows.length})</h2>
         <table>
           <thead><tr><th>Tanggal</th><th>Jenis</th><th>Bahan</th><th className="num">Jumlah</th><th>Pemasok / untuk</th><th className="num">Total</th><th>Bayar</th>{canEdit && <th />}</tr></thead>

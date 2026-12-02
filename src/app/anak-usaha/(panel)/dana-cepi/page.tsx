@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { desc, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireAnak } from "@/lib/auth";
@@ -5,11 +6,17 @@ import { can } from "@/lib/roles";
 import { tambahDanaCepi, hapusDanaCepi } from "./actions";
 import { DANA_CEPI_KINDS } from "@/lib/ops/danaCepi";
 import { ZahirPage } from "@/components/erp/ZahirPage";
+import { Kpis } from "@/components/erp/ui";
 
 export const metadata = { title: "Dana Cepi" };
 
 const rupiah = (n: number | null | undefined) => "Rp " + Math.round(n ?? 0).toLocaleString("id-ID");
 const hariIni = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
+const KIND_BADGE: Record<string, string> = {
+  setoran: "badge-info",
+  pinjaman_ib: "badge-warn",
+  pinjaman_lain: "badge-danger",
+};
 
 export default async function DanaCepi() {
   const user = await requireAnak("ekspedisi", "keuangan");
@@ -39,28 +46,55 @@ export default async function DanaCepi() {
   const saldo = masuk - r.keluar - r.bayarHutang;
   return (
     <ZahirPage title="Dana Cepi" sub="Dana masuk (setoran kantor, Pinjaman IB, Pinjaman lain) ditambah pendapatan lain yang diterima Cepi, dikurangi biaya mobil bersumber Dana Cepi dan pembayaran hutang dari Dana Cepi." hub="/anak-usaha/menu/ekspedisi">
-      <div className="card" style={{ padding: 16, marginBottom: 20, display: "grid", gap: 6 }}>
-        <strong style={{ fontSize: 22 }}>{rupiah(saldo)}</strong>
-        <p className="muted" style={{ margin: 0 }}>
-          Masuk {rupiah(r.setoran)} setoran + {rupiah(r.pinjamanIb)} Pinjaman IB + {rupiah(r.pinjamanLain)} Pinjaman lain + {rupiah(r.pendapatan)} pendapatan lain · keluar {rupiah(r.keluar)} biaya mobil{r.bayarHutang ? ` + ${rupiah(r.bayarHutang)} bayar hutang` : ""}.
+      <Kpis items={[
+        { label: "Saldo Dana Cepi", value: rupiah(saldo), sub: saldo < 0 ? "Pengeluaran melebihi dana masuk" : "Tersedia untuk operasional armada", tone: saldo < 0 ? "bad" : "ok" },
+        { label: "Total dana masuk", value: rupiah(masuk), sub: `setoran ${rupiah(r.setoran)} · Pinjaman IB ${rupiah(r.pinjamanIb)} · lain ${rupiah(r.pinjamanLain + r.pendapatan)}` },
+        { label: "Keluar & bayar hutang", value: rupiah(r.keluar + r.bayarHutang), sub: `biaya mobil ${rupiah(r.keluar)}${r.bayarHutang ? ` · bayar hutang ${rupiah(r.bayarHutang)}` : ""}` },
+      ]} />
+      {saldo < 0 && (
+        <p className="alert alert-error" role="alert">
+          Saldo minus — pengeluaran Dana Cepi lebih besar dari dana masuk yang tercatat.
         </p>
-        {saldo < 0 && <p style={{ margin: 0, color: "#b91c1c" }}>Saldo minus — pengeluaran Dana Cepi lebih besar dari dana masuk yang tercatat.</p>}
-      </div>
+      )}
       {bolehPinjam && (
-        <form action={tambahDanaCepi} className="card" style={{ padding: 16, marginBottom: 20, display: "grid", gap: 10 }}>
-          <strong>Catat dana masuk</strong>
-          <p className="muted small" style={{ margin: 0 }}>Pinjaman IB otomatis tercatat di <a href="/anak-usaha/piutang-cepi">Piutang Cepi</a>; Pinjaman lain otomatis jadi hutang di <a href="/anak-usaha/hutang-piutang-ekspedisi?tab=hutang">Hutang Piutang Ekspedisi</a>.</p>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <select name="jenis" defaultValue={boleh ? "setoran" : "pinjaman_lain"} style={{ flex: 1, minWidth: 170 }} aria-label="Jalur dana masuk">
-              {Object.entries(DANA_CEPI_KINDS).filter(([k]) => boleh || k === "pinjaman_lain").map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-            </select>
-            <input name="tanggal" type="date" defaultValue={hariIni()} required style={{ flex: 1, minWidth: 150 }} aria-label="Tanggal" />
-            <input name="jumlah" inputMode="numeric" placeholder="Jumlah (Rp)" required style={{ flex: 1, minWidth: 150 }} />
-            <input name="sumber" placeholder="Dari / sumber (mis. Kantor, Lina, nama pemberi pinjaman)" style={{ flex: 2, minWidth: 200 }} />
-            <input name="jatuhTempo" type="date" title="Jatuh tempo (Pinjaman lain, opsional)" aria-label="Jatuh tempo pinjaman lain (opsional)" style={{ flex: 1, minWidth: 150 }} />
-            <input name="catatan" placeholder="Catatan" style={{ flex: 2, minWidth: 180 }} />
+        <form action={tambahDanaCepi} className="form-section">
+          <div>
+            <h2>Catat dana masuk</h2>
+            <p className="muted small" style={{ marginTop: 4 }}>
+              Pinjaman IB otomatis tercatat di <Link href="/anak-usaha/piutang-cepi">Piutang Cepi</Link>; Pinjaman lain otomatis jadi hutang di <Link href="/anak-usaha/hutang-piutang-ekspedisi?tab=hutang">Hutang Piutang Ekspedisi</Link>.
+            </p>
           </div>
-          <div><button type="submit" className="btn">Simpan</button></div>
+          <div className="form-grid cols-4">
+            <div className="field">
+              <label htmlFor="dc-jenis">Jalur dana masuk</label>
+              <select id="dc-jenis" name="jenis" defaultValue={boleh ? "setoran" : "pinjaman_lain"}>
+                {Object.entries(DANA_CEPI_KINDS).filter(([k]) => boleh || k === "pinjaman_lain").map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="dc-tgl">Tanggal</label>
+              <input id="dc-tgl" name="tanggal" type="date" defaultValue={hariIni()} required />
+            </div>
+            <div className="field">
+              <label htmlFor="dc-jml">Jumlah (Rp)</label>
+              <input id="dc-jml" name="jumlah" inputMode="numeric" placeholder="0" required />
+            </div>
+            <div className="field">
+              <label htmlFor="dc-tempo">Jatuh tempo (opsional)</label>
+              <input id="dc-tempo" name="jatuhTempo" type="date" title="Jatuh tempo (Pinjaman lain, opsional)" />
+            </div>
+            <div className="field span-2">
+              <label htmlFor="dc-sumber">Dari / sumber</label>
+              <input id="dc-sumber" name="sumber" placeholder="Mis. Kantor, Lina, nama pemberi pinjaman" />
+            </div>
+            <div className="field span-2">
+              <label htmlFor="dc-catatan">Catatan</label>
+              <input id="dc-catatan" name="catatan" placeholder="Keterangan tambahan" />
+            </div>
+          </div>
+          <div>
+            <button type="submit" className="btn btn-primary btn-sm">Simpan dana masuk</button>
+          </div>
         </form>
       )}
       <div className="admin-table">
@@ -70,7 +104,7 @@ export default async function DanaCepi() {
               <th>Tanggal</th>
               <th>Jalur</th>
               <th>Dari / sumber</th>
-              <th style={{ textAlign: "right" }}>Jumlah</th>
+              <th className="num">Jumlah</th>
               <th>Catatan</th>
               <th>Dicatat oleh</th>
               {boleh && <th />}
@@ -79,17 +113,17 @@ export default async function DanaCepi() {
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
-                <td>{row.entryDate}</td>
-                <td>{DANA_CEPI_KINDS[row.kind as keyof typeof DANA_CEPI_KINDS] ?? row.kind}</td>
+                <td className="nowrap">{row.entryDate}</td>
+                <td><span className={`badge ${KIND_BADGE[row.kind] ?? "badge-off"}`}>{DANA_CEPI_KINDS[row.kind as keyof typeof DANA_CEPI_KINDS] ?? row.kind}</span></td>
                 <td>{row.source || "-"}</td>
-                <td style={{ textAlign: "right" }}>{rupiah(row.amount)}</td>
+                <td className="num tabular"><b>{rupiah(row.amount)}</b></td>
                 <td>{row.note || "-"}</td>
-                <td>{row.createdByName || "-"}</td>
+                <td className="small muted">{row.createdByName || "-"}</td>
                 {boleh && (
-                  <td>
+                  <td className="nowrap">
                     <form action={hapusDanaCepi}>
                       <input type="hidden" name="id" value={row.id} />
-                      <button type="submit" className="link">Hapus</button>
+                      <button type="submit" className="link-btn">Hapus</button>
                     </form>
                   </td>
                 )}

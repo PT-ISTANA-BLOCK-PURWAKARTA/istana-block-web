@@ -105,7 +105,7 @@ export function PanelNav({ items, label, footer }: { items: NavItem[]; label: st
             );
           })}
         </nav>
-        {footer}
+        <div className="side-foot">{footer}</div>
       </div>
     </>
   );

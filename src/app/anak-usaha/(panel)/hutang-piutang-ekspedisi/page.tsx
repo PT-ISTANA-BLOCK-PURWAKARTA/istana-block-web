@@ -64,7 +64,7 @@ export default async function HutangPiutangEkspedisi({ searchParams }: { searchP
         { label: "Piutang (invoice angkutan)", value: rp(sumPiutang), sub: `${piutang.length} invoice`, href: "/anak-usaha/hutang-piutang-ekspedisi" },
         { label: "Hutang Ekspedisi", value: rp(sumTempo + sisaPinjamIb + sumLain), sub: `tempo ${rp(sumTempo)} · Pinjaman IB ${rp(sisaPinjamIb)} · lain ${rp(sumLain)}`, href: "/anak-usaha/hutang-piutang-ekspedisi?tab=hutang", tone: sumTempo + sisaPinjamIb + sumLain > 0 ? "warn" : undefined },
       ]} />
-      <nav className="ai-tabs" aria-label="Hutang / piutang" style={{ margin: "10px 0" }}>
+      <nav className="ai-tabs" aria-label="Hutang / piutang">
         <Link href="/anak-usaha/hutang-piutang-ekspedisi" className={tab === "piutang" ? "is-active" : ""}>Piutang</Link>
         <Link href="/anak-usaha/hutang-piutang-ekspedisi?tab=hutang" className={tab === "hutang" ? "is-active" : ""}>Hutang</Link>
       </nav>

@@ -58,7 +58,7 @@ export default async function HutangPiutangUditch({ searchParams }: { searchPara
         { label: "Hutang U-Ditch", value: rp(sumHutang), sub: `${openDebts.length} hutang terbuka`, href: "/anak-usaha/hutang-piutang?tab=hutang", tone: sumHutang > 0 ? "warn" : undefined },
         ...(overdue.length ? [{ label: "Hutang lewat jatuh tempo", value: rp(overdue.reduce((s, d) => s + d.sisa, 0)), sub: `${overdue.length} hutang`, tone: "bad" as const }] : []),
       ]} />
-      <nav className="ai-tabs" aria-label="Hutang / piutang" style={{ margin: "10px 0" }}>
+      <nav className="ai-tabs" aria-label="Hutang / piutang">
         <Link href="/anak-usaha/hutang-piutang" className={tab === "piutang" ? "is-active" : ""}>Piutang</Link>
         <Link href="/anak-usaha/hutang-piutang?tab=hutang" className={tab === "hutang" ? "is-active" : ""}>Hutang</Link>
       </nav>

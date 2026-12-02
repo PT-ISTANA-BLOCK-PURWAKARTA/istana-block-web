@@ -1,25 +1,49 @@
 "use client";
 
-// Tombol "← Kembali" untuk halaman gaya Zahir (daftar Kas, Buku Besar): kembali ke halaman sebelumnya di aplikasi ini,
-// seperti tombol back browser. Tidak ada halaman sebelumnya di aplikasi (dibuka langsung di tab baru, atau sebelumnya
-// halaman login) → ke `fallback`, supaya tidak jatuh ke tab kosong atau keluar dari aplikasi.
+// Tombol "← Kembali": pulang ke halaman sebelumnya bila benar-benar halaman lain (bukan sekadar ganti filter/tab di
+// halaman yang sama atau halaman login). Bila sama / dibuka langsung di tab baru → langsung ke `fallback`.
 import { useRouter } from "next/navigation";
+import { Icon } from "@/components/panel/Icon";
 
-// Navigation API (Chrome/Edge/Safari baru) hanya berisi riwayat dari situs ini sendiri.
 type NavLike = { currentEntry: { index: number } | null; entries(): { url: string | null }[] };
 
-export function BackButton({ fallback, className = "btn btn-ghost btn-sm zd-back" }: { fallback: string; className?: string }) {
+export function BackButton({
+  fallback,
+  label = "Kembali",
+  className = "btn btn-ghost btn-sm zd-back",
+}: {
+  fallback: string;
+  label?: string;
+  className?: string;
+}) {
   const router = useRouter();
   const kembali = () => {
     const nav = (window as unknown as { navigation?: NavLike }).navigation;
     const prev = nav?.currentEntry ? nav.entries()[nav.currentEntry.index - 1] : undefined;
-    const ada = nav ? !!prev?.url && !new URL(prev.url).pathname.endsWith("/masuk") : window.history.length > 1;
-    if (ada) router.back();
-    else router.push(fallback);
+    if (nav) {
+      if (prev?.url) {
+        const prevUrl = new URL(prev.url);
+        const samePage = prevUrl.pathname === window.location.pathname;
+        const isLogin = prevUrl.pathname.endsWith("/masuk");
+        if (!samePage && !isLogin) {
+          router.back();
+          return;
+        }
+      }
+      router.push(fallback);
+      return;
+    }
+    router.push(fallback);
   };
   return (
-    <button type="button" className={className} onClick={kembali} title="Kembali ke halaman sebelumnya" aria-label="Kembali ke halaman sebelumnya">
-      ← <span className="zd-back-txt">Kembali</span>
+    <button
+      type="button"
+      className={className}
+      onClick={kembali}
+      title="Kembali ke menu sebelumnya"
+      aria-label="Kembali ke menu sebelumnya"
+    >
+      <Icon name="back" size={16} /> <span className="zd-back-txt">{label}</span>
     </button>
   );
 }

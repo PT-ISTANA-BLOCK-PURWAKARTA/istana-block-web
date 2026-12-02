@@ -4,6 +4,7 @@ import { requireAnak } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { tambahPiutangCepi, hapusPiutangCepi } from "./actions";
 import { ZahirPage } from "@/components/erp/ZahirPage";
+import { Kpis } from "@/components/erp/ui";
 
 export const metadata = { title: "Piutang Cepi" };
 
@@ -28,26 +29,42 @@ export default async function PiutangCepi() {
   const sisa = r.pinjam - r.bayar;
   return (
     <ZahirPage title="Piutang Cepi" sub="Dana Istana Block yang dipinjam Cepi di luar dana operasional mobil, beserta cicilan / potongan gajinya." hub="/anak-usaha/menu/ekspedisi">
-      <div className="card" style={{ padding: 16, marginBottom: 20, display: "grid", gap: 6 }}>
-        <strong style={{ fontSize: 22 }}>{rupiah(sisa)}</strong>
-        <p className="muted" style={{ margin: 0 }}>
-          Pinjam {rupiah(r.pinjam)} · dibayar {rupiah(r.bayar)}.
-        </p>
-      </div>
+      <Kpis items={[
+        { label: "Sisa piutang Cepi", value: rupiah(sisa), sub: sisa > 0 ? "Belum lunas ke Istana Block" : "Lunas", tone: sisa > 0 ? "warn" : "ok" },
+        { label: "Total pinjam", value: rupiah(r.pinjam), sub: "Akumulasi pinjaman" },
+        { label: "Total dibayar", value: rupiah(r.bayar), sub: "Cicilan & potongan gaji", tone: "ok" },
+      ]} />
       {(boleh || cepi) && (
-        <form action={tambahPiutangCepi} className="card" style={{ padding: 16, marginBottom: 20, display: "grid", gap: 10 }}>
-          <strong>{boleh ? "Catat pinjaman / pembayaran piutang" : "Catat pinjaman"}</strong>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <input name="tanggal" type="date" defaultValue={hariIni()} required style={{ flex: 1, minWidth: 150 }} aria-label="Tanggal" />
-            <select name="jenis" defaultValue="pinjam" style={{ flex: 1, minWidth: 160 }} aria-label="Jenis">
-              <option value="pinjam">Pinjam dana</option>
-              {boleh && <option value="bayar">Bayar piutang</option>}
-            </select>
-            <input name="jumlah" inputMode="numeric" placeholder="Jumlah (Rp)" required style={{ flex: 1, minWidth: 150 }} />
-            <input name="cara" placeholder="Cara bayar (mis. potong gaji)" style={{ flex: 2, minWidth: 180 }} />
-            <input name="catatan" placeholder="Catatan" style={{ flex: 2, minWidth: 180 }} />
+        <form action={tambahPiutangCepi} className="form-section">
+          <h2>{boleh ? "Catat pinjaman / pembayaran piutang" : "Catat pinjaman"}</h2>
+          <div className="form-grid cols-4">
+            <div className="field">
+              <label htmlFor="pc-tgl">Tanggal</label>
+              <input id="pc-tgl" name="tanggal" type="date" defaultValue={hariIni()} required />
+            </div>
+            <div className="field">
+              <label htmlFor="pc-jenis">Jenis transaksi</label>
+              <select id="pc-jenis" name="jenis" defaultValue="pinjam">
+                <option value="pinjam">Pinjam dana</option>
+                {boleh && <option value="bayar">Bayar piutang</option>}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="pc-jml">Jumlah (Rp)</label>
+              <input id="pc-jml" name="jumlah" inputMode="numeric" placeholder="0" required />
+            </div>
+            <div className="field">
+              <label htmlFor="pc-cara">Cara bayar</label>
+              <input id="pc-cara" name="cara" placeholder="Mis. potong gaji, transfer" />
+            </div>
+            <div className="field span-4">
+              <label htmlFor="pc-catatan">Catatan</label>
+              <input id="pc-catatan" name="catatan" placeholder="Keterangan tambahan" />
+            </div>
           </div>
-          <div><button type="submit" className="btn">Simpan</button></div>
+          <div>
+            <button type="submit" className="btn btn-primary btn-sm">Simpan catatan</button>
+          </div>
         </form>
       )}
       <div className="admin-table">
@@ -56,7 +73,7 @@ export default async function PiutangCepi() {
             <tr>
               <th>Tanggal</th>
               <th>Jenis</th>
-              <th style={{ textAlign: "right" }}>Jumlah</th>
+              <th className="num">Jumlah</th>
               <th>Cara bayar</th>
               <th>Catatan</th>
               <th>Dicatat oleh</th>
@@ -66,23 +83,25 @@ export default async function PiutangCepi() {
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
-                <td>{row.entryDate}</td>
-                <td>{JENIS[row.kind] ?? row.kind}</td>
-                <td style={{ textAlign: "right" }}>{rupiah(row.amount)}</td>
+                <td className="nowrap">{row.entryDate}</td>
+                <td><span className={`badge ${row.kind === "bayar" ? "badge-on" : "badge-warn"}`}>{JENIS[row.kind] ?? row.kind}</span></td>
+                <td className="num tabular"><b>{rupiah(row.amount)}</b></td>
                 <td>{row.method || "-"}</td>
                 <td>{row.note || "-"}</td>
-                <td>{row.createdByName || "-"}</td>
+                <td className="small muted">{row.createdByName || "-"}</td>
                 {(boleh || cepi) && (
-                  <td>
-                    {(boleh || (row.kind === "pinjam" && row.createdBy === user.id)) && <form action={hapusPiutangCepi}>
-                      <input type="hidden" name="id" value={row.id} />
-                      <button type="submit" className="link">Hapus</button>
-                    </form>}
+                  <td className="nowrap">
+                    {(boleh || (row.kind === "pinjam" && row.createdBy === user.id)) && (
+                      <form action={hapusPiutangCepi}>
+                        <input type="hidden" name="id" value={row.id} />
+                        <button type="submit" className="link-btn">Hapus</button>
+                      </form>
+                    )}
                   </td>
                 )}
               </tr>
             ))}
-            {!rows.length && <tr><td colSpan={boleh ? 7 : 6} className="muted">Belum ada pinjaman / pembayaran piutang Cepi.</td></tr>}
+            {!rows.length && <tr><td colSpan={boleh || cepi ? 7 : 6} className="muted">Belum ada pinjaman / pembayaran piutang Cepi.</td></tr>}
           </tbody>
         </table>
       </div>

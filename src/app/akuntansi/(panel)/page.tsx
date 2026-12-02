@@ -79,19 +79,19 @@ export default async function KeuanganDashboard({ searchParams }: { searchParams
   const agingLabels = ["Belum jatuh tempo", "1–30 hari", "31–60 hari", "61–90 hari", "> 90 hari"];
   const agingMax = Math.max(1, ...ar.totals);
 
-  const kpis: { label: string; value: string; sub: React.ReactNode; icon: IconName; tone: string; href: string }[] = [
-    { label: "Kas & Bank", value: rp(at(bs.kasBank, li)), sub: `${cash.filter((c) => c.balance).length} rekening · akhir ${lastLabel}`, icon: "cash", tone: "ico-blue", href: "/akuntansi/kas" },
-    { label: "Piutang Usaha", value: rp(at(bs.piutang, li)), sub: dso != null ? `± ${dso} hari sampai tertagih` : `akhir ${lastLabel}`, icon: "receive", tone: "ico-amber", href: "/akuntansi/laporan/piutang" },
-    { label: "Utang Usaha", value: rp(at(bs.utangUsaha, li)), sub: `akhir ${lastLabel}`, icon: "pay", tone: "ico-red", href: "/akuntansi/laporan/hutang" },
+  const kpis: { label: string; value: string; sub: React.ReactNode; icon: IconName; tone: string; href: string; anchor?: boolean }[] = [
+    { label: "Kas & Bank", value: rp(at(bs.kasBank, li)), sub: `${cash.filter((c) => c.balance).length} rekening · akhir ${lastLabel}`, icon: "cash", tone: "is-anchor hexpat", href: "/akuntansi/kas", anchor: true },
+    { label: "Piutang Usaha", value: rp(at(bs.piutang, li)), sub: dso != null ? `± ${dso} hari sampai tertagih` : `akhir ${lastLabel}`, icon: "receive", tone: "ico-navy", href: "/akuntansi/laporan/piutang" },
+    { label: "Utang Usaha", value: rp(at(bs.utangUsaha, li)), sub: `akhir ${lastLabel}`, icon: "pay", tone: "ico-orange", href: "/akuntansi/laporan/hutang" },
     {
-      label: `Penjualan ${lastLabel}`,
+      label: "Penjualan",
       value: rp(pl.revenue[li]),
-      sub: salesChange == null ? "Total Pendapatan" : <span className={salesChange >= 0 ? "zd-up" : "zd-down"}>{salesChange >= 0 ? "▲" : "▼"} {Math.abs(salesChange)}% dari bulan sebelumnya</span>,
+      sub: salesChange == null ? `${lastLabel} · Total Pendapatan` : <span className={salesChange >= 0 ? "zd-up" : "zd-down"}>{salesChange >= 0 ? "▲" : "▼"} {Math.abs(salesChange)}% vs bulan lalu</span>,
       icon: "invoice",
-      tone: "ico-green",
+      tone: "ico-navy",
       href: "/akuntansi/laporan/laba-rugi-12",
     },
-    { label: `Laba Bersih ${lastLabel}`, value: rp(pl.bersih[li]), sub: `margin ${pct(pl.bersih[li], pl.revenue[li])}`, icon: "chart", tone: "ico-violet", href: "/akuntansi/laporan/laba-rugi-12" },
+    { label: "Laba Bersih", value: rp(pl.bersih[li]), sub: `${lastLabel} · margin ${pct(pl.bersih[li], pl.revenue[li])}`, icon: "chart", tone: "ico-orange", href: "/akuntansi/laporan/laba-rugi-12" },
   ];
 
   return (
@@ -99,6 +99,7 @@ export default async function KeuanganDashboard({ searchParams }: { searchParams
       <Ok ok={sp.ok} />
       <div className="zd-hello">
         <div>
+          <span className="zt-kicker">KEUANGAN &amp; AKUNTANSI</span>
           <h1>Selamat datang, {user.name.split(" ")[0]}</h1>
           <p>Ringkasan keuangan PT. Istana Block Purwakarta · data terakhir {lastLabel} · {tgl(now)}</p>
         </div>
@@ -112,8 +113,13 @@ export default async function KeuanganDashboard({ searchParams }: { searchParams
 
       <div className="zd-kpis">
         {kpis.map((k) => (
-          <Link key={k.label} href={k.href} className="zd-kpi">
-            <span className="zd-kpi-top"><span className={`zd-kpi-ico ${k.tone}`}><Icon name={k.icon} size={16} /></span>{k.label}</span>
+          <Link key={k.label} href={k.href} className={`zd-kpi${k.anchor ? " is-anchor hexpat" : ""}`}>
+            <span className="zd-kpi-top">
+              <span>{k.label}</span>
+              <span className={`zd-kpi-ico ${k.anchor ? "ico-anchor" : k.tone}`} aria-hidden="true">
+                <Icon name={k.icon} size={15} />
+              </span>
+            </span>
             <b>{k.value}</b>
             <small>{k.sub}</small>
           </Link>
@@ -127,9 +133,9 @@ export default async function KeuanganDashboard({ searchParams }: { searchParams
             label="Total pendapatan, laba kotor, dan laba bersih per bulan, 12 bulan terakhir"
             categories={months.map((m) => BULAN_ID[Number(m.slice(5, 7)) - 1].slice(0, 3))}
             series={[
-              { name: "Total Pendapatan", color: "#1565c0", values: pl.revenue },
-              { name: "Laba/Rugi Kotor", color: "#64b5f6", values: pl.kotor },
-              { name: "Laba/Rugi Bersih", color: "#16a34a", values: pl.bersih },
+              { name: "Total Pendapatan", color: "#0e2a6b", values: pl.revenue },
+              { name: "Laba/Rugi Kotor", color: "#4f72c2", values: pl.kotor },
+              { name: "Laba/Rugi Bersih", color: "#15803d", values: pl.bersih },
             ]}
           />
         </section>
@@ -146,7 +152,7 @@ export default async function KeuanganDashboard({ searchParams }: { searchParams
         </section>
       </div>
 
-      <div className="zd-grid">
+      <div className="zd-grid zd-grid-even">
         <section className="zd-card">
           <h2>Komposisi beban 3 bulan terakhir <Link href="/akuntansi/laporan/laba-rugi-12">Rincian</Link></h2>
           {costSubs.length ? (
@@ -168,12 +174,12 @@ export default async function KeuanganDashboard({ searchParams }: { searchParams
         </section>
       </div>
 
-      <div className="zd-grid">
+      <div className="zd-grid zd-grid-even">
         <section className="zd-card">
           <h2>Umur piutang per faktur <Link href="/akuntansi/laporan/piutang">Umur Piutang</Link></h2>
           {ar.grand > 0 ? (
             <div className="zd-bars">
-              {ar.totals.map((v, i) => <div key={i} className="zd-bar"><span>{agingLabels[i]}</span><i style={{ width: `${(v / agingMax) * 100}%`, background: i >= 3 ? "#dc2626" : i >= 1 ? "#f59e0b" : "#1565c0" }} /><b className="small">{formatAmount(v)}</b></div>)}
+              {ar.totals.map((v, i) => <div key={i} className="zd-bar"><span>{agingLabels[i]}</span><i style={{ width: `${(v / agingMax) * 100}%`, background: i >= 3 ? "#b42318" : i >= 1 ? "#d97706" : "#254186" }} /><b className="small">{formatAmount(v)}</b></div>)}
             </div>
           ) : (
             <p className="zd-empty">Belum ada faktur penjualan terbuka di aplikasi ini. Piutang dari Zahir masih berupa saldo total ({rp(at(bs.piutang, li))}); rincian per faktur diimpor di <Link href="/akuntansi/penjualan/impor-saldo-piutang">Impor Saldo Awal Piutang</Link>.</p>
@@ -190,7 +196,7 @@ export default async function KeuanganDashboard({ searchParams }: { searchParams
         </section>
       </div>
 
-      <div className="zd-grid">
+      <div className="zd-grid zd-grid-even">
         <section className="zd-card">
           <h2>Siap difaktur <span className="small muted">surat jalan sudah terkirim</span></h2>
           <ul className="zd-list">

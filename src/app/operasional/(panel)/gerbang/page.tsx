@@ -53,24 +53,43 @@ export default async function Gerbang() {
         sub={`${rows.length} rit terakhir${belumKembali ? ` · ${belumKembali} belum tercatat kembali` : ""}. OUT = keluar pabrik, IN = kembali ke pabrik.`}
       />
       {boleh && (
-        <form action={catatKeluar} className="card" style={{ padding: 16, marginBottom: 20, display: "grid", gap: 10 }}>
-          <strong>Catat kendaraan keluar (OUT)</strong>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <input name="keluar" type="datetime-local" defaultValue={sekarang()} required style={{ flex: 1, minWidth: 190 }} aria-label="Jam keluar" />
-            <input name="plat" placeholder="No polisi" list="gerbang-plat" required style={{ flex: 1, minWidth: 150 }} />
-            <input name="sopir" placeholder="Sopir" list="gerbang-sopir" style={{ flex: 1, minWidth: 150 }} />
-            <select name="keperluan" defaultValue="belanja" style={{ flex: 1, minWidth: 150 }} aria-label="Keperluan">
-              {Object.entries(KEPERLUAN).map(([k, v]) => (
-                <option key={k} value={k}>{v}</option>
-              ))}
-            </select>
+        <form action={catatKeluar} className="form-section" style={{ marginBottom: 16 }}>
+          <h2>Catat kendaraan keluar (OUT)</h2>
+          <div className="form-grid cols-4">
+            <div className="field">
+              <label htmlFor="gb-keluar">Jam keluar</label>
+              <input id="gb-keluar" name="keluar" type="datetime-local" defaultValue={sekarang()} required />
+            </div>
+            <div className="field">
+              <label htmlFor="gb-plat">No polisi</label>
+              <input id="gb-plat" name="plat" placeholder="Mis. T 8123 AB" list="gerbang-plat" required />
+            </div>
+            <div className="field">
+              <label htmlFor="gb-sopir">Sopir</label>
+              <input id="gb-sopir" name="sopir" placeholder="Nama sopir" list="gerbang-sopir" />
+            </div>
+            <div className="field">
+              <label htmlFor="gb-perlu">Keperluan</label>
+              <select id="gb-perlu" name="keperluan" defaultValue="belanja">
+                {Object.entries(KEPERLUAN).map(([k, v]) => (
+                  <option key={k} value={k}>{v}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="gb-brg">Barang / muatan</label>
+              <input id="gb-brg" name="barang" placeholder="Barang / muatan" />
+            </div>
+            <div className="field">
+              <label htmlFor="gb-tuj">Tujuan</label>
+              <input id="gb-tuj" name="tujuan" placeholder="Tujuan" />
+            </div>
+            <div className="field span-2">
+              <label htmlFor="gb-cat">Keterangan</label>
+              <input id="gb-cat" name="catatan" placeholder="Keterangan tambahan" />
+            </div>
           </div>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <input name="barang" placeholder="Barang / muatan" style={{ flex: 1, minWidth: 180 }} />
-            <input name="tujuan" placeholder="Tujuan" style={{ flex: 1, minWidth: 180 }} />
-            <input name="catatan" placeholder="Keterangan" style={{ flex: 1, minWidth: 180 }} />
-          </div>
-          <div><button type="submit" className="btn">Catat OUT</button></div>
+          <div><button type="submit" className="btn btn-primary btn-sm">Catat OUT</button></div>
           <datalist id="gerbang-plat">{armada.map((v) => <option key={v.plate} value={v.plate} />)}</datalist>
           <datalist id="gerbang-sopir">{sopir.map((s) => <option key={s.name} value={s.name} />)}</datalist>
         </form>
@@ -78,10 +97,10 @@ export default async function Gerbang() {
       {perMobil.length > 0 && (
         <div className="admin-table" style={{ marginBottom: 16 }}>
           <table>
-            <thead><tr><th>Rit per mobil</th><th style={{ textAlign: "right" }}>Rit</th></tr></thead>
+            <thead><tr><th>Rit per mobil</th><th className="num">Rit</th></tr></thead>
             <tbody>
               {perMobil.map((r) => (
-                <tr key={r.plate ?? "-"}><td>{r.plate || "-"}</td><td style={{ textAlign: "right" }}>{r.n}</td></tr>
+                <tr key={r.plate ?? "-"}><td><b>{r.plate || "-"}</b></td><td className="num tabular">{r.n}</td></tr>
               ))}
             </tbody>
           </table>
@@ -106,27 +125,27 @@ export default async function Gerbang() {
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
-                <td>{tanggal(r.outAt)}</td>
-                <td>{r.plate || "-"}</td>
+                <td className="nowrap">{tanggal(r.outAt)}</td>
+                <td><b>{r.plate || "-"}</b></td>
                 <td>{r.driverName || "-"}</td>
                 <td>{r.cargo || KEPERLUAN[r.purpose] || r.purpose}</td>
                 <td>{r.destination || "-"}</td>
-                <td>{jam(r.outAt)}</td>
-                <td>{jamMasuk(r.outAt, r.inAt)}</td>
-                <td>{lama(r.outAt, r.inAt)}</td>
-                <td>{[r.outByName && `out ${r.outByName}`, r.inByName && `in ${r.inByName}`].filter(Boolean).join(" · ") || "-"}</td>
+                <td className="nowrap">{jam(r.outAt)}</td>
+                <td className="nowrap">{!r.inAt ? <span className="badge badge-warn">belum kembali</span> : jamMasuk(r.outAt, r.inAt)}</td>
+                <td className="nowrap">{lama(r.outAt, r.inAt)}</td>
+                <td className="small muted">{[r.outByName && `out ${r.outByName}`, r.inByName && `in ${r.inByName}`].filter(Boolean).join(" · ") || "-"}</td>
                 {boleh && (
-                  <td style={{ whiteSpace: "nowrap" }}>
+                  <td className="nowrap">
                     {!r.inAt && (
                       <form action={catatMasuk} style={{ display: "inline" }}>
                         <input type="hidden" name="id" value={r.id} />
-                        <button type="submit" className="link">Kembali</button>
+                        <button type="submit" className="btn btn-blue btn-sm">Kembali</button>
                       </form>
                     )}
                     {!r.deliveryId && (
                       <form action={hapusTrip} style={{ display: "inline", marginLeft: 8 }}>
                         <input type="hidden" name="id" value={r.id} />
-                        <button type="submit" className="link">Hapus</button>
+                        <button type="submit" className="link-btn">Hapus</button>
                       </form>
                     )}
                   </td>

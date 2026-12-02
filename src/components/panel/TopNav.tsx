@@ -1,8 +1,7 @@
 "use client";
 
-// Menu atas horizontal (gaya Zahir Online) untuk modul Keuangan: logo, menu per modul dengan dropdown,
-// pindah aplikasi, dan akun. Di HP menjadi tombol "Menu" yang membuka daftar bertingkat.
-// Juga menampilkan tombol bulat hijau "+" (transaksi baru) di halaman daftar transaksi.
+// Menu atas horizontal tema Istana Block untuk modul ber-tabel lebar (Keuangan & Anak Perusahaan):
+// tombol kembali ke pemilihan aplikasi (/internal), brand, navigasi grup, switcher pindah modul, dan menu akun.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -26,14 +25,37 @@ const FAB: Record<string, { href: string; label: string }> = {
 
 const matches = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
 
-export function TopNav({ items, modules, current, user, homeHref, logout, tag = "Keuangan" }: { items: NavItem[]; modules: Mod[]; current: string; user: { name: string; role: string }; homeHref: string; logout: (fd: FormData) => void; tag?: string }) {
+export function TopNav({
+  items,
+  modules,
+  current,
+  user,
+  homeHref,
+  profileHref = "/akuntansi/profil",
+  logout,
+  tag = "Keuangan",
+}: {
+  items: NavItem[];
+  modules: Mod[];
+  current: string;
+  user: { name: string; role: string };
+  homeHref: string;
+  profileHref?: string;
+  logout: (fd: FormData) => void;
+  tag?: string;
+}) {
   const path = usePathname();
   const [open, setOpen] = useState<string | null>(null);
   const [mobile, setMobile] = useState(false);
   const ref = useRef<HTMLElement>(null);
-  useEffect(() => { setOpen(null); setMobile(false); }, [path]);
   useEffect(() => {
-    const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(null); };
+    setOpen(null);
+    setMobile(false);
+  }, [path]);
+  useEffect(() => {
+    const close = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(null);
+    };
     document.addEventListener("click", close);
     return () => document.removeEventListener("click", close);
   }, []);
@@ -56,55 +78,128 @@ export function TopNav({ items, modules, current, user, homeHref, logout, tag = 
 
   return (
     <>
-      <header className="tn" ref={ref}>
+      <header className="tn hexpat" ref={ref}>
         <div className="tn-bar">
+          <Link href="/internal" className="tn-portal" title="Kembali ke pemilihan semua aplikasi" aria-label="Kembali ke pemilihan semua aplikasi">
+            <Icon name="back" size={16} />
+            <span>Aplikasi</span>
+          </Link>
           <Link href={homeHref} className="tn-brand">
             <img src="/brand/lambang-istana-block-putih.webp" alt="" width={129} height={150} />
-            <span>Istana Block <small>{tag}</small></span>
+            <span>
+              Istana Block <small>{tag}</small>
+            </span>
           </Link>
-          <button type="button" className="tn-burger" aria-expanded={mobile} aria-controls="tn-menu" onClick={() => setMobile((v) => !v)}>
-            <Icon name={mobile ? "close" : "menu"} size={20} /> <span>{best?.label ?? "Menu"}</span>
+          <button
+            type="button"
+            className="tn-burger"
+            aria-expanded={mobile}
+            aria-controls="tn-menu"
+            onClick={() => setMobile((v) => !v)}
+          >
+            <Icon name={mobile ? "close" : "menu"} size={18} />
+            <span>{mobile ? "Tutup" : best?.label ?? "Menu"}</span>
           </button>
-          <nav id="tn-menu" className={`tn-menu${mobile ? " is-open" : ""}`} aria-label="Menu keuangan">
+          <nav id="tn-menu" className={`tn-menu${mobile ? " is-open" : ""}`} aria-label={`Menu ${tag.toLowerCase()}`}>
             {loose.map((i) => (
-              <Link key={i.href} href={i.href} className="tn-top" aria-current={i === best ? "page" : undefined}><Icon name={i.icon as IconName} size={16} /> {i.label}</Link>
+              <Link key={i.href} href={i.href} className="tn-top" aria-current={i === best ? "page" : undefined}>
+                <Icon name={i.icon as IconName} size={16} /> {i.label}
+              </Link>
             ))}
             {groups.map((g) => {
-              // Seperti Zahir: klik nama modul langsung membuka halaman menu ubinnya (item pertama grup), tanpa dropdown.
               const active = g.items.includes(best as NavItem);
               return (
-                <Link key={g.name} href={g.items[0].href} className={`tn-top${active ? " is-active" : ""}`} aria-current={active ? "page" : undefined}>
+                <Link
+                  key={g.name}
+                  href={g.items[0].href}
+                  className={`tn-top${active ? " is-active" : ""}`}
+                  aria-current={active ? "page" : undefined}
+                >
                   {g.name}
                 </Link>
               );
             })}
-          </nav>
-          <div className="tn-right">
-            <div className={`tn-group${open === "__app" ? " is-open" : ""}`}>
-              <button type="button" className="tn-top" aria-expanded={open === "__app"} onClick={(e) => { e.stopPropagation(); toggle("__app"); }}>
-                <Icon name="globe" size={16} /> <span className="tn-hide-sm">Aplikasi</span> <span className="tn-caret">▾</span>
-              </button>
-              <div className="tn-drop tn-drop-right" hidden={open !== "__app"}>
-                {modules.map((m) => <Link key={m.key} href={m.href} className="tn-item" aria-current={m.key === current ? "page" : undefined}>{m.label}</Link>)}
-                <Link href="/internal" className="tn-item"><Icon name="home" size={16} /> Semua aplikasi</Link>
+            <div className="tn-mobile-apps">
+              <span className="tn-mobile-label">Pindah aplikasi</span>
+              <div className="tn-mobile-pills">
+                {modules.map((m) => (
+                  <Link key={m.key} href={m.href} aria-current={m.key === current ? "page" : undefined}>
+                    {m.label}
+                  </Link>
+                ))}
+                <Link href="/internal">← Semua aplikasi</Link>
               </div>
             </div>
+          </nav>
+          <div className="tn-right">
+            {modules.length > 1 && (
+              <div className={`tn-group${open === "__app" ? " is-open" : ""}`}>
+                <button
+                  type="button"
+                  className="tn-top tn-switch-btn"
+                  aria-expanded={open === "__app"}
+                  title="Pindah ke aplikasi lain"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggle("__app");
+                  }}
+                >
+                  <Icon name="globe" size={16} /> <span className="tn-hide-xs">Modul</span> <span className="tn-caret">▾</span>
+                </button>
+                <div className="tn-drop tn-drop-right" hidden={open !== "__app"}>
+                  <div className="tn-drop-head">Pindah modul</div>
+                  {modules.map((m) => (
+                    <Link key={m.key} href={m.href} className="tn-item" aria-current={m.key === current ? "page" : undefined}>
+                      {m.label}
+                    </Link>
+                  ))}
+                  <div className="tn-drop-sep" />
+                  <Link href="/internal" className="tn-item">
+                    <Icon name="home" size={16} /> Semua aplikasi
+                  </Link>
+                </div>
+              </div>
+            )}
             <div className={`tn-group${open === "__me" ? " is-open" : ""}`}>
-              <button type="button" className="tn-top tn-me" aria-expanded={open === "__me"} onClick={(e) => { e.stopPropagation(); toggle("__me"); }}>
-                <span className="tn-avatar" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span>
-                <span className="tn-hide-sm">{user.name}</span> <span className="tn-caret">▾</span>
+              <button
+                type="button"
+                className="tn-top tn-me"
+                aria-expanded={open === "__me"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggle("__me");
+                }}
+              >
+                <span className="tn-avatar" aria-hidden="true">
+                  {user.name.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="tn-hide-sm">{user.name.split(" ")[0]}</span> <span className="tn-caret">▾</span>
               </button>
               <div className="tn-drop tn-drop-right" hidden={open !== "__me"}>
-                <div className="tn-who"><b>{user.name}</b><span>{user.role}</span></div>
-                <Link href="/akuntansi/profil" className="tn-item"><Icon name="user" size={16} /> Akun saya</Link>
-                <form action={logout}><button type="submit" className="tn-item"><Icon name="logout" size={16} /> Keluar</button></form>
+                <div className="tn-who">
+                  <b>{user.name}</b>
+                  <span>{user.role}</span>
+                </div>
+                <Link href={profileHref} className="tn-item">
+                  <Icon name="user" size={16} /> Akun saya
+                </Link>
+                <Link href="/internal" className="tn-item">
+                  <Icon name="home" size={16} /> Semua aplikasi
+                </Link>
+                <form action={logout}>
+                  <button type="submit" className="tn-item">
+                    <Icon name="logout" size={16} /> Keluar
+                  </button>
+                </form>
               </div>
             </div>
           </div>
         </div>
       </header>
       {fab && (
-        <Link href={fab.href} className="tn-fab" aria-label={fab.label} title={fab.label}>+</Link>
+        <Link href={fab.href} className="tn-fab" aria-label={fab.label} title={fab.label}>
+          +
+        </Link>
       )}
     </>
   );

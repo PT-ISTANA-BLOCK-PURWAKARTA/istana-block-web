@@ -4,13 +4,35 @@ import type { CurrentUser } from "@/lib/auth";
 import { can, canOpen, MODULES, ROLE_SHORT, type ModuleKey, type Perm } from "@/lib/roles";
 import { Icon } from "./Icon";
 import { PanelNav, type NavItem } from "./PanelNav";
+import { SideCollapse } from "./SideCollapse";
 import { TopNav } from "./TopNav";
 
 export type ShellItem = NavItem & { perm?: Perm | Perm[] };
 
-/** Kerangka panel (sidebar + konten) yang dipakai /situs, /akuntansi, dan /operasional. */
-/** layout "top" = menu atas horizontal (gaya Zahir Online, dipakai Keuangan); bawaan = menu samping. */
-export function PanelShell({ module, tag, items, user, children, layout = "side" }: { module: ModuleKey; tag: string; items: ShellItem[]; user: CurrentUser; children: React.ReactNode; layout?: "side" | "top" }) {
+const PROFILE_HREF: Partial<Record<ModuleKey, string>> = {
+  keuangan: "/akuntansi/profil",
+  anak: "/anak-usaha/profil",
+  operasional: "/operasional/profil",
+  web: "/situs/akun",
+  sopir: "/sopir/akun",
+};
+
+/** Kerangka panel (sidebar atau topbar + konten) yang dipakai /situs, /akuntansi, /operasional, dan /anak-usaha. */
+export function PanelShell({
+  module,
+  tag,
+  items,
+  user,
+  children,
+  layout = "side",
+}: {
+  module: ModuleKey;
+  tag: string;
+  items: ShellItem[];
+  user: CurrentUser;
+  children: React.ReactNode;
+  layout?: "side" | "top";
+}) {
   const mods = MODULES.filter((m) => canOpen(user.roles, m.key) || m.key === module);
   // Menu yang tidak boleh dipakai akun ini tidak ditampilkan sama sekali.
   const visible = items
@@ -25,6 +47,7 @@ export function PanelShell({ module, tag, items, user, children, layout = "side"
           current={module}
           user={{ name: user.name, role: user.roles.map((r) => ROLE_SHORT[r]).join(", ") || "Tanpa peran" }}
           homeHref={MODULES.find((m) => m.key === module)?.href ?? "/internal"}
+          profileHref={PROFILE_HREF[module] ?? "/internal"}
           logout={logout}
           tag={tag}
         />
@@ -38,10 +61,19 @@ export function PanelShell({ module, tag, items, user, children, layout = "side"
     <div className={`admin panel-${module}`}>
       <aside className="admin-side hexpat">
         <div className="side-top">
-          <Link href={MODULES.find((m) => m.key === module)?.href ?? "/internal"} className="brand">
-            <img src="/brand/lambang-istana-block-putih.webp" alt="" width={129} height={150} />
-            <span>Istana Block</span>
-          </Link>
+          <div className="side-brand-row">
+            <div className="side-brand-head">
+              <Link href={MODULES.find((m) => m.key === module)?.href ?? "/internal"} className="brand">
+                <img src="/brand/lambang-istana-block-putih.webp" alt="" width={129} height={150} />
+                <span>Istana Block</span>
+              </Link>
+              <SideCollapse />
+            </div>
+            <Link href="/internal" className="side-portal-back" title="Kembali ke pemilihan semua aplikasi">
+              <Icon name="back" size={14} />
+              <span>Semua aplikasi</span>
+            </Link>
+          </div>
           {mods.length > 1 ? (
             <nav aria-label="Pilih modul" className="module-switch">
               {mods.map((m) => (

@@ -93,11 +93,11 @@ export default async function BahanBakuIbn({ searchParams }: { searchParams: Pro
         </table>
       </div>
 
-      <form method="get" className="filter-bar" style={{ marginTop: 14 }}>
+      <form method="get" className="filter-bar">
         <div className="field"><label htmlFor="bb-f">Dari</label><input id="bb-f" type="date" name="from" defaultValue={from} /></div>
         <div className="field"><label htmlFor="bb-t">Sampai</label><input id="bb-t" type="date" name="to" defaultValue={to} /></div>
         <div className="field"><label htmlFor="bb-p">Untuk produk</label><select id="bb-p" name="produk" defaultValue={produk}><option value="">Semua</option>{IBN_PRODUCTS.map((p) => <option key={p}>{p}</option>)}</select></div>
-        <button type="submit" className="btn btn-ghost btn-sm">Tampilkan</button>
+        <button type="submit" className="btn btn-blue btn-sm">Tampilkan</button>
       </form>
       <Kpis items={[
         { label: "Pembelian periode ini", value: rp(spent), sub: `${buys.length} pembelian` },

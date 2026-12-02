@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { SubmitButton } from "@/components/admin/SubmitButton";
+import { Icon } from "@/components/panel/Icon";
 import { requireUser } from "@/lib/auth";
 import { homeFor } from "@/lib/roles";
 import { setNewPassword } from "../actions/users";
@@ -17,16 +19,37 @@ export default async function GantiPassword({ searchParams }: { searchParams: Pr
   const { next } = await searchParams;
   return (
     <main className="portal hexpat">
+      <header className="portal-top">
+        <Link href="/" className="portal-logo">
+          <img src="/brand/logo-istana-block-putih.webp" alt="Istana Block Purwakarta" width={160} height={48} />
+        </Link>
+        <form action={logout}>
+          <button type="submit" className="portal-out">
+            <Icon name="logout" size={16} /> Keluar
+          </button>
+        </form>
+      </header>
       <section className="portal-body" aria-labelledby="gp-title" style={{ maxWidth: 480 }}>
         <h1 id="gp-title">Halo, {me.name.split(" ")[0]}. Buat password baru</h1>
-        <p className="portal-lead">Anda masuk dengan password sementara. Buat password baru milik Anda sendiri sebelum membuka aplikasi.</p>
-        <ActionForm action={setNewPassword} className="form-section card" >
+        <p className="portal-lead" style={{ marginBottom: 20 }}>
+          Anda masuk dengan password sementara. Buat password baru milik Anda sendiri sebelum membuka aplikasi.
+        </p>
+        <ActionForm action={setNewPassword} className="form-section card" style={{ color: "var(--tinta)" }}>
           <input type="hidden" name="dest" value={next ?? ""} />
-          <div className="field"><label htmlFor="gp-new">Password baru <span className="help">minimal 6 karakter</span></label><input id="gp-new" name="next" type="password" autoComplete="new-password" minLength={6} required /></div>
-          <div className="field"><label htmlFor="gp-confirm">Ulangi password baru</label><input id="gp-confirm" name="confirm" type="password" autoComplete="new-password" minLength={6} required /></div>
-          <div><SubmitButton className="btn btn-blue">Simpan &amp; lanjut</SubmitButton></div>
+          <div className="field">
+            <label htmlFor="gp-new">
+              Password baru <span className="help">minimal 6 karakter</span>
+            </label>
+            <input id="gp-new" name="next" type="password" autoComplete="new-password" minLength={6} required />
+          </div>
+          <div className="field">
+            <label htmlFor="gp-confirm">Ulangi password baru</label>
+            <input id="gp-confirm" name="confirm" type="password" autoComplete="new-password" minLength={6} required />
+          </div>
+          <div>
+            <SubmitButton>Simpan &amp; lanjut</SubmitButton>
+          </div>
         </ActionForm>
-        <form action={logout} style={{ marginTop: 12 }}><button type="submit" className="btn btn-ghost btn-sm">Keluar</button></form>
       </section>
     </main>
   );

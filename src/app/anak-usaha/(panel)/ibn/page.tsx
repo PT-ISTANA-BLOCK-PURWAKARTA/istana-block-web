@@ -71,7 +71,7 @@ export default async function BukuKasIbn({ searchParams }: { searchParams: Promi
       {canEdit && <Link href="/anak-usaha/ibn/kas?jenis=keluar" className="btn btn-primary btn-sm">+ Kas Keluar</Link>}
       {canEdit && <Link href="/anak-usaha/ibn/kas?jenis=masuk" className="btn btn-blue btn-sm">+ Kas Masuk</Link>}
       {canEdit && <Link href="/anak-usaha/ibn/tarik" className="btn btn-ghost btn-sm">⇄ Tarik tunai</Link>}
-      <Link href={`/anak-usaha/ibn?tab=service&from=2025-01-01&to=${Number(t.slice(0, 4)) + 1}-12-31`} className="btn btn-ghost btn-sm" style={{ background: "#eaf7dc" }}>Service keseluruhan (untuk cetak)</Link>
+      <Link href={`/anak-usaha/ibn?tab=service&from=2025-01-01&to=${Number(t.slice(0, 4)) + 1}-12-31`} className="btn btn-ghost btn-sm">Service keseluruhan (untuk cetak)</Link>
       <PrintButton label="Cetak / PDF" />
     </>}>
       <div className="no-print">
@@ -140,7 +140,7 @@ export default async function BukuKasIbn({ searchParams }: { searchParams: Promi
               <tbody>
                 {!filtered && <tr><td className="nowrap">{zDate(from)}</td><td colSpan={4}><i>Saldo awal</i></td><td /><td className="num">{zn(saldoAwal, true)}</td>{canEdit && <td className="no-print" />}</tr>}
                 {list.slice(0, LIMIT).map((e) => (
-                  <tr key={e.id} style={e.service ? { background: "#eaf7dc" } : undefined}>
+                  <tr key={e.id} className={e.service ? "is-service" : undefined}>
                     <td className="nowrap">{zDate(e.entryDate)}</td>
                     <td>{e.item}{e.note && <em className="zf-sub">{e.note}</em>}</td>
                     <td className="small">{e.akun ? ibnAkunLabel(e.akun) : <span className="text-bahaya">belum</span>}</td>
@@ -168,7 +168,7 @@ export default async function BukuKasIbn({ searchParams }: { searchParams: Promi
               <tfoot><tr className="zf-total"><td>Total</td>{(["jasa", "belanja", "campuran", "total"] as const).map((k) => <td key={k} className="num">{zn(svcPerCar.reduce((s, x) => s + x[k], 0), true)}</td>)}<td className="num">{svcRows.length}</td></tr></tfoot>
             </table>
             <h3 className="zf-h3">Log service{sp.mobil ? ` — ${sp.mobil}` : ""}</h3>
-            <p className="no-print small">{["", ...IBN_VEHICLES].map((v) => <Link key={v || "semua"} href={qs({ tab: "service", mobil: v || undefined })} className={`btn btn-ghost btn-sm${(sp.mobil ?? "") === v ? " is-on" : ""}`} style={{ marginRight: 6 }}>{v || "Semua mobil"}</Link>)}</p>
+            <nav className="zt-tabs no-print" aria-label="Pilih mobil">{["", ...IBN_VEHICLES].map((v) => <Link key={v || "semua"} href={qs({ tab: "service", mobil: v || undefined })} aria-current={(sp.mobil ?? "") === v ? "page" : undefined}>{v || "Semua mobil"}</Link>)}</nav>
             <table className="zf-table">
               <colgroup><col style={{ width: 84 }} /><col style={{ width: 80 }} /><col style={{ width: "38%" }} /><col style={{ width: 80 }} /><col style={{ width: "18%" }} /><col style={{ width: 110 }} />{canEdit && <col className="no-print" style={{ width: 60 }} />}</colgroup>
               <thead><tr><th className="zf-c-date">Tanggal</th><th>Mobil</th><th>Keterangan perbaikan</th><th>Jenis</th><th>TF ke / PIC repair</th><th className="num">Biaya</th>{canEdit && <th className="no-print" />}</tr></thead>

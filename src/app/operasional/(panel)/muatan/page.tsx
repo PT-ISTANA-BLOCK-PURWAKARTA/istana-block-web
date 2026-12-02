@@ -134,7 +134,7 @@ export default async function Muatan({ searchParams }: { searchParams: Promise<S
       {jobTab && <AutoRefresh seconds={15} />}
       <header className="ohome-head">
         <div>
-          <p className="ohome-kicker" style={{ color: "#1f6b72" }}>Mandor &amp; Satpam</p>
+          <p className="ohome-kicker">Mandor &amp; Satpam</p>
           <h1>Muatan &amp; tugas sopir</h1>
           <p className="ohome-lead">Barang yang dimuat hari ini, orderan yang menunggu, sopir di perjalanan, orderan selesai, dan rekapnya. Diperbarui otomatis setiap 15 detik.</p>
         </div>
