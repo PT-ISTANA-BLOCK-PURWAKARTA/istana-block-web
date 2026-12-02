@@ -17,6 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(env.SITE_URL || "http://localhost:3000"),
     title: { default: "Istana Block Purwakarta", template: "%s | Istana Block Purwakarta" },
     applicationName: "Istana Block Purwakarta",
+    manifest: "/manifest.webmanifest",
     icons: {
       icon: [
         { url: "/icon-192.webp", sizes: "192x192", type: "image/webp" },
