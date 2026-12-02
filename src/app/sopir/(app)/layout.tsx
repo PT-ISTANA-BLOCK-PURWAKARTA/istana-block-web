@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { logout } from "@/app/internal/actions/auth";
 import { Icon } from "@/components/panel/Icon";
+import InstallApp from "@/components/pwa/InstallApp";
 import { requireModule } from "@/lib/auth";
 import { can } from "@/lib/roles";
 
@@ -23,7 +24,10 @@ export default async function DriverLayout({ children }: { children: React.React
           <form action={logout}><button type="submit"><Icon name="logout" size={18} /> Keluar</button></form>
         </nav>
       </header>
-      <main className="driver-main" id="konten">{children}</main>
+      <main className="driver-main" id="konten">
+        <InstallApp scope="/sopir" label="Pasang aplikasi Sopir" compact />
+        {children}
+      </main>
     </div>
   );
 }

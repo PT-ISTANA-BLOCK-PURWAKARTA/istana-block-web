@@ -67,3 +67,30 @@ export function ibnPerAkun(rows: E[]) {
     return { ...a, n: list.length, masuk: list.filter((e) => e.direction === "masuk").reduce((s, e) => s + e.total, 0), keluar: list.filter((e) => e.direction === "keluar").reduce((s, e) => s + e.total, 0) };
   }).filter((a) => a.n > 0);
 }
+
+/** Log service per mobil IBN (permintaan pemilik 01/12/2026): mobil, jenis biaya (jasa / belanja sparepart), dibayar / TF ke siapa. */
+export const IBN_VEHICLES = ["Asep", "Nur", "Toto", "Ahmad", "Andrean", "Crane", "Grand Max", "Lainnya"] as const;
+export const IBN_SERVICE_KINDS = [
+  { key: "jasa", label: "Jasa / ongkos perbaikan" },
+  { key: "belanja", label: "Belanja sparepart & bahan" },
+  { key: "campuran", label: "Campuran (jasa + barang, belum dipisah)" },
+] as const;
+export type IbnServiceKind = (typeof IBN_SERVICE_KINDS)[number]["key"];
+export const IBN_SERVICE_KIND_LABEL: Record<string, string> = { jasa: "Jasa", belanja: "Belanja", campuran: "Campuran" };
+
+const PART_WORDS = /\b(NOTA|PEMBELIAN|BELI|SPARE ?PART|OLI|FILTER|KAMPAS|BAUD|BAUT|KARET|CAT|THINNER|BEARING|GIGI|RING|KUNCI|CATRIDGE|PAKING|AKI|SHOCK\w*|PIPA|TAGIHAN|TAG|NTAG|HANGER|STEMPET|OXYG\w*|NAP|JOINT|MASTER|KINGPIN|BAN DALAM|BAN DALEM|BAN 2|SET BAN|BAN JOYAL|GEMUK|SELANG|SLANG|LAMPU|SEKRING|KABEL|SPANSKRUP|RANTAI|TERPAL|KARPET|DONGKRAK|TOPI VELG|AVIAN|GARDAN|PER\b|BOS PER|DINAMO|TURBO|SIDE GEAR|TRIBANE|VELG|KOPEL|SENTRAL)\b/;
+const JOB_WORDS = /\b(JASA|SERVICE|SERVIS|ONGKOS|UPAH|LEMBUR|MONTIR|BONGKAR PASANG|BONGKAR P\/K|BP|TAMBAL|ANGIN|CUCI|STEL|STELL|STORING|KETOK|HARIAN|UANG MAKAN|BENERIN|PERBAIKAN|BANTU|DP|PELUNASAN|PASANG|GANTI|KURAS|LAS|SPARING)\b/;
+
+/** Tebakan awal dari teks transaksi lama; tetap bisa diubah di aplikasi. */
+export function guessIbnService(text: string): { vehicle: string; serviceKind: IbnServiceKind; repairer: string | null } {
+  const t = ` ${text.toUpperCase()} `;
+  const vehicle = /\bASEP\b/.test(t) ? "Asep" : /\bNU[JR]?R\b|\bNUR\b/.test(t) ? "Nur" : /\bTOTO\b/.test(t) ? "Toto" : /\bAHMAD\b/.test(t) ? "Ahmad" : /\bANDREAN\b/.test(t) ? "Andrean" : /\bCRANE\b|\bADE\b/.test(t) ? "Crane" : /GRAND ?MAX/.test(t) ? "Grand Max" : "Lainnya";
+  const part = PART_WORDS.test(t), job = JOB_WORDS.test(t);
+  const serviceKind: IbnServiceKind = part && /\b(JASA|BONGKAR PASANG|BP|ONGKOS|UPAH|SERVICE)\b/.test(t) ? "campuran" : part ? "belanja" : job ? "jasa" : "belanja";
+  const tf = t.match(/TF (?:KE|BAYAR KE) ([A-Z][A-Z .]+?)(?= \(|\(| \d| BP| DANA| SPAN| 2 SET|$)/);
+  const nota = t.match(/NOTA ([A-Z][A-Z]+(?: MOTOR)?)/);
+  const known = t.match(/\b(NANANG|WIJAYA(?: MOTOR)?|MAMAN SUPARMAN|IKIN|DEDI|RIDWAN KARTIWAN|SRI REJEKI|RONALD|KA MAMAT|JAELANI|FAUZAN|SANGGAR WARINGIN|WARNA WARNI|SINAR WARNA|MEKAR|ANSOS|KOAS|CEPI)\b/);
+  const raw = (tf?.[1] ?? nota?.[1] ?? known?.[1] ?? "").trim();
+  const repairer = raw ? raw.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : null;
+  return { vehicle, serviceKind, repairer };
+}

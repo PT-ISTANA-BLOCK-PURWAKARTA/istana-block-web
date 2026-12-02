@@ -1716,6 +1716,10 @@ export const ibnCash = sqliteTable(
     note: text("note"),
     /** Baris hijau di Excel lama: uang service kendaraan. */
     service: integer("service", { mode: "boolean" }).notNull().default(false),
+    /** Log service (akun 5-203): mobil, jenis biaya jasa / belanja / campuran, dibayar / TF ke siapa. */
+    vehicle: text("vehicle"),
+    serviceKind: text("service_kind"),
+    repairer: text("repairer"),
     sourceKey: text("source_key"),
     /** Urutan dalam satu tanggal (nomor baris Excel / urutan input). */
     sort: integer("sort").notNull().default(0),

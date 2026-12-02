@@ -12,19 +12,19 @@ import { Kpis } from "@/components/erp/ui";
 import { getDb, schema } from "@/db";
 import { requireAnak } from "@/lib/auth";
 import { isDate, today } from "@/lib/erp/util";
-import { IBN_ACCOUNT_LABEL, IBN_ACCOUNTS, IBN_AKUN, IBN_PICS, ibnAkunLabel, ibnHeadline, ibnPerAkun } from "@/lib/ops/ibnCash";
+import { guessIbnService, IBN_ACCOUNT_LABEL, IBN_ACCOUNTS, IBN_AKUN, IBN_PICS, IBN_SERVICE_KIND_LABEL, IBN_SERVICE_KINDS, IBN_VEHICLES, ibnAkunLabel, ibnHeadline, ibnPerAkun } from "@/lib/ops/ibnCash";
 import { can } from "@/lib/roles";
 import { deleteIbnEntry, updateIbnEntry } from "./actions";
 
 export const metadata = { title: "Buku Kas IBN" };
 export const dynamic = "force-dynamic";
 
-type Tab = "transaksi" | "akun" | "bulan";
-const TABS: [Tab, string][] = [["transaksi", "Transaksi"], ["akun", "Per akun"], ["bulan", "Per bulan"]];
+type Tab = "transaksi" | "service" | "akun" | "bulan";
+const TABS: [Tab, string][] = [["transaksi", "Transaksi"], ["service", "Service per mobil"], ["akun", "Per akun"], ["bulan", "Per bulan"]];
 const monthText = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
 const LIMIT = 1500;
 
-export default async function BukuKasIbn({ searchParams }: { searchParams: Promise<{ tab?: string; from?: string; to?: string; arah?: string; akun?: string; q?: string; service?: string; ubah?: string; ok?: string }> }) {
+export default async function BukuKasIbn({ searchParams }: { searchParams: Promise<{ tab?: string; from?: string; to?: string; arah?: string; akun?: string; q?: string; service?: string; mobil?: string; bulan?: string; ubah?: string; ok?: string }> }) {
   const user = await requireAnak("uditch", "keuangan");
   const canEdit = can(user.roles, "keuangan") || can(user.roles, "uditch");
   const sp = await searchParams;
@@ -36,8 +36,10 @@ export default async function BukuKasIbn({ searchParams }: { searchParams: Promi
     { label: "Tahun ini", from: `${t.slice(0, 4)}-01-01`, to: t },
     { label: "Semua", from: "2025-01-01", to: `${Number(t.slice(0, 4)) + 1}-12-31` },
   ];
-  const from = isDate(sp.from) ? sp.from : presets[0].from;
-  const to = isDate(sp.to) ? sp.to : presets[0].to;
+  const monthPick = /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.bulan ?? "") ? sp.bulan! : "";
+  const monthEnd = monthPick ? new Date(Date.UTC(Number(monthPick.slice(0, 4)), Number(monthPick.slice(5, 7)), 0)).toISOString().slice(0, 10) : "";
+  const from = monthPick ? `${monthPick}-01` : isDate(sp.from) ? sp.from : presets[0].from;
+  const to = monthPick ? monthEnd : isDate(sp.to) ? sp.to : presets[0].to;
   const db = await getDb();
   // Saldo berjalan dihitung dari seluruh buku kas (urut tanggal, lalu urutan baris), lalu disaring untuk ditampilkan.
   const everything = (await db.select().from(schema.ibnCash).orderBy(asc(schema.ibnCash.entryDate), asc(schema.ibnCash.sort), asc(schema.ibnCash.createdAt)))
@@ -53,8 +55,15 @@ export default async function BukuKasIbn({ searchParams }: { searchParams: Promi
   const filtered = Boolean(sp.arah || sp.akun || sp.service || q);
   const h = ibnHeadline(period);
   const editing = sp.ubah ? withSaldo.find((e) => e.id === sp.ubah) : undefined;
-  const qs = (p: Record<string, string | undefined>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ tab, from, to, arah: sp.arah, akun: sp.akun, q: sp.q, service: sp.service, ...p })) if (v) u.set(k, v); return `?${u}`; };
+  const qs = (p: Record<string, string | undefined>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ tab, from, to, arah: sp.arah, akun: sp.akun, q: sp.q, service: sp.service, mobil: sp.mobil, ...p })) if (v) u.set(k, v); return `?${u}`; };
   const months = [...new Set(period.map((e) => e.entryDate.slice(0, 7)))].sort();
+  // Service per mobil (akun 5-203): mobil / jenis biaya / TF ke tersimpan di baris; data lama ditebak dari keterangan.
+  const svcAll = everything.filter((e) => e.akun === "5-203" && e.direction === "keluar");
+  const svcTotal = svcAll.reduce((s, e) => s + e.total, 0);
+  const svcRows = period.filter((e) => e.akun === "5-203" && e.direction === "keluar").map((e) => { const g = guessIbnService(`${e.item} ${e.party ?? ""}`); return { ...e, car: e.vehicle || g.vehicle, kind: e.serviceKind || g.serviceKind, to: e.repairer ?? g.repairer }; });
+  const svcPerCar = IBN_VEHICLES.map((v) => { const l = svcRows.filter((e) => e.car === v); const sm = (k: string) => l.filter((e) => e.kind === k).reduce((s, e) => s + e.total, 0); return { v, n: l.length, jasa: sm("jasa"), belanja: sm("belanja"), campuran: sm("campuran"), total: l.reduce((s, e) => s + e.total, 0) }; }).filter((x) => x.n);
+  const svcLog = svcRows.filter((e) => !sp.mobil || e.car === sp.mobil).slice().reverse();
+  const svcPerMonth = [...new Set(svcAll.map((e) => e.entryDate.slice(0, 7)))].sort().map((m) => ({ m, total: svcAll.filter((e) => e.entryDate.startsWith(m)).reduce((s, e) => s + e.total, 0) }));
   const periodText = `${zDate(from)} – ${zDate(to > t ? t : to)}`;
 
   return (
@@ -70,6 +79,7 @@ export default async function BukuKasIbn({ searchParams }: { searchParams: Promi
           <input type="hidden" name="tab" value={tab} />
           <div className="field"><label htmlFor="i-f">Dari</label><input id="i-f" type="date" name="from" defaultValue={from} /></div>
           <div className="field"><label htmlFor="i-t">Sampai</label><input id="i-t" type="date" name="to" defaultValue={to} /></div>
+          <div className="field"><label htmlFor="i-m">Pilih bulan</label><input id="i-m" type="month" name="bulan" defaultValue={monthPick} /></div>
           {tab === "transaksi" && <>
             <div className="field"><label htmlFor="i-d">Arah</label><select id="i-d" name="arah" defaultValue={sp.arah ?? ""}><option value="">Semua</option><option value="masuk">Masuk</option><option value="keluar">Keluar</option></select></div>
             <div className="field"><label htmlFor="i-k">Akun</label><select id="i-k" name="akun" defaultValue={sp.akun ?? ""}><option value="">Semua</option><option value="-">Belum ada akun</option>{IBN_AKUN.map((a) => <option key={a.code} value={a.code}>{a.code} · {a.label}</option>)}</select></div>
@@ -95,6 +105,11 @@ export default async function BukuKasIbn({ searchParams }: { searchParams: Promi
                 <div className="field"><label htmlFor="e-c">PIC</label><select id="e-c" name="pic" defaultValue={editing.pic ?? ""}><option value="">-</option>{IBN_PICS.map((p) => <option key={p}>{p}</option>)}</select></div>
                 <div className="field"><label htmlFor="e-t">Nilai (Rp)</label><input id="e-t" name="total" inputMode="numeric" defaultValue={editing.total.toLocaleString("id-ID")} required /></div>
                 <div className="field full"><label htmlFor="e-n">Catatan</label><input id="e-n" name="note" defaultValue={editing.note ?? ""} maxLength={300} /></div>
+                {editing.akun === "5-203" && (() => { const g = guessIbnService(`${editing.item} ${editing.party ?? ""}`); return <>
+                  <div className="field"><label htmlFor="e-v">Mobil (log service)</label><select id="e-v" name="vehicle" defaultValue={editing.vehicle ?? g.vehicle}>{IBN_VEHICLES.map((v) => <option key={v}>{v}</option>)}</select></div>
+                  <div className="field"><label htmlFor="e-j">Jenis biaya</label><select id="e-j" name="serviceKind" defaultValue={editing.serviceKind ?? g.serviceKind}>{IBN_SERVICE_KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}</select></div>
+                  <div className="field"><label htmlFor="e-r">Dibayar / TF ke (bengkel, montir, PIC repair)</label><input id="e-r" name="repairer" defaultValue={editing.repairer ?? g.repairer ?? ""} maxLength={120} /></div>
+                </>; })()}
                 <div className="field full" style={{ display: "flex", gap: 8 }}><SubmitButton className="btn btn-blue btn-sm" pendingText="Menyimpan…">Simpan</SubmitButton><Link href={qs({ ubah: undefined })} className="btn btn-ghost btn-sm">Batal</Link></div>
               </ActionForm>
             )}
@@ -107,6 +122,7 @@ export default async function BukuKasIbn({ searchParams }: { searchParams: Promi
           { label: "Saldo awal periode", value: zn(saldoAwal, true) },
           { label: "Uang masuk", value: zn(h.masuk, true), sub: `pendapatan ${zn(h.pendapatan, true)}` },
           { label: "Uang keluar", value: zn(h.keluar, true), sub: `beban ${zn(h.beban, true)} · service ${zn(h.service, true)}` },
+          { label: "Total service IBN (keseluruhan)", value: zn(svcTotal, true), sub: `${svcAll.length} transaksi · periode ini ${zn(h.service, true)}`, tone: "ok" as const },
           { label: "Saldo akhir periode", value: zn(saldoAwal + h.masuk - h.keluar, true), tone: saldoAwal + h.masuk - h.keluar < 0 ? "bad" : "ok" },
           ...IBN_ACCOUNTS.map((a) => { const s = everything.filter((e) => e.account === a.key).reduce((t, e) => t + (e.direction === "masuk" ? e.total : -e.total), 0); return { label: `Saldo ${a.label} sekarang`, value: zn(s, true), tone: (s < 0 ? "bad" : "ok") as "bad" | "ok" }; }),
           { label: "Saldo total IBN", value: zn(saldoAkhir, true), tone: saldoAkhir < 0 ? "bad" : "ok" },
@@ -139,6 +155,40 @@ export default async function BukuKasIbn({ searchParams }: { searchParams: Promi
               <tfoot><tr className="zf-total"><td colSpan={4}>Jumlah</td><td className="num">{zn(list.filter((e) => e.direction === "masuk").reduce((s, e) => s + e.total, 0), true)}</td><td className="num">{zn(list.filter((e) => e.direction === "keluar").reduce((s, e) => s + e.total, 0), true)}</td>{!filtered && <td className="num">{zn(saldoAwal + h.masuk - h.keluar, true)}</td>}{canEdit && <td className="no-print" />}</tr></tfoot>
             </table>
             <p className="small muted">Baris hijau = uang service kendaraan (ditandai hijau di Excel lama).</p>
+          </>
+        )}
+
+        {tab === "service" && (
+          <>
+            <h3 className="zf-h3">Service per mobil (akun 5-203)</h3>
+            <table className="zf-table">
+              <thead><tr><th>Mobil</th><th className="num">Jasa perbaikan</th><th className="num">Belanja sparepart</th><th className="num">Campuran</th><th className="num">Total service</th><th className="num">Trx</th></tr></thead>
+              <tbody>{svcPerCar.map((x) => <tr key={x.v}><td><Link href={qs({ tab: "service", mobil: sp.mobil === x.v ? undefined : x.v })}><b>{x.v}</b></Link></td><td className="num">{x.jasa ? zn(x.jasa) : "-"}</td><td className="num">{x.belanja ? zn(x.belanja) : "-"}</td><td className="num">{x.campuran ? zn(x.campuran) : "-"}</td><td className="num"><b>{zn(x.total)}</b></td><td className="num">{x.n}</td></tr>)}{!svcPerCar.length && <tr><td colSpan={6}>Belum ada biaya service pada periode ini.</td></tr>}</tbody>
+              <tfoot><tr className="zf-total"><td>Total</td>{(["jasa", "belanja", "campuran", "total"] as const).map((k) => <td key={k} className="num">{zn(svcPerCar.reduce((s, x) => s + x[k], 0), true)}</td>)}<td className="num">{svcRows.length}</td></tr></tfoot>
+            </table>
+            <h3 className="zf-h3">Log service{sp.mobil ? ` — ${sp.mobil}` : ""}</h3>
+            <p className="no-print small">{["", ...IBN_VEHICLES].map((v) => <Link key={v || "semua"} href={qs({ tab: "service", mobil: v || undefined })} className={`btn btn-ghost btn-sm${(sp.mobil ?? "") === v ? " is-on" : ""}`} style={{ marginRight: 6 }}>{v || "Semua mobil"}</Link>)}</p>
+            <table className="zf-table">
+              <colgroup><col style={{ width: 84 }} /><col style={{ width: 80 }} /><col style={{ width: "38%" }} /><col style={{ width: 80 }} /><col style={{ width: "18%" }} /><col style={{ width: 110 }} />{canEdit && <col className="no-print" style={{ width: 60 }} />}</colgroup>
+              <thead><tr><th className="zf-c-date">Tanggal</th><th>Mobil</th><th>Keterangan perbaikan</th><th>Jenis</th><th>TF ke / PIC repair</th><th className="num">Biaya</th>{canEdit && <th className="no-print" />}</tr></thead>
+              <tbody>{svcLog.map((e) => (
+                <tr key={e.id}>
+                  <td className="nowrap">{zDate(e.entryDate)}</td><td><b>{e.car}</b></td>
+                  <td>{e.item}{e.note && <em className="zf-sub">{e.note}</em>}</td>
+                  <td className="small">{IBN_SERVICE_KIND_LABEL[e.kind] ?? e.kind}</td>
+                  <td className="small">{e.to || <span className="muted">-</span>}{(e.party || e.pic) && <div className="muted">{[e.party, e.pic].filter(Boolean).join(" · ")}</div>}</td>
+                  <td className="num">{zn(e.total)}</td>
+                  {canEdit && <td className="nowrap small no-print">{(!e.sourceKey || e.sourceKey.startsWith("cf2026:")) && <Link href={qs({ tab: "service", ubah: e.id })}>Ubah</Link>}</td>}
+                </tr>
+              ))}{!svcLog.length && <tr><td colSpan={7}>Tidak ada log service.</td></tr>}</tbody>
+            </table>
+            <h3 className="zf-h3">Service per bulan (keseluruhan)</h3>
+            <table className="zf-table">
+              <thead><tr><th>Bulan</th><th className="num">Total service</th></tr></thead>
+              <tbody>{svcPerMonth.map((x) => <tr key={x.m}><td><Link href={qs({ tab: "service", bulan: x.m })}>{monthText(x.m)}</Link></td><td className="num">{zn(x.total)}</td></tr>)}</tbody>
+              <tfoot><tr className="zf-total"><td>Total keseluruhan</td><td className="num">{zn(svcTotal, true)}</td></tr></tfoot>
+            </table>
+            <p className="small muted">Mobil, jenis biaya, dan &quot;TF ke&quot; data lama ditebak dari keterangan Excel — klik Ubah untuk membetulkan. &quot;Campuran&quot; = jasa + barang dalam satu nota.</p>
           </>
         )}
 

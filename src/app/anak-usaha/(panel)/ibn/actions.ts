@@ -11,11 +11,17 @@ import { getDb, schema } from "@/db";
 import { requireAnak } from "@/lib/auth";
 import { guard, parseRows, UserError } from "@/lib/erp/server";
 import { isDate, parseRupiah } from "@/lib/erp/util";
-import { IBN_ACCOUNT_LABEL, isIbnAkun } from "@/lib/ops/ibnCash";
+import { guessIbnService, IBN_ACCOUNT_LABEL, IBN_SERVICE_KIND_LABEL, IBN_VEHICLES, isIbnAkun } from "@/lib/ops/ibnCash";
 import { can } from "@/lib/roles";
 import { deleteIbnTarik, isTarikKey, tarikPairId, writeIbnTarik } from "@/lib/ops/tarikTunai";
 
 const PATH = "/anak-usaha/ibn";
+/** Log service (akun 5-203): mobil / jenis biaya / TF ke — ditebak dari keterangan, bisa dibetulkan lewat Ubah atau tab Service per mobil. */
+const serviceFields = (akun: string | null, text: string) => {
+  if (akun !== "5-203") return { vehicle: null, serviceKind: null, repairer: null };
+  const g = guessIbnService(text);
+  return { vehicle: g.vehicle, serviceKind: g.serviceKind, repairer: g.repairer };
+};
 async function editor() {
   const user = await requireAnak("uditch", "keuangan");
   if (!can(user.roles, "keuangan") && !can(user.roles, "uditch")) throw new UserError("Hanya PIC IBN / U-Ditch (Lina) atau Keuangan yang boleh mengisi buku kas IBN.");
@@ -52,7 +58,8 @@ export async function saveIbnKas(_prev: FormState, form: FormData): Promise<Form
     const last = await db.get<{ s: number | null }>(sql`select max(sort) s from ops_ibn_cash where entry_date = ${date}`);
     let sort = Number(last?.s ?? 0);
     if (normal.length) await db.insert(schema.ibnCash).values(normal.map((l) => ({
-      entryDate: date, account, direction: kind, akun: l.akun, item: l.item || memo, total: l.amount,
+      entryDate: date, account, direction: kind, akun: l.akun, item: l.item || memo, total: l.amount, service: l.akun === "5-203",
+      ...serviceFields(l.akun, `${l.item || memo} ${party ?? ""}`),
       party, note: l.item && memo ? memo : null, pic, sort: ++sort, createdBy: user.id, createdByName: user.name,
     })));
     return { n: lines.length, total: lines.reduce((s, l) => s + l.amount, 0) };
@@ -85,8 +92,13 @@ export async function updateIbnEntry(_prev: FormState, form: FormData): Promise<
       await writeIbnTarik(db, tarikPairId(row.sourceKey!), { date, total, item, party: String(form.get("party") ?? "").trim().slice(0, 160) || null, pic: String(form.get("pic") ?? "").trim() || null, note: String(form.get("note") ?? "").trim().slice(0, 300) || null, byId: user.id, byName: user.name });
       return {};
     }
+    const guess = guessIbnService(`${item} ${String(form.get("party") ?? "")}`);
+    const vehicleIn = String(form.get("vehicle") ?? "").trim(), kindIn = String(form.get("serviceKind") ?? "").trim(), repairerIn = String(form.get("repairer") ?? "").trim().slice(0, 120);
+    const svc = akun === "5-203"
+      ? { vehicle: (IBN_VEHICLES as readonly string[]).includes(vehicleIn) ? vehicleIn : guess.vehicle, serviceKind: kindIn in IBN_SERVICE_KIND_LABEL ? kindIn : guess.serviceKind, repairer: repairerIn || (form.has("repairer") ? null : guess.repairer) }
+      : { vehicle: null, serviceKind: null, repairer: null };
     await db.update(schema.ibnCash).set({
-      entryDate: date, direction, akun: akun || null, item, total,
+      entryDate: date, direction, akun: akun || null, service: akun === "5-203", ...svc, item, total,
       party: String(form.get("party") ?? "").trim().slice(0, 160) || null,
       pic: String(form.get("pic") ?? "").trim() || null,
       note: String(form.get("note") ?? "").trim().slice(0, 300) || null,

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { APP_META } from "@/components/auth/LoginScreen";
 import { Icon } from "@/components/panel/Icon";
+import InstallApp from "@/components/pwa/InstallApp";
 import { getCurrentAdmin } from "@/lib/auth";
 import { canOpen, MODULES, moduleHome, ROLE_SHORT } from "@/lib/roles";
 import { logout } from "./actions/auth";
@@ -45,6 +46,7 @@ export default async function Internal({ searchParams }: { searchParams: Promise
               ? "Semua aplikasi terbuka untuk akun Anda."
               : "Aplikasi yang bukan bagian Anda tetap tampil, tapi terkunci. Masuk dengan akun lain bila perlu."}
         </p>
+        <InstallApp scope="/internal" label="Pasang Aplikasi Internal (desktop & HP)" />
         {e === "akses" && <p className="portal-alert" role="alert">Akun itu belum diberi akses ke aplikasi tersebut. Minta pemilik mengatur perannya.</p>}
 
         <div className="portal-grid">
