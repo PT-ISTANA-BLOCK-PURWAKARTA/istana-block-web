@@ -99,6 +99,17 @@ export async function moveMail(id: string, folder: "masuk" | "arsip" | "sampah")
   return { ok: folder === "sampah" ? "Dipindah ke Sampah." : folder === "arsip" ? "Diarsipkan." : "Dikembalikan." };
 }
 
+/** Tandai / hapus tanda (bintang) satu email. */
+export async function toggleStar(id: string) {
+  const { boxes } = await requireMail();
+  const db = await getDb();
+  const m = await db.get<{ mailbox: string; starred: number }>(sql`select mailbox, starred from mail_messages where id = ${id}`);
+  if (!m || !canUseBox(boxes, m.mailbox)) return { error: "Email tidak ditemukan." };
+  await db.run(sql`update mail_messages set starred = ${m.starred ? 0 : 1} where id = ${id}`);
+  revalidatePath(PATH);
+  return { ok: m.starred ? "Tanda dihapus." : "Email ditandai." };
+}
+
 export async function markUnread(id: string) {
   const { boxes } = await requireMail();
   const db = await getDb();

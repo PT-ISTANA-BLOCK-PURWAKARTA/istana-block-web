@@ -3,6 +3,8 @@ import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { isMailOwner, requireMail } from "@/lib/mail/access";
+import { ActionButton } from "@/components/erp/ActionButton";
+import { toggleStar } from "./actions";
 import { FOLDERS, MailNav, type Folder } from "./MailNav";
 
 export const metadata = { title: "Kotak masuk" };
@@ -30,10 +32,10 @@ export default async function Kotak({ searchParams }: { searchParams: Promise<{ 
   const q = (sp.q ?? "").trim();
   const db = await getDb();
   const like = `%${q.toLowerCase()}%`;
-  const rows = await db.all<{ id: string; from_addr: string; from_name: string; to_addrs: string; subject: string; snippet: string; received_at: number; read_at: number | null; attachments: string }>(
+  const rows = await db.all<{ id: string; from_addr: string; from_name: string; to_addrs: string; subject: string; snippet: string; received_at: number; read_at: number | null; attachments: string; starred: number }>(
     q
-      ? sql`select id, from_addr, from_name, to_addrs, subject, snippet, received_at, read_at, attachments from mail_messages where mailbox = ${box} and folder = ${folder} and (lower(subject) like ${like} or lower(from_addr) like ${like} or lower(from_name) like ${like} or lower(text_body) like ${like}) order by received_at desc limit 300`
-      : sql`select id, from_addr, from_name, to_addrs, subject, snippet, received_at, read_at, attachments from mail_messages where mailbox = ${box} and folder = ${folder} order by received_at desc limit 300`,
+      ? sql`select id, from_addr, from_name, to_addrs, subject, snippet, received_at, read_at, attachments, starred from mail_messages where mailbox = ${box} and ${folder === "ditandai" ? sql`starred = 1 and folder <> 'sampah'` : sql`folder = ${folder}`} and (lower(subject) like ${like} or lower(from_addr) like ${like} or lower(from_name) like ${like} or lower(text_body) like ${like}) order by received_at desc limit 300`
+      : sql`select id, from_addr, from_name, to_addrs, subject, snippet, received_at, read_at, attachments, starred from mail_messages where mailbox = ${box} and ${folder === "ditandai" ? sql`starred = 1 and folder <> 'sampah'` : sql`folder = ${folder}`} order by received_at desc limit 300`,
   );
   const label = FOLDERS.find((f) => f[0] === folder)![1];
   return (
@@ -58,7 +60,8 @@ export default async function Kotak({ searchParams }: { searchParams: Promise<{ 
             const att = (JSON.parse(m.attachments || "[]") as unknown[]).length;
             const who = folder === "terkirim" ? `Kepada: ${m.to_addrs}` : m.from_name || m.from_addr;
             return (
-              <li key={m.id} className={m.read_at ? "" : "is-unread"}>
+              <li key={m.id} className={`${m.read_at ? "" : "is-unread"}${m.starred ? " is-starred" : ""}`}>
+                <span className="mail-star"><ActionButton action={toggleStar.bind(null, m.id)} label={m.starred ? "★" : "☆"} className="link-btn" /></span>
                 <Link href={`/internal/email/${m.id}`}>
                   <span className="mail-who">{who}</span>
                   <span className="mail-subj"><b>{m.subject || "(tanpa subjek)"}</b> <span className="muted">— {m.snippet}</span></span>

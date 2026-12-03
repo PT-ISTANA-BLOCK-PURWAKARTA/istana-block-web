@@ -5,6 +5,7 @@ import type { MailBox } from "@/lib/mail/access";
 export const FOLDERS = [
   ["masuk", "Kotak masuk"],
   ["terkirim", "Terkirim"],
+  ["ditandai", "★ Ditandai"],
   ["arsip", "Arsip"],
   ["sampah", "Sampah"],
 ] as const;

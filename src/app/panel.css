@@ -1639,3 +1639,19 @@ table.signs6 img { max-height: 44px; max-width: 100%; display: block; margin: 0 
 .admin .num, .admin .nowrap, .print-wrap .r, .print-wrap .c { overflow-wrap: normal; }
 /* Isi sel grid & flex boleh menyempit sampai batas kolomnya, sehingga teks dipotong, bukan meluber. */
 .zd-card, .form-grid > *, .zk-row > *, .doc-head > *, .ihead > *, .ifoot > * { min-width: 0; }
+
+/* Email: tandai (bintang) & pratinjau lampiran (03/12/2026) */
+.mail-list li { position: relative; }
+.mail-star { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); z-index: 1; }
+.mail-star .link-btn { font-size: 17px; color: #94a3b8; text-decoration: none; padding: 2px 4px; }
+.mail-list li.is-starred .mail-star .link-btn { color: #f59e0b; }
+.mail-list li > a { padding-left: 34px; }
+.mail-att { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; }
+.mail-atts { flex-direction: column; gap: 2px; }
+.mail-att-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; border: 1px solid #e2e8f0; }
+.mail-att-name { flex: 1; min-width: 160px; word-break: break-word; }
+.mail-att-act { display: flex; gap: 6px; }
+.mail-preview { margin-top: 12px; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; background: #f8fafc; }
+.mail-preview-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; background: #fff; border-bottom: 1px solid #e2e8f0; }
+.mail-preview-head b { flex: 1; min-width: 160px; }
+.mail-preview-pdf { width: 100%; height: 80vh; border: 0; background: #fff; }
