@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": { "namespace": "android_app", "package_name": "com.istanablock.sopir", "sha256_cert_fingerprints": ["BF:85:02:F3:09:0C:05:0B:8C:CF:80:01:AF:05:00:89:99:CC:55:5F:09:61:63:4A:0C:B0:42:5B:CE:F2:85:23"] }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": { "namespace": "android_app", "package_name": "com.istanablock.internal", "sha256_cert_fingerprints": ["BF:85:02:F3:09:0C:05:0B:8C:CF:80:01:AF:05:00:89:99:CC:55:5F:09:61:63:4A:0C:B0:42:5B:CE:F2:85:23"] }
+  }
+]
