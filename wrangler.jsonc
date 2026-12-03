@@ -52,6 +52,8 @@
 			"migrations_dir": "drizzle"
 		}
 	],
+	// Kirim email dari @istanablock.com (Cloudflare Email Service, domain di-onboard 03/12/2026) — dipakai /internal/email.
+	"send_email": [{ "name": "EMAIL" }],
 	"r2_buckets": [
 		{
 			"binding": "MEDIA",
