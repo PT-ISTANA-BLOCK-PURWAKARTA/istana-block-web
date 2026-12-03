@@ -6,21 +6,22 @@ import { ActionButton } from "@/components/erp/ActionButton";
 import { getDb, getEnv } from "@/db";
 import { canUseBox, isMailOwner, requireMail } from "@/lib/mail/access";
 import type { MailAttachment } from "@/lib/mail/store";
-import { deleteMailForever, markUnread, moveMail } from "../actions";
+import { fileNameFor, isImage, isPreviewable } from "@/lib/mail/files";
+import { deleteMailForever, markUnread, moveMail, toggleStar } from "../actions";
 import { ComposeForm } from "../ComposeForm";
 import { MailNav } from "../MailNav";
 
 export const metadata = { title: "Baca email" };
 
-type Row = { id: string; mailbox: string; folder: string; from_addr: string; from_name: string; to_addrs: string; cc_addrs: string; subject: string; text_body: string; has_html: number; attachments: string; received_at: number; read_at: number | null; sent_by_name: string | null };
+type Row = { id: string; mailbox: string; folder: string; from_addr: string; from_name: string; to_addrs: string; cc_addrs: string; subject: string; text_body: string; has_html: number; attachments: string; received_at: number; read_at: number | null; sent_by_name: string | null; starred: number };
 const size = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
-export default async function BacaEmail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ html?: string }> }) {
+export default async function BacaEmail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ html?: string; lampiran?: string }> }) {
   const { user, boxes } = await requireMail();
   const { id } = await params;
   const sp = await searchParams;
   const db = await getDb();
-  const m = await db.get<Row>(sql`select id, mailbox, folder, from_addr, from_name, to_addrs, cc_addrs, subject, text_body, has_html, attachments, received_at, read_at, sent_by_name from mail_messages where id = ${id}`);
+  const m = await db.get<Row>(sql`select id, mailbox, folder, from_addr, from_name, to_addrs, cc_addrs, subject, text_body, has_html, attachments, received_at, read_at, sent_by_name, starred from mail_messages where id = ${id}`);
   if (!m || !canUseBox(boxes, m.mailbox)) notFound();
   if (!m.read_at) await db.run(sql`update mail_messages set read_at = unixepoch() where id = ${id}`);
   const atts = JSON.parse(m.attachments || "[]") as MailAttachment[];
@@ -44,6 +45,7 @@ export default async function BacaEmail({ params, searchParams }: { params: Prom
           </dl>
           <div className="mail-tools">
             {!sent && <a href="#balas" className="btn btn-primary btn-sm">↩ Balas</a>}
+            <ActionButton action={toggleStar.bind(null, id)} label={m.starred ? "★ Ditandai" : "☆ Tandai"} className="btn btn-ghost btn-sm" />
             {m.folder !== "arsip" && <ActionButton action={moveMail.bind(null, id, "arsip")} label="Arsipkan" className="btn btn-ghost btn-sm" />}
             {m.folder !== "masuk" && m.folder !== "terkirim" && <ActionButton action={moveMail.bind(null, id, "masuk")} label="Kembalikan" className="btn btn-ghost btn-sm" />}
             {m.folder !== "sampah" && <ActionButton action={moveMail.bind(null, id, "sampah")} label="Sampah" className="btn btn-ghost btn-sm" />}
@@ -55,9 +57,34 @@ export default async function BacaEmail({ params, searchParams }: { params: Prom
             ? <iframe src={`/internal/email/isi/${id}`} sandbox="" title="Isi email (HTML)" className="mail-html" />
             : <div className="mail-body">{m.text_body || <i className="muted">(email kosong)</i>}</div>}
           {atts.length > 0 && (
-            <ul className="mail-atts">
-              {atts.map((a, i) => <li key={a.key}><a href={`/internal/email/berkas/${id}/${i}`}>📎 {a.name}</a> <span className="muted small">{size(a.size)}</span></li>)}
-            </ul>
+            <>
+              <ul className="mail-atts">
+                {atts.map((a, i) => (
+                  <li key={a.key} className="mail-att">
+                    {isImage(a.type) && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <a href={`/internal/email/berkas/${id}/${i}?lihat=1`} target="_blank" rel="noopener"><img src={`/internal/email/berkas/${id}/${i}?lihat=1`} alt={fileNameFor(a.name, a.type)} className="mail-att-thumb" /></a>
+                    )}
+                    <span className="mail-att-name">📎 {fileNameFor(a.name, a.type)} <span className="muted small">{size(a.size)}</span></span>
+                    <span className="mail-att-act">
+                      {isPreviewable(a.type) && <Link href={`/internal/email/${id}?lampiran=${i}#pratinjau`} className="btn btn-ghost btn-sm">Pratinjau</Link>}
+                      <a href={`/internal/email/berkas/${id}/${i}`} className="btn btn-ghost btn-sm">Unduh</a>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {sp.lampiran != null && atts[Number(sp.lampiran)] && isPreviewable(atts[Number(sp.lampiran)].type) && (
+                <section id="pratinjau" className="mail-preview">
+                  <div className="mail-preview-head"><b>Pratinjau: {fileNameFor(atts[Number(sp.lampiran)].name, atts[Number(sp.lampiran)].type)}</b>
+                    <a href={`/internal/email/berkas/${id}/${sp.lampiran}?lihat=1`} target="_blank" rel="noopener" className="btn btn-ghost btn-sm">Buka di tab baru</a>
+                    <Link href={`/internal/email/${id}`} className="btn btn-ghost btn-sm">Tutup</Link></div>
+                  {isImage(atts[Number(sp.lampiran)].type)
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={`/internal/email/berkas/${id}/${sp.lampiran}?lihat=1`} alt="Pratinjau lampiran" style={{ maxWidth: "100%" }} />
+                    : <iframe src={`/internal/email/berkas/${id}/${sp.lampiran}?lihat=1`} title="Pratinjau PDF" className="mail-preview-pdf" />}
+                </section>
+              )}
+            </>
           )}
         </article>
         {!sent && replyBoxes.length > 0 && (

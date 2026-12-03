@@ -2,6 +2,7 @@
 // catch-all) lalu disimpan: isi di D1 `mail_messages`, email asli (.eml) & lampiran di R2 MEDIA `mail/<id>/...`.
 // Alamat tanpa kotak surat (belum dibuat pemilik) tetap disimpan di kotak "lainnya" yang hanya terlihat pemilik.
 import PostalMime from "postal-mime";
+import { fileNameFor } from "./files";
 
 export const MAIL_DOMAIN = "istanablock.com";
 export const OTHER_BOX = "lainnya";
@@ -36,7 +37,7 @@ export async function storeInbound(message: Incoming, env: Env) {
   const attachments: MailAttachment[] = [];
   for (const [i, a] of (mail.attachments ?? []).entries()) {
     const content = typeof a.content === "string" ? new TextEncoder().encode(a.content) : a.content;
-    const name = clean(a.filename) || `lampiran-${i + 1}`;
+    const name = fileNameFor(clean(a.filename) || `lampiran-${i + 1}`, a.mimeType || "");
     const key = `${base}/${i}-${name.replace(/[^\w.\-]+/g, "_").slice(0, 80)}`;
     await env.MEDIA.put(key, content, { httpMetadata: { contentType: a.mimeType || "application/octet-stream" } });
     attachments.push({ name, type: a.mimeType || "application/octet-stream", size: (content as ArrayBuffer).byteLength ?? 0, key });
