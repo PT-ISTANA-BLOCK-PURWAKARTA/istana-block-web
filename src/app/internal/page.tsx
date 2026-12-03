@@ -94,7 +94,7 @@ export default async function Internal({ searchParams }: { searchParams: Promise
       </section>
 
       <footer className="portal-foot">
-        <Link href="/">Kembali ke istanablock.com</Link>
+        <a href="/" target="_blank" rel="noopener">Buka website istanablock.com</a>
       </footer>
     </main>
   );

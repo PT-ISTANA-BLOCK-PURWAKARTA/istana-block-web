@@ -64,10 +64,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = { themeColor: "#0E2A6B" };
 
+// Dalam aplikasi terpasang (PWA, display-mode standalone) halaman website publik tidak ditampilkan: langsung ke /internal.
+// Aplikasi kerja (internal, operasional, keuangan, anak usaha, situs, sopir) dan berkas tetap bisa dibuka.
+const STANDALONE_GUARD = `(function(){try{var s=window.matchMedia("(display-mode: standalone)").matches||window.matchMedia("(display-mode: window-controls-overlay)").matches||navigator.standalone===true;if(!s)return;if(!/^\\/(internal|operasional|akuntansi|anak-usaha|situs|sopir|kiriman|media|api|keuangan)(\\/|$)/.test(location.pathname))location.replace("/internal");}catch(e){}})();`;
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const env = await getEnv();
   return (
     <html lang="id">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: STANDALONE_GUARD }} />
+      </head>
       <body>
         {env.DEMO_MODE === "1" && (
           <div className="demo-strip no-print" role="note">
