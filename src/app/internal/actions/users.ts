@@ -102,6 +102,28 @@ function tempPassword() {
 }
 
 /**
+ * Pemilik mengganti email / username login akun kantor. Password, peran & sesi tetap (sesi memakai id akun);
+ * berikutnya akun ini masuk dengan email/username yang baru.
+ */
+export async function updateUserLogin(id: number, _prev: FormState, form: FormData): Promise<FormState> {
+  await requireOwner();
+  const db = await getDb();
+  const user = await db.query.users.findFirst({ where: eq(schema.users.id, id) });
+  if (!user) return { error: "Akun tidak ditemukan." };
+  if (!user.email) return { error: "Akun ini masuk dengan nomor HP + PIN, tidak memakai email/username." };
+  const parsed = z.object({ email: LoginIdSchema }).safeParse({ email: form.get("email") });
+  if (!parsed.success) return { error: "Email atau username tidak valid. Username: huruf kecil, angka, titik, garis bawah, atau tanda hubung (2–64 huruf), tanpa spasi." };
+  const next = parsed.data.email;
+  if (next === user.email.toLowerCase()) return { ok: `Email/username ${user.name} tidak berubah.` };
+  const taken = await db.query.users.findFirst({ where: and(eq(schema.users.email, next), ne(schema.users.id, id)) });
+  if (taken) return { error: `“${next}” sudah dipakai akun ${taken.name}.` };
+  await db.update(schema.users).set({ email: next, updatedAt: nowDate() }).where(eq(schema.users.id, id));
+  await db.delete(schema.loginAttempts).where(eq(schema.loginAttempts.key, `email:${user.email.toLowerCase()}`));
+  revalidatePath("/internal/pengguna");
+  return { ok: `${user.name} sekarang masuk dengan “${next}” (sebelumnya ${user.email}). Password tidak berubah.` };
+}
+
+/**
  * Pemilik mengatur ulang password staf: sistem membuat password SEMENTARA yang diberikan ke staf itu.
  * Semua sesi staf itu keluar, dan saat masuk ia wajib membuat password baru sendiri.
  */

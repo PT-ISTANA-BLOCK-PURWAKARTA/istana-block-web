@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { FIELD_ROLES, ROLE_LABEL, ROLES, type Role } from "@/lib/roles";
-import { createUser, resetUserPassword, setUserPin, updateUserRoles } from "../actions/users";
+import { createUser, resetUserPassword, setUserPin, updateUserLogin, updateUserRoles } from "../actions/users";
 import { UserSignature } from "./UserSignature";
 import { Select } from "@/components/ui";
 
@@ -117,8 +117,18 @@ export function EditUser({
   const hasField = roles.some((r) => FIELD_ROLES.includes(r));
   return (
     <details className="role-edit">
-      <summary>Ubah peran{user.email && !self ? " / password" : ""}{hasField ? " / PIN" : ""} / tanda tangan</summary>
+      <summary>Ubah {user.email ? "username / " : ""}peran{user.email && !self ? " / password" : ""}{hasField ? " / PIN" : ""} / tanda tangan</summary>
       <div className="stack" style={{ gap: 14, paddingTop: 10 }}>
+        {user.email && (
+          <ActionForm action={updateUserLogin.bind(null, user.id)} className="inline-form">
+            <div className="field" style={{ flex: "1 1 240px" }}>
+              <label htmlFor={`lg${user.id}`}>Email atau username</label>
+              <input id={`lg${user.id}`} name="email" defaultValue={user.email} required autoCapitalize="none" autoComplete="off" spellCheck={false} />
+              <span className="help">Dipakai untuk masuk. Password & peran tidak berubah.</span>
+            </div>
+            <SubmitButton className="btn btn-ghost btn-sm">Simpan username</SubmitButton>
+          </ActionForm>
+        )}
         <ActionForm action={updateUserRoles.bind(null, user.id)} className="stack" style={{ gap: 10 }}>
           <RoleChecks idPrefix={`r${user.id}`} value={user.roles} fieldOnly={!user.email} onChange={setRoles} />
           {roles.includes("sopir") && <DriverSelect id={`d${user.id}`} drivers={drivers} value={user.driverId} userName={user.name} />}
