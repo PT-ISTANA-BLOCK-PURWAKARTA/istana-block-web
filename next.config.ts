@@ -14,7 +14,8 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   poweredByHeader: false,
   experimental: {
-    serverActions: { bodySizeLimit: "6mb" },
+    // Email boleh berlampiran sampai 10 MB (src/app/internal/email/actions.ts) + isi & kutipan balasan.
+    serverActions: { bodySizeLimit: "16mb" },
   },
   // Garis miring di akhir URL dan alamat lama WordPress ditangani src/middleware.ts
   // (peta di src/data/legacy-redirects.json) supaya cukup SATU kali 301, bukan 308 → 301.

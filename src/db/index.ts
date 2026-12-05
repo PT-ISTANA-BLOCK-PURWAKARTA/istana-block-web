@@ -1,5 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { drizzle } from "drizzle-orm/d1";
+import { retryingD1 } from "./retry";
 import * as schema from "./schema";
 
 export async function getEnv(): Promise<CloudflareEnv> {
@@ -9,7 +10,7 @@ export async function getEnv(): Promise<CloudflareEnv> {
 
 export async function getDb() {
   const env = await getEnv();
-  return drizzle(env.DB, { schema });
+  return drizzle(retryingD1(env.DB), { schema });
 }
 
 export { schema };
