@@ -37,7 +37,7 @@ export default async function BiayaArmadaPage({
     can(user.roles, "setujui_qc");
 
   return (
-    <ZahirPage title="Biaya armada" sub="Catat biaya operasional, servis & suku cadang, sewa, pendapatan lain, perjalanan (trip), dan tagihan tempo armada." hub="/anak-usaha/menu/ekspedisi">
+    <ZahirPage title="Biaya armada" sub="Catat biaya operasional, servis & suku cadang, sewa, pendapatan lain, perjalanan (trip), dan tagihan tempo armada." hub="/anak-usaha/menu/ekspedisi" actions={<a className="btn btn-ghost btn-sm" href={`/anak-usaha/cetak/cashflow-ekspedisi?from=${from}&to=${to}`} target="_blank" rel="noreferrer">Cetak A4</a>}>
       <FleetWorkspace
         initialExpenses={expenses}
         vehicles={vehicles}
