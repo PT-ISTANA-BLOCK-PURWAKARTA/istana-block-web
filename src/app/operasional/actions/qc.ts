@@ -7,7 +7,7 @@ import type { FormState } from "@/components/admin/FormMessage";
 import { weekRange } from "@/components/ops/qc/labels";
 import { getDb, schema } from "@/db";
 import { checkStatuses, mixLayers, type CheckStatus, type MaterialLine, type MixLayer } from "@/db/erp";
-import { requirePerm, type CurrentUser } from "@/lib/auth";
+import { requirePermWrite, type CurrentUser } from "@/lib/auth";
 import { chunk, guard, insertMany, runBatch, UserError, type DB } from "@/lib/erp/server";
 import { isDate, parseQty, today } from "@/lib/erp/util";
 import { deleteImage, saveImage, UploadError } from "@/lib/media";
@@ -104,7 +104,7 @@ async function backToWeek(date: string, tab: string, ok: string, scope: QcScope 
 
 /** Izin mengisi data QC bagian ini: paving = izin qc (Team Leader Paving), beton = izin qc_beton (QC Beton). */
 function requireQcInput(scope: QcScope) {
-  return requirePerm(QC_SCOPE[scope].perm);
+  return requirePermWrite(QC_SCOPE[scope].perm);
 }
 
 /* ============================================================ template mix desain */
@@ -137,7 +137,7 @@ export async function createMixDesign(_prev: FormState, form: FormData): Promise
 
 /** Setujui (langsung dipakai, keluar dari rekapan) atau tolak template. */
 export async function reviewMixDesign(id: string, approve: boolean, note?: string): Promise<FormState> {
-  const me = await requirePerm("setujui_qc");
+  const me = await requirePermWrite("setujui_qc");
   const res = await guard(async () => {
     const db = await getDb();
     const d = await db.query.mixDesigns.findFirst({ where: eq(schema.mixDesigns.id, id) });
@@ -160,7 +160,7 @@ export async function reviewMixDesign(id: string, approve: boolean, note?: strin
 
 /** Nonaktif = tidak dipakai lagi (masuk rekapan, dengan alasan). Aktif lagi = dipakai kembali; template gagal kembali disetujui. */
 export async function setMixDesignActive(id: string, isActive: boolean, reason?: string): Promise<FormState> {
-  const me = await requirePerm("setujui_qc");
+  const me = await requirePermWrite("setujui_qc");
   const res = await guard(async () => {
     const db = await getDb();
     const d = await db.query.mixDesigns.findFirst({ where: eq(schema.mixDesigns.id, id) });
@@ -182,7 +182,7 @@ export async function setMixDesignActive(id: string, isActive: boolean, reason?:
 
 /** Template yang hasilnya gagal: keluar dari pilihan produksi dan masuk rekapan dengan alasan. */
 export async function markMixDesignFailed(id: string, reason?: string): Promise<FormState> {
-  const me = await requirePerm("setujui_qc");
+  const me = await requirePermWrite("setujui_qc");
   const res = await guard(async () => {
     const why = noteArg(reason, "Alasan", 3);
     const db = await getDb();
@@ -258,7 +258,7 @@ async function editableMixLog(db: DB, me: Pick<CurrentUser, "id" | "roles">, id:
 
 /** Setelah diubah (mis. revisi), data kembali menunggu ACC. */
 export async function updateMixLog(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("qc", "qc_beton");
+  const me = await requirePermWrite("qc", "qc_beton");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -274,7 +274,7 @@ export async function updateMixLog(_prev: FormState, form: FormData): Promise<Fo
 }
 
 export async function deleteMixLog(id: string): Promise<FormState> {
-  const me = await requirePerm("qc", "qc_beton");
+  const me = await requirePermWrite("qc", "qc_beton");
   const res = await guard(async () => {
     const db = await getDb();
     const row = await editableMixLog(db, me, id);
@@ -289,7 +289,7 @@ export async function deleteMixLog(id: string): Promise<FormState> {
 
 /** Tombol "Sesuai mix desain": catat produksi hari ini memakai komposisi template apa adanya. */
 export async function quickMixLog(layer: string, designId: string): Promise<FormState> {
-  const me = await requirePerm("qc");
+  const me = await requirePermWrite("qc");
   const res = await guard(async () => {
     const db = await getDb();
     const l = oneOf(layer, mixLayers, "Lapisan");
@@ -310,7 +310,7 @@ export async function quickMixLog(layer: string, designId: string): Promise<Form
 
 /** ACC massal (maks 200 baris) = tanda tangan "Diperiksa oleh". */
 export async function approveMixLogs(ids: string[]): Promise<FormState> {
-  const me = await requirePerm("setujui_qc");
+  const me = await requirePermWrite("setujui_qc");
   const res = await guard(async () => {
     const list = [...new Set((Array.isArray(ids) ? ids : []).map(String))];
     if (!list.length) throw new UserError("Tidak ada data yang dipilih.");
@@ -331,7 +331,7 @@ export async function approveMixLogs(ids: string[]): Promise<FormState> {
 }
 
 export async function requestMixLogRevision(id: string, note?: string): Promise<FormState> {
-  const me = await requirePerm("setujui_qc");
+  const me = await requirePermWrite("setujui_qc");
   const res = await guard(async () => {
     const n = noteArg(note, "Catatan revisi", 3);
     const db = await getDb();
@@ -419,7 +419,7 @@ async function editableStrengthTest(db: DB, me: Pick<CurrentUser, "id" | "roles"
 
 /** Setelah diubah (mis. revisi), laporan kembali menunggu ACC dan TTD lab dicabut. Benda uji diisi ulang. */
 export async function updateStrengthTest(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("qc", "qc_beton");
+  const me = await requirePermWrite("qc", "qc_beton");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -438,7 +438,7 @@ export async function updateStrengthTest(_prev: FormState, form: FormData): Prom
 }
 
 export async function deleteStrengthTest(id: string): Promise<FormState> {
-  const me = await requirePerm("qc", "qc_beton");
+  const me = await requirePermWrite("qc", "qc_beton");
   const res = await guard(async () => {
     const db = await getDb();
     const row = await editableStrengthTest(db, me, id);
@@ -452,7 +452,7 @@ export async function deleteStrengthTest(id: string): Promise<FormState> {
 
 /** ACC = tanda tangan "Diperiksa Lab Pengujian". */
 export async function approveStrengthTest(id: string): Promise<FormState> {
-  const me = await requirePerm("setujui_qc");
+  const me = await requirePermWrite("setujui_qc");
   const res = await guard(async () => {
     const db = await getDb();
     const row = await db.query.strengthTests.findFirst({ where: eq(schema.strengthTests.id, id) });
@@ -468,7 +468,7 @@ export async function approveStrengthTest(id: string): Promise<FormState> {
 }
 
 export async function requestStrengthRevision(id: string, note?: string): Promise<FormState> {
-  const me = await requirePerm("setujui_qc");
+  const me = await requirePermWrite("setujui_qc");
   const res = await guard(async () => {
     const n = noteArg(note, "Catatan revisi", 3);
     const db = await getDb();
@@ -485,7 +485,7 @@ export async function requestStrengthRevision(id: string, note?: string): Promis
 
 /** "Mengetahui Pimpinan": hanya setelah laporan di-ACC. */
 export async function signStrengthAsLeader(id: string): Promise<FormState> {
-  const me = await requirePerm("ttd_pimpinan");
+  const me = await requirePermWrite("ttd_pimpinan");
   const res = await guard(async () => {
     const db = await getDb();
     const row = await db.query.strengthTests.findFirst({ where: eq(schema.strengthTests.id, id) });
@@ -508,7 +508,7 @@ const MAX_SIGNATURE = 2 * 1024 * 1024;
  * maks 2 MB; `hapus` = "1" untuk menghapus. Berkas disimpan di R2 folder ttd/ dan kuncinya di users.signature_key.
  */
 export async function setSignature(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("setujui_qc", "ttd_pimpinan", "ttd_sekretaris");
+  const me = await requirePermWrite("setujui_qc", "ttd_pimpinan", "ttd_sekretaris");
   const res = await guard(async () => {
     const db = await getDb();
     const user = await db.query.users.findFirst({ where: eq(schema.users.id, me.id) });

@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import type { FormState } from "@/components/admin/FormMessage";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminWrite } from "@/lib/auth";
 
 const Input = z.object({
   name: z.string().trim().min(2, "Nama wajib diisi.").max(80),
@@ -17,7 +17,7 @@ const Input = z.object({
 });
 
 export async function saveTestimonial(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
+  await requireAdminWrite();
   const id = Number(form.get("id")) || null;
   const parsed = Input.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
@@ -30,7 +30,7 @@ export async function saveTestimonial(_prev: FormState, form: FormData): Promise
 }
 
 export async function deleteTestimonial(id: number) {
-  await requireAdmin();
+  await requireAdminWrite();
   const db = await getDb();
   await db.delete(schema.testimonials).where(eq(schema.testimonials.id, id));
   revalidatePath("/", "layout");

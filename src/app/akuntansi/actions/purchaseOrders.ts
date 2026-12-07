@@ -7,14 +7,14 @@ import { eq } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
 import { purchaseOrderStatuses, type PurchaseOrderKind } from "@/db/erp";
-import { requireModule } from "@/lib/auth";
+import { requireModuleWrite } from "@/lib/auth";
 import { getFinSettings, guard, insertMany, nextNumber, parseRows, requireDate, runBatch, UserError } from "@/lib/erp/server";
 import { isDate, parseQty, parseRupiah } from "@/lib/erp/util";
 
 const PATH = (k: PurchaseOrderKind) => `/akuntansi/pesanan-pembelian${k === "rfq" ? "?jenis=rfq" : ""}`;
 
 export async function savePurchaseOrder(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -62,7 +62,7 @@ export async function savePurchaseOrder(_prev: FormState, form: FormData): Promi
 }
 
 export async function setPurchaseOrderStatus(id: string, status: string): Promise<{ ok?: string; error?: string }> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     if (!purchaseOrderStatuses.includes(status as never)) throw new UserError("Status tidak dikenal.");
     const db = await getDb();
@@ -75,7 +75,7 @@ export async function setPurchaseOrderStatus(id: string, status: string): Promis
 
 /** Permintaan penawaran → pesanan pembelian (salin baris, harga dari penawaran pemasok). */
 export async function rfqToPo(id: string): Promise<{ ok?: string; error?: string }> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const r = await db.query.purchaseOrders.findFirst({ where: eq(schema.purchaseOrders.id, id) });
@@ -96,7 +96,7 @@ export async function rfqToPo(id: string): Promise<{ ok?: string; error?: string
 }
 
 export async function deletePurchaseOrder(id: string): Promise<{ ok?: string; error?: string }> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const r = await db.query.purchaseOrders.findFirst({ where: eq(schema.purchaseOrders.id, id) });

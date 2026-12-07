@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireModuleWrite } from "@/lib/auth";
 import { isArchive } from "@/lib/erp/archive";
 import { docTotals, lineAmount } from "@/lib/erp/docs";
 import {
@@ -37,7 +37,7 @@ async function customer(db: DB, id: string) {
 }
 
 export async function saveInvoice(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -159,7 +159,7 @@ export async function saveInvoice(_prev: FormState, form: FormData): Promise<For
 }
 
 export async function deleteInvoice(id: string): Promise<FormState> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const inv = await db.query.invoices.findFirst({ where: eq(schema.invoices.id, id) });
@@ -194,7 +194,7 @@ function parseAllocs(form: FormData): Alloc[] {
 }
 
 export async function saveReceipt(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -275,7 +275,7 @@ function recalcInvoicePaid(db: DB, ids: string[]) {
 }
 
 export async function deleteReceipt(id: string): Promise<FormState> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const r = await db.query.receipts.findFirst({ where: eq(schema.receipts.id, id) });

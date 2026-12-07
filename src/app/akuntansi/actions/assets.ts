@@ -7,7 +7,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
 import { assetCategories, depreciationMethods, type AssetCategory, type DepreciationMethod } from "@/db/erp";
-import { requireModule } from "@/lib/auth";
+import { requireModuleWrite } from "@/lib/auth";
 import { CATEGORY_CODES, CATEGORY_LABEL, monthEnd, planDepreciation, ym } from "@/lib/erp/assets";
 import { assertOpen, chunk, deleteJournalOps, getFinSettings, guard, journalOps, loadAccounts, nextNumber, runBatch, UserError, type JLine } from "@/lib/erp/server";
 import { isDate, parseRupiah } from "@/lib/erp/util";
@@ -17,7 +17,7 @@ type Res = { ok?: string; error?: string };
 const isPeriod = (p: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(p);
 
 export async function saveAsset(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const db = await getDb();
   const id = String(form.get("id") ?? "");
   const s = (k: string) => String(form.get(k) ?? "").trim();
@@ -66,7 +66,7 @@ export async function saveAsset(_prev: FormState, form: FormData): Promise<FormS
 }
 
 export async function deleteAsset(id: string): Promise<Res> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const posted = await db.get<{ n: number }>(sql`select count(*) n from fin_depreciation_lines where asset_id = ${id}`);
@@ -79,7 +79,7 @@ export async function deleteAsset(id: string): Promise<Res> {
 }
 
 export async function disposeAsset(id: string, date: string, note: string): Promise<Res> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     if (date && !isDate(date)) throw new UserError("Tanggal tidak valid.");
     const db = await getDb();
@@ -92,7 +92,7 @@ export async function disposeAsset(id: string, date: string, note: string): Prom
 
 /** Bukukan penyusutan satu bulan untuk semua aset yang belum disusutkan di bulan itu. */
 export async function postDepreciation(period: string): Promise<Res> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     if (!isPeriod(period)) throw new UserError("Pilih bulan.");
     const db = await getDb();
@@ -121,7 +121,7 @@ export async function postDepreciation(period: string): Promise<Res> {
 }
 
 export async function undoDepreciation(period: string): Promise<Res> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     if (!isPeriod(period)) throw new UserError("Pilih bulan.");
     const db = await getDb();
@@ -141,7 +141,7 @@ export async function undoDepreciation(period: string): Promise<Res> {
  * per bulan sama dengan penyusutan Zahir bulan terakhir. Setelah itu boleh dipecah per aset.
  */
 export async function seedFromBalances(): Promise<Res> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const existing = await db.get<{ n: number }>(sql`select count(*) n from fin_fixed_assets`);
@@ -193,7 +193,7 @@ export async function seedFromBalances(): Promise<Res> {
 
 /** Simpan anggaran: rows = [{accountId, period, amount}] — amount kosong/0 menghapus. */
 export async function saveBudgets(rows: { accountId: string; period: string; amount: number | null }[]): Promise<Res> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const clean = rows.filter((r) => r.accountId && isPeriod(r.period)).slice(0, 5000);

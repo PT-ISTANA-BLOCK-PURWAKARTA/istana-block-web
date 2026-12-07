@@ -8,7 +8,7 @@ import { getDb, schema } from "@/db";
 import { articleCategories } from "@/db/schema";
 import { normalizeCoverTopicsInput, sanitizeCoverMeta } from "@/lib/article-cover";
 import type { FormState } from "@/components/admin/FormMessage";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminWrite } from "@/lib/auth";
 import { slugify } from "@/lib/format";
 import { deleteImage, saveImage, UploadError } from "@/lib/media";
 
@@ -28,7 +28,7 @@ const ArticleInput = z.object({
 });
 
 export async function saveArticle(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
+  await requireAdminWrite();
   const id = Number(form.get("id")) || null;
   const parsed = ArticleInput.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
@@ -98,7 +98,7 @@ export async function saveArticle(_prev: FormState, form: FormData): Promise<For
 }
 
 export async function toggleArticlePublished(id: number) {
-  await requireAdmin();
+  await requireAdminWrite();
   const db = await getDb();
   const a = await db.query.articles.findFirst({ where: eq(schema.articles.id, id) });
   if (!a) return;
@@ -115,7 +115,7 @@ export async function toggleArticlePublished(id: number) {
 }
 
 export async function deleteArticle(id: number) {
-  await requireAdmin();
+  await requireAdminWrite();
   const db = await getDb();
   const a = await db.query.articles.findFirst({ where: eq(schema.articles.id, id) });
   if (!a) return;

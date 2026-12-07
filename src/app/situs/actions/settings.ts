@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
 import type { FormState } from "@/components/admin/FormMessage";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminWrite } from "@/lib/auth";
 import { SETTING_FIELDS, isMapsEmbedUrl } from "@/lib/settings";
 
 /** Admin boleh menempel seluruh kode <iframe> dari Google Maps; ambil isi src-nya saja. */
@@ -13,7 +13,7 @@ function embedSrc(v: string) {
 }
 
 export async function saveSettings(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
+  await requireAdminWrite();
   const db = await getDb();
   const rows = SETTING_FIELDS.map((f) => {
     let value = String(form.get(f.key) ?? "").trim().slice(0, f.type === "textarea" || f.type === "faq" ? 8000 : 2000);

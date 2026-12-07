@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { eq, sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
-import { requireAnak } from "@/lib/auth";
+import { requireAnakWrite } from "@/lib/auth";
 import { guard, UserError } from "@/lib/erp/server";
 import { isDate, parseRupiah } from "@/lib/erp/util";
 import { ACCOUNT_BY_KEY, CATEGORY_BY_CODE, type UditchAccount, type UditchCategoryCode } from "@/lib/ops/uditch";
@@ -15,7 +15,7 @@ import { deleteUditchTarik, isTarikKey, tarikPairId, TARIK_UDITCH_CATS, writeUdi
 
 const PATH = "/anak-usaha/uditch";
 async function editor() {
-  const user = await requireAnak("uditch", "keuangan");
+  const user = await requireAnakWrite("uditch", "keuangan");
   if (!can(user.roles, "keuangan") && !can(user.roles, "uditch")) throw new UserError("Hanya PIC U-Ditch (Lina) atau Keuangan yang boleh mengubah buku kas U-Ditch.");
   return user;
 }

@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb } from "@/db";
-import { requireAnak } from "@/lib/auth";
+import { requireAnakWrite } from "@/lib/auth";
 import { guard, UserError } from "@/lib/erp/server";
 import { isDate } from "@/lib/erp/util";
 import { materialCategory } from "@/lib/ops/ibnMaterials";
@@ -20,7 +20,7 @@ type Db = Awaited<ReturnType<typeof getDb>>;
 type Row = { id: string; move_date: string; kind: UdKind; material: string; quantity: number; unit: string; price: number; total: number; supplier: string | null; for_product: string | null; pay_account: string | null; category: string | null; note: string };
 
 async function editor() {
-  const user = await requireAnak("uditch", "keuangan");
+  const user = await requireAnakWrite("uditch", "keuangan");
   if (!can(user.roles, "keuangan") && !can(user.roles, "uditch")) throw new UserError("Hanya PIC U-Ditch (Lina) atau Keuangan yang boleh mencatat bahan baku U-Ditch.");
   return user;
 }

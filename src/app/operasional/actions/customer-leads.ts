@@ -5,7 +5,7 @@ import { eq, inArray } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
 import { leadReasons, leadStatuses, type LeadReason, type LeadStatus } from "@/db/erp";
-import { requirePerm } from "@/lib/auth";
+import { requirePermWrite, requirePerm } from "@/lib/auth";
 import { chunk, guard, insertMany, runBatch, UserError } from "@/lib/erp/server";
 import { isDate, today } from "@/lib/erp/util";
 import { logActivity } from "@/lib/ops/activity";
@@ -57,7 +57,7 @@ function reasonsOf(raw: unknown): LeadReason[] {
 
 /** Tambah / ubah konsumen (id terisi = ubah). */
 export async function saveLeadAction(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("rekap_pelanggan");
+  const me = await requirePermWrite("rekap_pelanggan");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "").trim();
@@ -104,7 +104,7 @@ export async function saveLeadAction(_prev: FormState, form: FormData): Promise<
 
 /** Penilaian pembeli: bintang 3 aspek, Puas / Komplain, dan get back. */
 export async function rateLeadAction(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("rekap_pelanggan");
+  const me = await requirePermWrite("rekap_pelanggan");
   return guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "").trim();
@@ -151,7 +151,7 @@ export async function rateLeadAction(_prev: FormState, form: FormData): Promise<
 }
 
 export async function deleteLeadAction(id: string): Promise<FormState> {
-  const me = await requirePerm("rekap_pelanggan");
+  const me = await requirePermWrite("rekap_pelanggan");
   return guard(async () => {
     const db = await getDb();
     const [row] = await db.select({ name: cl.name, contactDate: cl.contactDate }).from(cl).where(eq(cl.id, id)).limit(1);
@@ -165,7 +165,7 @@ export async function deleteLeadAction(id: string): Promise<FormState> {
 
 /** Impor potongan (<= 300) konsumen hasil baca Excel. Kunci impor yang sudah ada dilewati (penilaian tidak tertimpa). */
 export async function importLeadsAction(input: ImportLead[]): Promise<{ added: number; skipped: number } | { error: string }> {
-  const me = await requirePerm("rekap_pelanggan");
+  const me = await requirePermWrite("rekap_pelanggan");
   return guard(async () => {
     if (!Array.isArray(input) || !input.length) throw new UserError("Tidak ada data konsumen yang terbaca.");
     if (input.length > 300) throw new UserError("Maksimal 300 konsumen per kiriman.");

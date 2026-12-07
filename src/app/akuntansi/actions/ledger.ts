@@ -5,7 +5,7 @@ import { eq, sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
 import { cashKinds, type CashKind } from "@/db/erp";
-import { requireModule } from "@/lib/auth";
+import { requireModuleWrite } from "@/lib/auth";
 import {
   assertOpen,
   deleteJournalOps,
@@ -27,7 +27,7 @@ import { parseRupiah } from "@/lib/erp/util";
 /* ============================================================ Kas & bank */
 
 export async function saveCash(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -111,7 +111,7 @@ export async function saveCash(_prev: FormState, form: FormData): Promise<FormSt
 }
 
 export async function deleteCash(id: string): Promise<FormState> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const c = await db.query.cashTxns.findFirst({ where: eq(schema.cashTxns.id, id) });
@@ -129,7 +129,7 @@ export async function deleteCash(id: string): Promise<FormState> {
 /* ============================================================ Jurnal umum (manual) */
 
 export async function saveJournal(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -164,7 +164,7 @@ export async function saveJournal(_prev: FormState, form: FormData): Promise<For
 }
 
 export async function deleteJournal(id: string): Promise<FormState> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const j = await db.query.journals.findFirst({ where: eq(schema.journals.id, id) });

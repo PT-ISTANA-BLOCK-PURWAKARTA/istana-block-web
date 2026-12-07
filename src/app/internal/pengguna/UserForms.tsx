@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { FIELD_ROLES, ROLE_LABEL, ROLES, type Role } from "@/lib/roles";
-import { createUser, resetUserPassword, setUserPin, updateUserLogin, updateUserRoles } from "../actions/users";
+import { createUser, resetUserPassword, setUserPin, updateUserLogin, updateUserRoles, updateUserTitles } from "../actions/users";
 import { UserSignature } from "./UserSignature";
 import { Select } from "@/components/ui";
 
@@ -109,7 +109,7 @@ export function EditUser({
   drivers,
   self,
 }: {
-  user: { id: number; name: string; email: string | null; phone: string | null; roles: Role[]; driverId: string | null; signatureUrl?: string | null };
+  user: { id: number; name: string; email: string | null; phone: string | null; roles: Role[]; driverId: string | null; signatureUrl?: string | null; jobTitle?: string; signTitle?: string };
   drivers: DriverOption[];
   self: boolean;
 }) {
@@ -117,7 +117,7 @@ export function EditUser({
   const hasField = roles.some((r) => FIELD_ROLES.includes(r));
   return (
     <details className="role-edit">
-      <summary>Ubah {user.email ? "username / " : ""}peran{user.email && !self ? " / password" : ""}{hasField ? " / PIN" : ""} / tanda tangan</summary>
+      <summary>Ubah {user.email ? "username / " : ""}jabatan / peran{user.email && !self ? " / password" : ""}{hasField ? " / PIN" : ""} / tanda tangan</summary>
       <div className="stack" style={{ gap: 14, paddingTop: 10 }}>
         {user.email && (
           <ActionForm action={updateUserLogin.bind(null, user.id)} className="inline-form">
@@ -129,6 +129,17 @@ export function EditUser({
             <SubmitButton className="btn btn-ghost btn-sm">Simpan username</SubmitButton>
           </ActionForm>
         )}
+        <ActionForm action={updateUserTitles.bind(null, user.id)} className="inline-form">
+          <div className="field" style={{ flex: "1 1 200px" }}>
+            <label htmlFor={`jt${user.id}`}>Jabatan (tampil di aplikasi)</label>
+            <input id={`jt${user.id}`} name="jobTitle" defaultValue={user.jobTitle ?? ""} maxLength={80} placeholder="kosong = mengikuti peran" />
+          </div>
+          <div className="field" style={{ flex: "1 1 200px" }}>
+            <label htmlFor={`st${user.id}`}>Jabatan saat tanda tangan</label>
+            <input id={`st${user.id}`} name="signTitle" defaultValue={user.signTitle ?? ""} maxLength={80} placeholder="kosong = sama dengan jabatan" />
+          </div>
+          <SubmitButton className="btn btn-ghost btn-sm">Simpan jabatan</SubmitButton>
+        </ActionForm>
         <ActionForm action={updateUserRoles.bind(null, user.id)} className="stack" style={{ gap: 10 }}>
           <RoleChecks idPrefix={`r${user.id}`} value={user.roles} fieldOnly={!user.email} onChange={setRoles} />
           {roles.includes("sopir") && <DriverSelect id={`d${user.id}`} drivers={drivers} value={user.driverId} userName={user.name} />}

@@ -7,7 +7,7 @@ import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { categories, type FaqItem, type PriceRow, type SpecItem } from "@/db/schema";
 import type { FormState } from "@/components/admin/FormMessage";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminWrite } from "@/lib/auth";
 import { slugify } from "@/lib/format";
 import { deleteImage, saveImage, UploadError } from "@/lib/media";
 
@@ -40,7 +40,7 @@ function parseJson<T>(v: FormDataEntryValue | null): T[] {
 }
 
 export async function saveProduct(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
+  await requireAdminWrite();
   const id = toInt(form.get("id"));
   const parsed = ProductInput.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
@@ -124,7 +124,7 @@ export async function saveProduct(_prev: FormState, form: FormData): Promise<For
 }
 
 export async function deleteProduct(id: number) {
-  await requireAdmin();
+  await requireAdminWrite();
   const db = await getDb();
   const p = await db.query.products.findFirst({ where: eq(schema.products.id, id) });
   if (!p) return;

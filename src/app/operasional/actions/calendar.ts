@@ -6,7 +6,7 @@ import { and, eq, inArray, isNull, notInArray } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
 import { calendarTypes, type CalendarAttendee, type CalendarFile, type CalendarType } from "@/db/erp";
-import { requirePerm } from "@/lib/auth";
+import { requirePermWrite } from "@/lib/auth";
 import { chunk, guard, insertMany, requireDate, runBatch, UserError } from "@/lib/erp/server";
 import { addDays, parseQty } from "@/lib/erp/util";
 import { logActivity } from "@/lib/ops/activity";
@@ -81,7 +81,7 @@ const str = (v: unknown, max: number, label: string) => {
 
 /** Buat acara (opsional berulang) atau ubah SATU acara. Izin: kalender_kelola. */
 export async function saveEvent(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("kalender_kelola");
+  const me = await requirePermWrite("kalender_kelola");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -158,7 +158,7 @@ export async function saveEvent(_prev: FormState, form: FormData): Promise<FormS
 
 /** Hapus satu acara, atau seluruh jadwal berulangnya. Hasil rapat ikut terhapus; baris F-IB-14 hasil keputusan tetap (catatan mutu). */
 export async function deleteEvent(id: string, wholeSeries = false): Promise<FormState> {
-  const me = await requirePerm("kalender_kelola");
+  const me = await requirePermWrite("kalender_kelola");
   const res = await guard(async () => {
     const db = await getDb();
     const event = await db.query.calendarEvents.findFirst({ where: eq(calendarEvents.id, id) });
@@ -190,7 +190,7 @@ const FILE_MIMES = new Set(Object.keys(FILE_TYPES));
 
 /** Simpan notulen/hasil rapat atau training. Untuk RAPAT, keputusan disinkronkan ke baris F-IB-14 (data._from = "event:<id>"). */
 export async function saveResult(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("kalender_kelola");
+  const me = await requirePermWrite("kalender_kelola");
   const res = await guard(async () => {
     const db = await getDb();
     const event = await db.query.calendarEvents.findFirst({ where: eq(calendarEvents.id, String(form.get("eventId") ?? "")) });
@@ -280,7 +280,7 @@ export async function saveResult(_prev: FormState, form: FormData): Promise<Form
  * Hanya yang terdaftar di daftar peserta acara; tamu di luar daftar tidak bisa. Mengulang tidak mengubah waktu TTD pertama.
  */
 export async function signAttendance(eventId: string): Promise<FormState> {
-  const me = await requirePerm("kalender");
+  const me = await requirePermWrite("kalender");
   const res = await guard(async () => {
     const db = await getDb();
     const event = await db.query.calendarEvents.findFirst({ where: eq(calendarEvents.id, eventId) });

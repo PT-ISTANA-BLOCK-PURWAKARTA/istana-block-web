@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb } from "@/db";
-import { requireAnak } from "@/lib/auth";
+import { requireAnakWrite } from "@/lib/auth";
 import { guard, UserError } from "@/lib/erp/server";
 import { isDate, parseRupiah } from "@/lib/erp/util";
 import { isEkspedisiPayAccount } from "@/lib/ops/danaCepi";
@@ -16,7 +16,7 @@ import { can } from "@/lib/roles";
 
 const PATH = "/anak-usaha/hutang-piutang-ekspedisi";
 async function editor() {
-  const user = await requireAnak("ekspedisi", "keuangan");
+  const user = await requireAnakWrite("ekspedisi", "keuangan");
   if (!can(user.roles, "keuangan") && !can(user.roles, "ekspedisi")) throw new UserError("Hanya PIC Kendaraan (Cepi) atau Keuangan yang boleh mengubah hutang Ekspedisi.");
   return user;
 }

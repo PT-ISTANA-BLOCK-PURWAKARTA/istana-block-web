@@ -6,7 +6,7 @@ import { and, eq, gt, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
 import { productionCategories as PRODUCTION_CATEGORIES, productionMethods, type ProductionCategory, type ProductionMethod } from "@/db/erp";
-import { requirePerm } from "@/lib/auth";
+import { requirePermWrite } from "@/lib/auth";
 import { assertLive } from "@/lib/erp/archive";
 import { stockItemsById } from "@/lib/erp/ops";
 import {
@@ -425,7 +425,7 @@ function idList(ids: unknown) {
 
 /** TTD Manager in charge (setujui_qc): hanya dokumen ber-Grade B/reject yang belum ditandatangani. */
 export async function ackRejectManager(ids: string[]): Promise<FormState> {
-  const me = await requirePerm("setujui_qc");
+  const me = await requirePermWrite("setujui_qc");
   const res = await guard(async () => {
     const list = idList(ids);
     const db = await getDb();
@@ -447,7 +447,7 @@ export async function ackRejectManager(ids: string[]): Promise<FormState> {
 
 /** TTD Pimpinan (ttd_pimpinan): setelah Manager in charge. */
 export async function ackRejectLeader(ids: string[]): Promise<FormState> {
-  const me = await requirePerm("ttd_pimpinan");
+  const me = await requirePermWrite("ttd_pimpinan");
   const res = await guard(async () => {
     const list = idList(ids);
     const db = await getDb();
@@ -476,7 +476,7 @@ const ADJ_SOURCES = ["penyesuaian", "saldo_awal"] as const;
  * Tambah: Dr Persediaan / Cr Selisih persediaan (atau Saldo awal). Kurang: kebalikannya, dinilai harga pokok rata-rata.
  */
 export async function saveAdjustment(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("stok");
+  const me = await requirePermWrite("stok");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -532,7 +532,7 @@ export async function saveAdjustment(_prev: FormState, form: FormData): Promise<
 }
 
 export async function deleteAdjustment(id: string): Promise<FormState> {
-  await requirePerm("stok");
+  await requirePermWrite("stok");
   const res = await guard(async () => {
     const db = await getDb();
     const a = await db.query.adjustments.findFirst({ where: eq(schema.adjustments.id, id) });

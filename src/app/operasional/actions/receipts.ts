@@ -7,7 +7,7 @@ import type { FormState } from "@/components/admin/FormMessage";
 import { isOffice, parseWibLocal } from "@/components/ops/receipts/util";
 import { getDb, schema } from "@/db";
 import { deliveryModes, receiptCategories, receiptStatuses, type DeliveryMode, type ReceiptCategory, type ReceiptStatus } from "@/db/erp";
-import { requirePerm } from "@/lib/auth";
+import { requirePermWrite } from "@/lib/auth";
 import { guard, runBatch, UserError } from "@/lib/erp/server";
 import { parseQty } from "@/lib/erp/util";
 import { deleteImage, saveImage, UploadError } from "@/lib/media";
@@ -35,7 +35,7 @@ async function findReceipt(id: string) {
 
 /** Catat barang yang datang di gerbang (satpam; kantor boleh). TIDAK memposting stok (stok lewat Pembelian di /akuntansi). */
 export async function createReceipt(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("barang_masuk");
+  const me = await requirePermWrite("barang_masuk");
   const uploaded: string[] = [];
   const res = await guard(async () => {
     await requireShift(me);
@@ -112,7 +112,7 @@ export async function createReceipt(_prev: FormState, form: FormData): Promise<F
 
 /** Hapus data yang salah input: kantor kapan saja, pembuat dalam 24 jam. Uji lumpur terkait ikut terhapus (satu batch). */
 export async function deleteReceipt(id: string): Promise<FormState> {
-  const me = await requirePerm("barang_masuk", "lihat_barang_masuk");
+  const me = await requirePermWrite("barang_masuk", "lihat_barang_masuk");
   const res = await guard(async () => {
     const { db, row } = await findReceipt(id);
     if (!isOffice(me.roles) && (row.createdBy !== me.id || Date.now() - row.createdAt.getTime() > 24 * 3600_000)) {
@@ -140,7 +140,7 @@ export async function deleteReceipt(id: string): Promise<FormState> {
 
 /** QC (nilai_mutu): tier kualitas 1–4 + keterangan material/supplier, boleh meluruskan temuan brangkal. */
 export async function rateQuality(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("nilai_mutu");
+  const me = await requirePermWrite("nilai_mutu");
   const res = await guard(async () => {
     const tier = Number(form.get("tier"));
     if (!Number.isInteger(tier) || tier < 1 || tier > 4) throw new UserError("Pilih tier 1–4.");
@@ -167,7 +167,7 @@ export async function rateQuality(_prev: FormState, form: FormData): Promise<For
 
 /** Kantor (nilai_kirim): pengirim, kecepatan, keterangan; boleh merapikan tag & jumlah untuk rekap inventory. */
 export async function rateDelivery(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("nilai_kirim");
+  const me = await requirePermWrite("nilai_kirim");
   const res = await guard(async () => {
     const modeRaw = String(form.get("deliveryMode") ?? "") as DeliveryMode;
     if (!deliveryModes.includes(modeRaw)) throw new UserError("Pilih siapa yang mengirim.");
@@ -206,7 +206,7 @@ export async function rateDelivery(_prev: FormState, form: FormData): Promise<Fo
 
 /** Pimpinan (nilai_harga): 1 Mahal / 2 Sedang / 3 Affordable + keterangan harga. */
 export async function ratePrice(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("nilai_harga");
+  const me = await requirePermWrite("nilai_harga");
   const res = await guard(async () => {
     const rating = Number(form.get("priceRating"));
     if (!Number.isInteger(rating) || rating < 1 || rating > 3) throw new UserError("Pilih penilaian harga.");

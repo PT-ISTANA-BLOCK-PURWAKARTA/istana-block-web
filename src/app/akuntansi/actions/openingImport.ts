@@ -6,7 +6,7 @@
 import { revalidatePath } from "next/cache";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireModuleWrite } from "@/lib/auth";
 import { normName, openingNumber, openingTotal, readOpeningTable, type OpeningKind, type OpeningRow } from "@/lib/erp/openingImport";
 import { assertOpen, chunk, getFinSettings, guard, insertMany, loadAccounts, runBatch, UserError, type DB } from "@/lib/erp/server";
 import { isDate } from "@/lib/erp/util";
@@ -78,13 +78,13 @@ async function build(db: DB, p: Payload, mapping: Record<string, string> = {}): 
 
 /** Uji coba: baca file, cocokkan pelanggan/pemasok, hitung selisih terhadap saldo akun. Tidak menyimpan apa pun. */
 export async function previewOpening(p: Payload, mapping: Record<string, string> = {}): Promise<{ error: string } | OpeningPreview> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   return guard(async () => build(await getDb(), p, mapping));
 }
 
 /** Simpan sebagai satu batch. Selisih dengan saldo akun wajib disetujui dengan alasan (tercatat di jejak audit). */
 export async function commitOpening(p: Payload & { mapping: Record<string, string>; acceptDiff: boolean; reason: string }): Promise<{ error: string } | { ok: string; batchId: string }> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     assertOpen(p.asOf, (await getFinSettings(db)).lockDate, "Impor saldo awal");
@@ -138,7 +138,7 @@ export async function commitOpening(p: Payload & { mapping: Record<string, strin
 
 /** Batalkan satu batch: hapus faktur saldo awalnya — ditolak bila sudah ada pembayaran / retur atas faktur batch itu. */
 export async function cancelOpeningBatch(batchId: string): Promise<{ ok?: string; error?: string }> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const b = await db.query.openingBatches.findFirst({ where: and(eq(schema.openingBatches.id, batchId), isNull(schema.openingBatches.cancelledAt)) });

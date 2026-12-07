@@ -25,6 +25,10 @@ export const users = sqliteTable("users", {
   roles: text("roles", { mode: "json" }).$type<string[]>().notNull().default(sql`'["owner"]'`),
   /** Kunci R2 (ttd/…) gambar tanda tangan, dicetak di dokumen QC (ACC manajer QC, TTD pimpinan). */
   signatureKey: text("signature_key"),
+  /** Jabatan yang ditampilkan di aplikasi (mis. "IT & Customer Service"); kosong = mengikuti peran. */
+  jobTitle: text("job_title").notNull().default(""),
+  /** Jabatan saat menandatangani dokumen (mis. "Pembuat Dokumen", "Manager PT. Istana Block"); kosong = jabatan tampil. */
+  signTitle: text("sign_title").notNull().default(""),
   /** Password masih sementara (dibuat/diatur ulang pemilik): wajib membuat password baru sebelum membuka aplikasi. */
   mustChangePassword: integer("must_change_password", { mode: "boolean" }).notNull().default(false),
   ...timestamps,

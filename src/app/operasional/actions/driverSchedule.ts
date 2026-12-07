@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { and, eq, inArray } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
-import { requirePerm } from "@/lib/auth";
+import { requirePermWrite } from "@/lib/auth";
 import { guard, UserError } from "@/lib/erp/server";
 import { isDate } from "@/lib/erp/util";
 import { requireShift } from "@/lib/ops/duty";
@@ -14,7 +14,7 @@ import { requireShift } from "@/lib/ops/duty";
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export async function setDriverSchedule(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("muat", "pengiriman", "ekspedisi");
+  const me = await requirePermWrite("muat", "pengiriman", "ekspedisi");
   const res = await guard(async () => {
     const shift = await requireShift(me);
     const db = await getDb();

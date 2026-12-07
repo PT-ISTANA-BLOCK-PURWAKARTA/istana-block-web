@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireModuleWrite } from "@/lib/auth";
 import { docTotals, lineAmount } from "@/lib/erp/docs";
 import {
   assertOpen,
@@ -37,7 +37,7 @@ async function supplier(db: DB, id: string) {
 /* ============================================================ Faktur pembelian */
 
 export async function saveBill(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -147,7 +147,7 @@ export async function saveBill(_prev: FormState, form: FormData): Promise<FormSt
 }
 
 export async function deleteBill(id: string): Promise<FormState> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const b = await db.query.bills.findFirst({ where: eq(schema.bills.id, id) });
@@ -183,7 +183,7 @@ function recalcBillPaid(db: DB, ids: string[]) {
 }
 
 export async function savePayment(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -259,7 +259,7 @@ export async function savePayment(_prev: FormState, form: FormData): Promise<For
 }
 
 export async function deletePayment(id: string): Promise<FormState> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const p = await db.query.payments.findFirst({ where: eq(schema.payments.id, id) });

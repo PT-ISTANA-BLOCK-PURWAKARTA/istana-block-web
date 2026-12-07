@@ -5,7 +5,7 @@
 import { revalidatePath } from "next/cache";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireModuleWrite } from "@/lib/auth";
 import { fingerprints, type StatementLine } from "@/lib/erp/bankStatement";
 import { bookBalance, proposeMatches } from "@/lib/erp/bankRecon";
 import { assertOpen, getFinSettings, guard, journalOps, loadAccounts, nextCashNumber, runBatch, UserError, type JLine } from "@/lib/erp/server";
@@ -24,7 +24,7 @@ async function bankAccount(accountId: string) {
 
 /** Simpan baris mutasi dari file (baris yang sudah pernah diimpor dilewati), lalu cocokkan otomatis. */
 export async function importBankLines(accountId: string, lines: StatementLine[]): Promise<Res> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const { db } = await bankAccount(accountId);
     const clean = lines.filter((l) => isDate(l.date) && Number.isFinite(l.amount) && l.amount !== 0).slice(0, 5000);
@@ -59,7 +59,7 @@ async function applyMatches(db: Awaited<ReturnType<typeof getDb>>, accountId: st
 }
 
 export async function autoMatch(accountId: string, from: string, to: string): Promise<Res> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const { db } = await bankAccount(accountId);
     if (!isDate(from) || !isDate(to)) throw new UserError("Periode tidak valid.");
@@ -72,7 +72,7 @@ export async function autoMatch(accountId: string, from: string, to: string): Pr
 
 /** Cocokkan manual satu baris bank dengan satu atau beberapa baris buku (jumlahnya harus sama). */
 export async function matchManual(bankLineId: string, journalLineIds: string[]): Promise<Res> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const b = await db.query.bankLines.findFirst({ where: eq(schema.bankLines.id, bankLineId) });
@@ -93,7 +93,7 @@ export async function matchManual(bankLineId: string, journalLineIds: string[]):
 }
 
 export async function unmatch(bankLineId: string): Promise<Res> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     await db.update(schema.bankLines).set({ matchedLineId: null, matchedAt: null, matchedBy: null }).where(eq(schema.bankLines.id, bankLineId));
@@ -104,7 +104,7 @@ export async function unmatch(bankLineId: string): Promise<Res> {
 }
 
 export async function deleteBankLine(bankLineId: string): Promise<Res> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     await db.delete(schema.bankLines).where(eq(schema.bankLines.id, bankLineId));
@@ -119,7 +119,7 @@ export async function deleteBankLine(bankLineId: string): Promise<Res> {
  * sebagai Kas Masuk/Kas Keluar ke rekening lawan, lalu langsung dipasangkan.
  */
 export async function bookFromBank(bankLineId: string, counterAccountId: string, memo: string): Promise<Res> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const b = await db.query.bankLines.findFirst({ where: eq(schema.bankLines.id, bankLineId) });
@@ -158,7 +158,7 @@ export async function bookFromBank(bankLineId: string, counterAccountId: string,
 
 /** Simpan hasil rekonsiliasi per akhir periode (saldo menurut bank vs buku). */
 export async function saveRecon(accountId: string, periodEnd: string, statementBalanceValue: number, note: string): Promise<Res> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const { db } = await bankAccount(accountId);
     if (!isDate(periodEnd)) throw new UserError("Tanggal akhir periode tidak valid.");

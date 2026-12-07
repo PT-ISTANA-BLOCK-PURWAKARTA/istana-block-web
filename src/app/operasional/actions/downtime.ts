@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
-import { requirePerm } from "@/lib/auth";
+import { requirePermWrite } from "@/lib/auth";
 import { guard, UserError } from "@/lib/erp/server";
 import { isDate } from "@/lib/erp/util";
 import { logActivity } from "@/lib/ops/activity";
@@ -49,7 +49,7 @@ function back(date: string, ok: string): never {
 
 /** Catat / ubah waktu produksi terbuang (QC Beton & kantor). */
 export async function saveDowntime(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("qc_beton");
+  const me = await requirePermWrite("qc_beton");
   const res = await guard(async () => {
     const db = await getDb();
     const v = values(form);
@@ -70,7 +70,7 @@ export async function saveDowntime(_prev: FormState, form: FormData): Promise<Fo
 }
 
 export async function deleteDowntime(id: string): Promise<FormState> {
-  const me = await requirePerm("qc_beton");
+  const me = await requirePermWrite("qc_beton");
   const res = await guard(async () => {
     const db = await getDb();
     const row = await db.query.downtimes.findFirst({ where: eq(schema.downtimes.id, id) });

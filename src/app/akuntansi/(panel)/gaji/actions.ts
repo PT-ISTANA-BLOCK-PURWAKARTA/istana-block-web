@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { requireAnak } from "@/lib/auth";
+import { requireAnakWrite } from "@/lib/auth";
 import { opsAccess } from "@/lib/erp/ops";
 import { payslipTotals } from "@/lib/ops/payslip";
 import { setLinkedEntry } from "@/lib/ops/uditchLinks";
@@ -42,7 +42,7 @@ function baris(teks: string) {
 
 async function pastikanBoleh(unit: string = "ib") {
   if (unit === "uditch") {
-    const user = await requireAnak("uditch", "keuangan");
+    const user = await requireAnakWrite("uditch", "keuangan");
     if (!can(user.roles, "keuangan") && !can(user.roles, "uditch")) throw new Error("Tidak berhak mengelola slip gaji U-Ditch.");
     return user;
   }

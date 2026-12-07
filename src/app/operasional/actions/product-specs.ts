@@ -5,7 +5,7 @@ import { and, eq, ne } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
 import { productionMethods, type ProductLine } from "@/db/erp";
-import { requirePerm } from "@/lib/auth";
+import { requirePermWrite } from "@/lib/auth";
 import { guard, parseRows, UserError } from "@/lib/erp/server";
 import { parseQty } from "@/lib/erp/util";
 import { logActivity } from "@/lib/ops/activity";
@@ -13,7 +13,7 @@ import { SPEC_LINES } from "@/lib/ops/production-lines";
 
 /** Simpan spesifikasi produk (berat per buah + atribut nama-nilai bebas) satu ukuran/tipe. Buis: varian = metode. */
 export async function saveSpec(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("spesifikasi_produk");
+  const me = await requirePermWrite("spesifikasi_produk");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -54,7 +54,7 @@ export async function saveSpec(_prev: FormState, form: FormData): Promise<FormSt
 }
 
 export async function deleteSpec(id: string): Promise<FormState> {
-  const me = await requirePerm("spesifikasi_produk");
+  const me = await requirePermWrite("spesifikasi_produk");
   const res = await guard(async () => {
     const db = await getDb();
     const s = await db.query.productSpecs.findFirst({ where: eq(schema.productSpecs.id, id) });

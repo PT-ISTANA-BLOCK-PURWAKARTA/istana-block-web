@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
-import { requirePerm } from "@/lib/auth";
+import { requirePermWrite } from "@/lib/auth";
 import { stockItemsById } from "@/lib/erp/ops";
 import {
   assertOpen,
@@ -46,7 +46,7 @@ function parseCountedAt(v: FormDataEntryValue | null) {
  * Barang yang tidak diisi dilewati. Selisih 0 hanya dicatat di baris dokumen.
  */
 export async function saveCount(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("opname");
+  const me = await requirePermWrite("opname");
   const res = await guard(async () => {
     const db = await getDb();
     const { date, at } = parseCountedAt(form.get("countedAt"));
@@ -109,7 +109,7 @@ export async function saveCount(_prev: FormState, form: FormData): Promise<FormS
 
 /** Hapus dokumen opname: penyesuaian selisihnya beserta pergerakan stok & jurnalnya ikut dihapus. */
 export async function deleteCount(id: string): Promise<FormState> {
-  const me = await requirePerm("opname");
+  const me = await requirePermWrite("opname");
   const res = await guard(async () => {
     const db = await getDb();
     const c = await db.query.stockCounts.findFirst({ where: eq(schema.stockCounts.id, id) });

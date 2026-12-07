@@ -7,7 +7,7 @@ import type { FormState } from "@/components/admin/FormMessage";
 import { DRIVER_STEP_LABEL, FLOW_STEPS, STATUS_LABEL, STATUS_TITLE, driverBase, isPosted } from "@/components/ops/delivery/status";
 import { getDb, schema } from "@/db";
 import { MAX_DELIVERY_PROOFS, type DeliveryStatus } from "@/db/erp";
-import { requirePerm, type CurrentUser } from "@/lib/auth";
+import { requirePermWrite, type CurrentUser } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { deleteImage, saveImage, UploadError } from "@/lib/media";
 import { assertLive } from "@/lib/erp/archive";
@@ -48,7 +48,7 @@ async function checkAssignees(db: DB, existing: Pick<DeliveryRow, "driverId" | "
 
 /** Jadwalkan (atau ubah jadwal) surat jalan dari sisa pesanan yang belum dijadwalkan. */
 export async function saveDelivery(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("pengiriman");
+  const me = await requirePermWrite("pengiriman");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -111,7 +111,7 @@ export async function saveDelivery(_prev: FormState, form: FormData): Promise<Fo
 /** Ganti sopir/armada surat jalan yang belum berangkat (dijadwalkan atau sudah dimuat). */
 export async function assignDelivery(_prev: FormState, form: FormData): Promise<FormState> {
   // Keuangan juga boleh menugaskan sopir langsung dari surat jalan (permintaan pemilik 30/11/2026).
-  const me = await requirePerm("pengiriman", "keuangan");
+  const me = await requirePermWrite("pengiriman", "keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const d = await db.query.deliveries.findFirst({ where: eq(schema.deliveries.id, String(form.get("id") ?? "")) });
@@ -357,7 +357,7 @@ function doneMessage(r: Result) {
  * Kantor (izin "pengiriman") bebas; "muat" hanya dimuat/kembali; sopir hanya miliknya, berurutan & idempoten.
  */
 export async function setDeliveryStatus(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("pengiriman", "muat", "antar");
+  const me = await requirePermWrite("pengiriman", "muat", "antar");
   const uploaded: string[] = [];
   const res = await guard(() =>
     transition(me, String(form.get("id") ?? ""), String(form.get("to") ?? "") as DeliveryStatus, { receivedBy: String(form.get("receivedBy") ?? ""), proof: form.get("proof"), reason: String(form.get("reason") ?? ""), note: String(form.get("note") ?? ""), date: String(form.get("date") ?? "") || undefined }, uploaded),
@@ -373,7 +373,7 @@ export async function setDeliveryStatus(_prev: FormState, form: FormData): Promi
 
 /** Kantor menyelesaikan pengiriman (izin "selesaikan") dengan catatan: "Diselesaikan dari kantor oleh <nama>". */
 export async function completeDelivery(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("selesaikan");
+  const me = await requirePermWrite("selesaikan");
   const uploaded: string[] = [];
   const res = await guard(async () => {
     const note = String(form.get("note") ?? "");
@@ -389,7 +389,7 @@ export async function completeDelivery(_prev: FormState, form: FormData): Promis
 
 /** Unggah satu foto bukti (maks 4 per surat jalan) oleh kantor atau sopir pemilik tugas. */
 export async function uploadDeliveryProof(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("pengiriman", "antar");
+  const me = await requirePermWrite("pengiriman", "antar");
   let key: string | null = null;
   const res = await guard(async () => {
     const db = await getDb();
@@ -427,7 +427,7 @@ export async function uploadDeliveryProof(_prev: FormState, form: FormData): Pro
  * Mengembalikan path `/kiriman/<token>` (klien menambahkan origin). Setiap pemanggilan membuat tautan baru.
  */
 export async function createTrackingLink(deliveryId: string): Promise<{ error?: string; path?: string }> {
-  const me = await requirePerm("pengiriman");
+  const me = await requirePermWrite("pengiriman");
   const res = await guard(async () => {
     const db = await getDb();
     const d = await db.query.deliveries.findFirst({ where: eq(schema.deliveries.id, deliveryId) });
@@ -444,7 +444,7 @@ export async function createTrackingLink(deliveryId: string): Promise<{ error?: 
 
 /** Tandai notifikasi dibaca (maks 50 sekaligus). */
 export async function markNotificationsRead(_prev: FormState, form: FormData): Promise<FormState> {
-  await requirePerm("muat", "pengiriman");
+  await requirePermWrite("muat", "pengiriman");
   let ids: string[] = [];
   try {
     const x = JSON.parse(String(form.get("ids") ?? "[]"));
@@ -460,7 +460,7 @@ export async function markNotificationsRead(_prev: FormState, form: FormData): P
 }
 
 export async function deleteDelivery(id: string): Promise<FormState> {
-  const me = await requirePerm("pengiriman");
+  const me = await requirePermWrite("pengiriman");
   const res = await guard(async () => {
     const db = await getDb();
     const d = await db.query.deliveries.findFirst({ where: eq(schema.deliveries.id, id) });
@@ -496,7 +496,7 @@ export async function deleteDelivery(id: string): Promise<FormState> {
  * (kembali ke jadwal / batal) tetap lewat tombol status biasa yang membalik posting dengan pemeriksaan faktur.
  */
 export async function revertDeliveryStatus(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("selesaikan");
+  const me = await requirePermWrite("selesaikan");
   const res = await guard(async () => {
     const db = await getDb();
     const d = await db.query.deliveries.findFirst({ where: eq(schema.deliveries.id, String(form.get("id") ?? "")) });
@@ -535,7 +535,7 @@ export async function revertDeliveryStatus(_prev: FormState, form: FormData): Pr
  * ketepatan waktu adalah `arrival_corrected_at`. Alasan/bukti min. 10 huruf. Jam kosong = batalkan koreksi. Izin "selesaikan".
  */
 export async function correctDeliveryArrival(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("selesaikan");
+  const me = await requirePermWrite("selesaikan");
   const res = await guard(async () => {
     const db = await getDb();
     const d = await db.query.deliveries.findFirst({ where: eq(schema.deliveries.id, String(form.get("id") ?? "")) });

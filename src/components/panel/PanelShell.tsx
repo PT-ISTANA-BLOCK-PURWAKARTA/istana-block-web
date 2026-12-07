@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { logout } from "@/app/internal/actions/auth";
 import type { CurrentUser } from "@/lib/auth";
-import { can, canOpen, MODULES, ROLE_SHORT, type ModuleKey, type Perm } from "@/lib/roles";
+import { Suspense } from "react";
+import { can, canOpen, canWrite, MODULES, readOnlyIn, ROLE_SHORT, type ModuleKey, type Perm } from "@/lib/roles";
+import { ReadOnlyNotice } from "./ReadOnlyNotice";
 import { Icon } from "./Icon";
 import { PanelNav, type NavItem } from "./PanelNav";
 import { SideCollapse } from "./SideCollapse";
@@ -52,7 +54,7 @@ export function PanelShell({
           tag={tag}
         />
         <main className="admin-main" id="konten">
-          <div className="main-inner">{children}</div>
+          <div className="main-inner"><Suspense fallback={null}><ReadOnlyNotice readOnly={readOnlyIn(user.roles, module)} appName={tag} except={module === "keuangan" && canWrite(user.roles, "penawaran") ? "surat penawaran" : module === "operasional" && canWrite(user.roles, "pesanan") ? "input orderan (PO)" : ""} /></Suspense>{children}</div>
         </main>
       </div>
     );
@@ -115,7 +117,7 @@ export function PanelShell({
         />
       </aside>
       <main className="admin-main" id="konten">
-        <div className="main-inner">{children}</div>
+        <div className="main-inner"><Suspense fallback={null}><ReadOnlyNotice readOnly={readOnlyIn(user.roles, module)} appName={tag} except={module === "keuangan" && canWrite(user.roles, "penawaran") ? "surat penawaran" : module === "operasional" && canWrite(user.roles, "pesanan") ? "input orderan (PO)" : ""} /></Suspense>{children}</div>
       </main>
     </div>
   );

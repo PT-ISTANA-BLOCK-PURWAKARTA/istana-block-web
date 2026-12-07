@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
-import { requireAnak } from "@/lib/auth";
+import { requireAnakWrite } from "@/lib/auth";
 import { guard, parseRows, UserError } from "@/lib/erp/server";
 import { isDate, parseRupiah } from "@/lib/erp/util";
 import { ACCOUNT_BY_KEY, CATEGORY_BY_CODE, type UditchAccount, type UditchCategoryCode } from "@/lib/ops/uditch";
@@ -17,7 +17,7 @@ import { TARIK_UDITCH_CATS, writeUditchTarik } from "@/lib/ops/tarikTunai";
 export async function saveUditchKas(_prev: FormState, form: FormData): Promise<FormState> {
   const kind = String(form.get("kind")) === "masuk" ? "masuk" : "keluar";
   const res = await guard(async () => {
-    const user = await requireAnak("uditch", "keuangan");
+    const user = await requireAnakWrite("uditch", "keuangan");
     if (!can(user.roles, "keuangan") && !can(user.roles, "uditch")) throw new UserError("Hanya PIC U-Ditch (Lina) atau Keuangan yang boleh mengisi buku kas U-Ditch.");
     const account = String(form.get("account") ?? "") as UditchAccount;
     if (!ACCOUNT_BY_KEY[account]) throw new UserError("Pilih sumber dana (akun kas).");

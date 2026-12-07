@@ -7,7 +7,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
 import { projectStatuses } from "@/db/erp";
-import { requireModule } from "@/lib/auth";
+import { requireModuleWrite } from "@/lib/auth";
 import { isMasterKind, MASTER, type MasterKind } from "@/lib/erp/masterData";
 import { guard, UserError } from "@/lib/erp/server";
 import { isDate, parseRupiah } from "@/lib/erp/util";
@@ -15,7 +15,7 @@ import { isDate, parseRupiah } from "@/lib/erp/util";
 const TABLE = { satuan: schema.units, pajak: schema.taxes, departemen: schema.departments, proyek: schema.projects } as const;
 
 export async function saveMaster(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const kind = String(form.get("kind"));
   if (!isMasterKind(kind)) return { error: "Jenis data tidak dikenal." };
   const res = await guard(async () => {
@@ -45,7 +45,7 @@ export async function saveMaster(_prev: FormState, form: FormData): Promise<Form
 }
 
 export async function deleteMaster(kind: string, id: string): Promise<{ ok?: string; error?: string }> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   if (!isMasterKind(kind)) return { error: "Jenis data tidak dikenal." };
   const res = await guard(async () => {
     const db = await getDb();

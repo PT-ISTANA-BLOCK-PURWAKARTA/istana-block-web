@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
-import { requirePerm } from "@/lib/auth";
+import { requirePermWrite } from "@/lib/auth";
 import { stockItemsById } from "@/lib/erp/ops";
 import { assertOpen, getFinSettings, guard, isStockItem, nextNumber, requireDate, runBatch, stockLevels, unitCost, UserError } from "@/lib/erp/server";
 import { formatQty, parseQty } from "@/lib/erp/util";
@@ -17,7 +17,7 @@ import { logActivity } from "@/lib/ops/activity";
  * Bukan hasil produksi. Melebihi stok barang asal diperbolehkan hanya dengan konfirmasi (force).
  */
 export async function saveConversion(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("cat_genteng");
+  const me = await requirePermWrite("cat_genteng");
   const res = await guard(async () => {
     const db = await getDb();
     const movedRaw = String(form.get("movedAt") ?? "");
@@ -65,7 +65,7 @@ export async function saveConversion(_prev: FormState, form: FormData): Promise<
 
 /** Hapus catatan cat: pergerakan stok keluar & masuk dibalik (dihapus). */
 export async function deleteConversion(id: string): Promise<FormState> {
-  const me = await requirePerm("cat_genteng");
+  const me = await requirePermWrite("cat_genteng");
   const res = await guard(async () => {
     const db = await getDb();
     const c = await db.query.conversions.findFirst({ where: eq(schema.conversions.id, id) });

@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireModuleWrite } from "@/lib/auth";
 import { guard, UserError } from "@/lib/erp/server";
 import { isDate } from "@/lib/erp/util";
 import { compareZahir } from "@/lib/erp/zahirCompare";
@@ -17,7 +17,7 @@ const PATH = "/akuntansi/banding-zahir";
 /** Terima hasil urai PDF (JSON dari peramban), bandingkan dengan data web, simpan sebagai satu sesi banding. */
 export async function saveCompare(_prev: FormState, form: FormData): Promise<FormState> {
   const res = await guard(async () => {
-    const user = await requireModule("keuangan");
+    const user = await requireModuleWrite("keuangan");
     let report: ZahirReport;
     try { report = JSON.parse(String(form.get("report") ?? "")); } catch { throw new UserError("Isi PDF tidak terbaca. Pilih ulang berkasnya."); }
     if (!report || !["piutang", "hutang", "akun"].includes(report.kind) || !Array.isArray(report.rows)) throw new UserError("Jenis laporan Zahir tidak dikenali.");
@@ -50,7 +50,7 @@ export async function saveCompare(_prev: FormState, form: FormData): Promise<For
 /** Review satu baris: oke (sudah dicek, tidak perlu tindakan) / koreksi (perlu dibetulkan) / belum, dengan catatan. */
 export async function reviewItem(_prev: FormState, form: FormData): Promise<FormState> {
   const res = await guard(async () => {
-    const user = await requireModule("keuangan");
+    const user = await requireModuleWrite("keuangan");
     const id = String(form.get("id") ?? "");
     const review = String(form.get("review") ?? "");
     if (!["oke", "koreksi", "belum"].includes(review)) throw new UserError("Pilih hasil review.");
@@ -67,7 +67,7 @@ export async function reviewItem(_prev: FormState, form: FormData): Promise<Form
 }
 
 export async function deleteRun(id: string): Promise<{ ok?: string; error?: string }> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const db = await getDb();
   await db.run(sql`delete from zh_compare_items where run_id = ${id}`);
   await db.run(sql`delete from zh_compare_runs where id = ${id}`);

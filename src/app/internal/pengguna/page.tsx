@@ -3,7 +3,7 @@ import { DeleteButton } from "@/components/admin/DeleteButton";
 import { getDb, schema } from "@/db";
 import { requireOwner } from "@/lib/auth";
 import { tanggal } from "@/lib/format";
-import { formatPhone, normalizeRoles, ROLE_SHORT, ROLES, type Role } from "@/lib/roles";
+import { formatPhone, normalizeRoles, ROLE_SHORT, ROLES, titlesOf, type Role } from "@/lib/roles";
 import { deleteUser, removeUserPin } from "../actions/users";
 import { EditUser, NewUserForm, type DriverOption } from "./UserForms";
 import { signatureUrl } from "@/lib/format";
@@ -91,6 +91,7 @@ export default async function Pengguna() {
                   <tr key={u.id}>
                     <td style={{ fontWeight: 700 }}>
                       {u.name}
+                      <div className="small muted" style={{ fontWeight: 400 }}>{titlesOf({ roles, jobTitle: u.jobTitle, signTitle: u.signTitle }).job}</div>
                       {u.id === me.id && <span className="badge badge-on" style={{ marginLeft: 8 }}>Anda</span>}
                     </td>
                     <td className="small">
@@ -110,7 +111,7 @@ export default async function Pengguna() {
                       <div className="role-badges">
                         {roles.length ? roles.map((r) => <span key={r} className={`badge role-${r}`}>{ROLE_SHORT[r]}{r === "sopir" && u.driverId ? `: ${driverName.get(u.driverId) ?? "?"}` : ""}</span>) : <span className="muted small">Tanpa akses</span>}
                       </div>
-                      <EditUser user={{ id: u.id, name: u.name, email: u.email, phone: u.phone, roles, driverId: u.driverId, signatureUrl: signatureUrl(u.signatureKey) }} drivers={driverOptions} self={u.id === me.id} />
+                      <EditUser user={{ id: u.id, name: u.name, email: u.email, phone: u.phone, roles, driverId: u.driverId, signatureUrl: signatureUrl(u.signatureKey), jobTitle: u.jobTitle, signTitle: u.signTitle }} drivers={driverOptions} self={u.id === me.id} />
                     </td>
                     <td>{tanggal(u.createdAt)}</td>
                     <td className="num">{u.id !== me.id && <DeleteButton action={deleteUser.bind(null, u.id)} confirmText={`Hapus akses ${u.name}?`} />}</td>

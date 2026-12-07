@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { and, eq, isNull } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
-import { requirePerm } from "@/lib/auth";
+import { requirePermWrite } from "@/lib/auth";
 import { guard, UserError } from "@/lib/erp/server";
 import { logActivity } from "@/lib/ops/activity";
 import { closeStaleShifts, currentShift } from "@/lib/ops/duty";
@@ -14,7 +14,7 @@ const s = schema.dutyShifts;
 
 /** Mulai piket (absen). Tiap akun hanya boleh punya satu shift yang berjalan; shift basi (> 24 jam) ditutup dulu. */
 export async function startDuty(_prev: FormState, _form: FormData): Promise<FormState> {
-  const me = await requirePerm("piket");
+  const me = await requirePermWrite("piket");
   const res = await guard(async () => {
     const db = await getDb();
     await closeStaleShifts(db, me.id);
@@ -30,7 +30,7 @@ export async function startDuty(_prev: FormState, _form: FormData): Promise<Form
 
 /** Selesai piket dengan catatan serah terima untuk petugas berikutnya (opsional, maks 500 huruf). */
 export async function endDuty(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("piket");
+  const me = await requirePermWrite("piket");
   const note = String(form.get("handoverNote") ?? "").trim().slice(0, 500);
   const res = await guard(async () => {
     const db = await getDb();

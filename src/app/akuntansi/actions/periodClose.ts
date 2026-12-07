@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireModuleWrite, requireModule } from "@/lib/auth";
 import { analyzePeriod, auditData, auditLines, buildSnapshot, closeState } from "@/lib/erp/periodClose";
 import { isPeriod, MIN_REASON, periodRange } from "@/lib/erp/periodCloseCore";
 import { guard, runBatch, UserError } from "@/lib/erp/server";
@@ -16,7 +16,7 @@ import { logActivity } from "@/lib/ops/activity";
 import { can } from "@/lib/roles";
 
 async function closer() {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   if (!can(me.roles, "tutup_buku")) throw new UserError("Hanya pengguna dengan peran Tutup Buku (diberikan pemilik) yang boleh menutup atau membuka kembali buku.");
   return me;
 }

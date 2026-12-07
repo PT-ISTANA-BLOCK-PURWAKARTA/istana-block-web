@@ -8,10 +8,13 @@ export const dynamic = "force-dynamic";
 
 // Anak perusahaan, terpisah dari Operasional Pabrik & keuangan IB: Ekspedisi Istana Block (PIC Kendaraan: Cepi),
 // Proyek U-Ditch & IBN (CV. Istana Bangun Nusantara, PIC: Lina). Memakai navbar atas horizontal & kartu bento tema Istana Block.
-const EKSPEDISI: Perm[] = ["ekspedisi", "keuangan"];
-const UDITCH: Perm[] = ["uditch", "keuangan"];
+// Keuangan IB tidak lagi membuka Anak Perusahaan (keputusan pemilik 07/12); pimpinan melihat lewat "lihat_anak".
+const EKSPEDISI: Perm[] = ["ekspedisi", "lihat_anak"];
+const UDITCH: Perm[] = ["uditch", "lihat_anak"];
+const BERTUGAS: Perm[] = ["ekspedisi", "uditch", "lihat_anak"];
 const ITEMS: ShellItem[] = [
   { href: "/anak-usaha", label: "Ringkasan", icon: "home" },
+  { href: "/anak-usaha/kendaraan-bertugas", label: "Kendaraan bertugas", group: "Ekspedisi Istana Block", icon: "truck", perm: BERTUGAS },
   { href: "/anak-usaha/menu/ekspedisi", label: "Semua menu Ekspedisi", group: "Ekspedisi", icon: "menu", perm: EKSPEDISI },
   { href: "/anak-usaha/biaya-armada", label: "Biaya Armada", group: "Ekspedisi", icon: "car", perm: EKSPEDISI },
   { href: "/anak-usaha/invoice-angkutan", label: "Invoice Angkutan", group: "Ekspedisi", icon: "invoice", perm: EKSPEDISI },

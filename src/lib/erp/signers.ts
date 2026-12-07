@@ -2,12 +2,17 @@
 import { sql } from "drizzle-orm";
 import type { getDb } from "@/db";
 import type { Signer } from "@/lib/erp/quotation";
+import { normalizeRoles, titlesOf } from "@/lib/roles";
 
 export async function documentSigners(db: Awaited<ReturnType<typeof getDb>>): Promise<Signer[]> {
-  const rows = await db.all<{ id: number; name: string; roles: string; signature_key: string | null }>(
-    sql`select id, name, roles, signature_key from users where email is not null and (roles like '%"owner"%' or roles like '%"keuangan"%' or roles like '%"pimpinan"%') order by name`,
+  const rows = await db.all<{ id: number; name: string; roles: string; signature_key: string | null; job_title: string; sign_title: string }>(
+    sql`select id, name, roles, signature_key, job_title, sign_title from users where email is not null and (roles like '%"owner"%' or roles like '%"keuangan"%' or roles like '%"pimpinan"%') order by name`,
   );
-  return rows.map((r) => ({ id: r.id, name: r.name, title: r.roles.includes('"pimpinan"') ? "Pimpinan" : "Head Office", hasSignature: Boolean(r.signature_key) }));
+  return rows.map((r) => {
+    let roles: unknown = [];
+    try { roles = JSON.parse(r.roles); } catch { roles = []; }
+    return { id: r.id, name: r.name, title: titlesOf({ roles: normalizeRoles(roles), jobTitle: r.job_title, signTitle: r.sign_title }).sign, hasSignature: Boolean(r.signature_key) };
+  });
 }
 
 /** Nama barang untuk saran isian: barang aktif di data persediaan. */

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getDb, getEnv, schema } from "@/db";
-import { can, canOpen, effectiveRoles, homeFor, moduleOf, normalizeRoles, type ModuleKey, type Perm, type Role, type Via } from "./roles";
+import { can, canOpen, canWrite, effectiveRoles, homeFor, MODULE_WRITE, moduleOf, normalizeRoles, type ModuleKey, type Perm, type Role, type Via } from "./roles";
 import { SESSION_COOKIE, verifySession } from "./session";
 
 export type CurrentUser = {
@@ -114,7 +114,47 @@ export async function requirePerm(...perms: Perm[]) {
  */
 export async function requireAnak(...perms: Perm[]) {
   const user = await requireModule("anak");
-  if (!perms.some((p) => can(user.roles, p))) denied(user);
+  if (!perms.some((p) => can(user.roles, p)) && !can(user.roles, "lihat_anak")) denied(user);
+  return user;
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Versi "ubah data" untuk SERVER ACTION. Halaman memakai requireModule/requirePerm/requireAnak (boleh melihat);
+ * aksi simpan/ubah/hapus memakai versi *Write di bawah, sehingga akun hanya-lihat (pimpinan di Keuangan,
+ * Situs, Anak Perusahaan; keputusan pemilik 07/12) ditolak dengan pesan, bukan diam-diam mengubah data.
+ * ------------------------------------------------------------------------------------------- */
+
+/** Akun hanya-lihat mencoba mengubah data: kembali ke beranda aplikasi dengan pesan "hanya bisa melihat". */
+function readOnlyDenied(module: ModuleKey): never {
+  redirect(`${moduleOf(module).href}?e=lihat`);
+}
+
+/** Aksi di aplikasi: boleh membuka DAN boleh mengubah. `allow` = izin tulis tambahan (mis. "penawaran"). */
+export async function requireModuleWrite(module: ModuleKey, opts: { allow?: Perm[] } = {}) {
+  const user = await requireModule(module);
+  if (![...MODULE_WRITE[module], ...(opts.allow ?? [])].some((p) => canWrite(user.roles, p))) readOnlyDenied(module);
+  return user;
+}
+
+export async function requireAdminWrite() {
+  return requireModuleWrite("web");
+}
+
+export async function requireAnyModuleWrite(...modules: ModuleKey[]) {
+  const user = await requireAnyModule(...modules);
+  if (!modules.some((m) => MODULE_WRITE[m].some((p) => canWrite(user.roles, p)))) readOnlyDenied(modules[0]);
+  return user;
+}
+
+export async function requirePermWrite(...perms: Perm[]) {
+  const user = await requirePerm(...perms);
+  if (!perms.some((p) => canWrite(user.roles, p))) readOnlyDenied("operasional");
+  return user;
+}
+
+export async function requireAnakWrite(...perms: Perm[]) {
+  const user = await requireAnak(...perms);
+  if (!perms.some((p) => canWrite(user.roles, p))) readOnlyDenied("anak");
   return user;
 }
 

@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
 import { accountGroups, contactKinds, itemKinds, productLines, productionMethods } from "@/db/erp";
-import { requireModule, requirePerm } from "@/lib/auth";
+import { requireModuleWrite, requirePermWrite } from "@/lib/auth";
 import { FIN_DEFAULTS, guard, nextContactCode, UserError } from "@/lib/erp/server";
 import { parseQty, parseRupiah } from "@/lib/erp/util";
 
@@ -29,7 +29,7 @@ const ContactInput = z.object({
 });
 
 export async function saveContact(back: string, _prev: FormState, form: FormData): Promise<FormState> {
-  await requirePerm("keuangan", "pesanan");
+  await requirePermWrite("keuangan", "pesanan");
   const id = String(form.get("id") ?? "");
   const p = ContactInput.safeParse(Object.fromEntries(form));
   if (!p.success) return { error: p.error.issues[0]?.message ?? "Data tidak valid." };
@@ -45,7 +45,7 @@ export async function saveContact(back: string, _prev: FormState, form: FormData
 }
 
 export async function deleteContact(back: string, id: string) {
-  await requirePerm("keuangan", "pesanan");
+  await requirePermWrite("keuangan", "pesanan");
   const db = await getDb();
   const used = await db.get<{ n: number }>(sql`
     select (select count(*) from fin_invoices where contact_id = ${id}) + (select count(*) from fin_bills where contact_id = ${id})
@@ -71,7 +71,7 @@ const ItemInput = z.object({
 });
 
 export async function saveItem(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const id = String(form.get("id") ?? "");
   const p = ItemInput.safeParse(Object.fromEntries(form));
   if (!p.success) return { error: p.error.issues[0]?.message ?? "Data tidak valid." };
@@ -110,7 +110,7 @@ export async function saveItem(_prev: FormState, form: FormData): Promise<FormSt
 }
 
 export async function deleteItem(id: string) {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const db = await getDb();
   const used = await db.get<{ n: number }>(sql`
     select (select count(*) from fin_invoice_lines where item_id = ${id}) + (select count(*) from fin_bill_lines where item_id = ${id})
@@ -138,7 +138,7 @@ function itemNameFrom(productName: string, group: string, variant: string) {
 
 /** Buat barang dari tabel harga produk website (satu baris harga = satu barang). Barang yang kodenya sudah ada dilewati. */
 export async function importItemsFromProducts(_prev: FormState): Promise<FormState> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const db = await getDb();
   const products = await db.select().from(schema.products);
   const existing = new Set((await db.select({ code: schema.items.code }).from(schema.items)).map((r) => r.code));
@@ -171,7 +171,7 @@ const AccountInput = z.object({
 });
 
 export async function saveAccount(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const id = String(form.get("id") ?? "");
   const p = AccountInput.safeParse(Object.fromEntries(form));
   if (!p.success) return { error: p.error.issues[0]?.message ?? "Data tidak valid." };
@@ -188,7 +188,7 @@ export async function saveAccount(_prev: FormState, form: FormData): Promise<For
 }
 
 export async function deleteAccount(id: string) {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const db = await getDb();
   const acc = await db.query.accounts.findFirst({ where: eq(schema.accounts.id, id) });
   if (!acc || acc.systemKey) return;
@@ -201,7 +201,7 @@ export async function deleteAccount(id: string) {
 /* ------------------------------------------------------------ pengaturan keuangan */
 
 export async function saveFinSettings(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const r = await guard(async () => {
     const vals: Record<string, string> = {};
     // fin_lock_date TIDAK diubah di sini: hanya lewat Tutup Buku (izin tutup_buku, tercatat & beralasan).
@@ -222,7 +222,7 @@ export async function saveFinSettings(_prev: FormState, form: FormData): Promise
 
 /** "Baru" di jendela Data Nama (form kas): tambah kontak cepat, ID otomatis CUST-/VNDR-/EMPL-. */
 export async function quickContact(name: string, kind: string): Promise<{ error: string } | { id: string; code: string; name: string; kind: string }> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const n = String(name ?? "").trim().replace(/\s+/g, " ").toUpperCase();
   if (n.length < 2 || n.length > 120) return { error: "Nama minimal 2 huruf." };
   if (!(contactKinds as readonly string[]).includes(kind)) return { error: "Tipe tidak valid." };

@@ -7,7 +7,7 @@ import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { pageKinds } from "@/db/schema";
 import type { FormState } from "@/components/admin/FormMessage";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminWrite } from "@/lib/auth";
 import { slugify } from "@/lib/format";
 import { deleteImage, saveImage, UploadError } from "@/lib/media";
 import { pageSlugProblem } from "@/lib/pages";
@@ -23,7 +23,7 @@ const PageInput = z.object({
 });
 
 export async function savePage(_prev: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
+  await requireAdminWrite();
   const id = Number(form.get("id")) || null;
   const parsed = PageInput.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." };
@@ -76,7 +76,7 @@ export async function savePage(_prev: FormState, form: FormData): Promise<FormSt
 }
 
 export async function deletePage(id: number) {
-  await requireAdmin();
+  await requireAdminWrite();
   const db = await getDb();
   const p = await db.query.pages.findFirst({ where: eq(schema.pages.id, id) });
   if (!p) return;

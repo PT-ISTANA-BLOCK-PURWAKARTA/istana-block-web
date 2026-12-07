@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
 import type { PurchaseLetterItem } from "@/db/erp";
-import { requireModule } from "@/lib/auth";
+import { requireModuleWrite } from "@/lib/auth";
 import { guard, UserError } from "@/lib/erp/server";
 import { isDate } from "@/lib/erp/util";
 import { logActivity } from "@/lib/ops/activity";
@@ -24,7 +24,7 @@ const amount = (v: unknown) => {
 };
 
 async function requireOffice() {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   if (!canPurchaseLetters(me.roles)) throw new UserError("Surat pesanan hanya dibuat Keuangan.");
   return me;
 }

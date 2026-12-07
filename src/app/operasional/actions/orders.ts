@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { FormState } from "@/components/admin/FormMessage";
 import { isPosted } from "@/components/ops/delivery/status";
 import { getDb, schema } from "@/db";
-import { requirePerm } from "@/lib/auth";
+import { requirePermWrite, requirePerm } from "@/lib/auth";
 import { assertLive } from "@/lib/erp/archive";
 import { docTotals } from "@/lib/erp/docs";
 import { SQL_OPEN, refreshOrderStatus, reopenStatus, repostDelivery, unpostDeliveryOps } from "@/lib/erp/ops";
@@ -25,7 +25,7 @@ const EPS = 1e-9;
 const text = (form: FormData, key: string, max: number) => String(form.get(key) ?? "").trim().slice(0, max);
 
 export async function saveOrder(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("pesanan");
+  const me = await requirePermWrite("pesanan");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -126,7 +126,7 @@ export async function saveOrder(_prev: FormState, form: FormData): Promise<FormS
 
 /** Ubah status pesanan: konfirmasi, selesai (tutup sisa), atau buka kembali. Batal & hapus lewat cancelOrder / deleteOrder (wajib alasan). */
 export async function setOrderStatus(id: string, to: "konfirmasi" | "selesai" | "buka"): Promise<FormState> {
-  const me = await requirePerm("pesanan");
+  const me = await requirePermWrite("pesanan");
   const res = await guard(async () => {
     const db = await getDb();
     const o = await db.query.orders.findFirst({ where: eq(schema.orders.id, id) });
@@ -175,7 +175,7 @@ const reasonOf = (form: FormData, what: string) => {
  * dan sopirnya diberi push "Dibatalkan".
  */
 export async function cancelOrder(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("pesanan");
+  const me = await requirePermWrite("pesanan");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -217,7 +217,7 @@ export async function cancelOrder(_prev: FormState, form: FormData): Promise<For
  * foto bukti, dan belum difaktur. Jejaknya (snapshot ringkas, tanpa harga) disimpan di ops_order_deletions dalam batch yang sama.
  */
 export async function deleteOrder(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("pesanan");
+  const me = await requirePermWrite("pesanan");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -330,7 +330,7 @@ export type ImportInput = z.input<typeof ImportSchema>;
  * "dijadwalkan" untuk seluruh qty dan sopir diberi push tugas baru.
  */
 export async function importFromInvoice(raw: ImportInput): Promise<{ error: string } | { id: string; number: string; deliveryNumber: string | null }> {
-  const me = await requirePerm("pesanan");
+  const me = await requirePermWrite("pesanan");
   return guard(async () => {
     const p = ImportSchema.safeParse(raw);
     if (!p.success) throw new UserError(p.error.issues[0]?.message ?? "Data impor tidak valid.");

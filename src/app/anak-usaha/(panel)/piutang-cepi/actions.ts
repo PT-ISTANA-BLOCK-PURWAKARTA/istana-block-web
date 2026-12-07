@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { requireAnak } from "@/lib/auth";
+import { requireAnakWrite } from "@/lib/auth";
 import { can } from "@/lib/roles";
 
 const TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
@@ -11,7 +11,7 @@ const JENIS = ["pinjam", "bayar"] as const;
 
 /** Keuangan: pinjam & bayar. Cepi (izin ekspedisi): hanya mencatat pinjaman sendiri. */
 async function boleh(jenis?: string) {
-  const user = await requireAnak("ekspedisi", "keuangan");
+  const user = await requireAnakWrite("ekspedisi", "keuangan");
   if (can(user.roles, "keuangan")) return user;
   if (can(user.roles, "ekspedisi") && (jenis === undefined || jenis === "pinjam")) return user;
   throw new Error("Cepi hanya bisa mencatat pinjaman — pembayaran dicatat Keuangan.");

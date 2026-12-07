@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { getDb, getEnv, schema } from "@/db";
-import { requirePerm } from "@/lib/auth";
+import { requirePermWrite } from "@/lib/auth";
 import { can, type Role } from "@/lib/roles";
 import { isDate, parseQty, parseRupiah } from "@/lib/erp/util";
 import { saveImage, UploadError } from "@/lib/media";
@@ -52,11 +52,11 @@ function revalidateFleet(): void {
 }
 
 async function requireEditPerm() {
-  return requirePerm("keuangan", "pengiriman", "ekspedisi");
+  return requirePermWrite("keuangan", "pengiriman", "ekspedisi");
 }
 
 async function requireApprovePerm() {
-  return requirePerm("keuangan", "laporan", "ttd_pimpinan", "setujui_qc");
+  return requirePermWrite("keuangan", "laporan", "ttd_pimpinan", "setujui_qc");
 }
 
 function str(v: FormDataEntryValue | null | undefined): string {

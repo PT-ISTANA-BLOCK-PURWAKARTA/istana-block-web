@@ -122,11 +122,12 @@ export async function markUnread(id: string) {
 
 /** Hapus permanen dari Sampah (email + lampiran di R2). Hanya pemilik. */
 export async function deleteMailForever(id: string) {
-  const { user } = await requireMail();
+  const { user, boxes } = await requireMail();
   if (!isMailOwner(user)) return { error: "Hanya pemilik yang boleh menghapus permanen." };
   const db = await getDb();
-  const m = await db.get<{ folder: string; attachments: string; raw_key: string | null }>(sql`select folder, attachments, raw_key from mail_messages where id = ${id}`);
-  if (!m || m.folder !== "sampah") return { error: "Hanya email di Sampah yang bisa dihapus permanen." };
+  const m = await db.get<{ folder: string; attachments: string; raw_key: string | null; mailbox: string }>(sql`select folder, attachments, raw_key, mailbox from mail_messages where id = ${id}`);
+  if (!m || !canUseBox(boxes, m.mailbox)) return { error: "Email tidak ditemukan." };
+  if (m.folder !== "sampah") return { error: "Hanya email di Sampah yang bisa dihapus permanen." };
   const env = await getEnv();
   const keys = [...(JSON.parse(m.attachments || "[]") as MailAttachment[]).map((a) => a.key), m.raw_key, `mail/${id}/isi.html`].filter(Boolean) as string[];
   await env.MEDIA.delete(keys);

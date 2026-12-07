@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { eq, sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
-import { requireAnyModule } from "@/lib/auth";
+import { requireAnyModuleWrite } from "@/lib/auth";
 import { deliveryNoteNumber } from "@/lib/erp/deliveryNote";
 import { guard, parseRows, UserError } from "@/lib/erp/server";
 import { isDate } from "@/lib/erp/util";
@@ -16,7 +16,7 @@ import { can } from "@/lib/roles";
 
 /** Keuangan: semua surat jalan manual. PIC U-Ditch (Lina): hanya Surat Jalan IBN (proyek U-Ditch). */
 async function editor(issuer: string) {
-  const me = await requireAnyModule("keuangan", "anak");
+  const me = await requireAnyModuleWrite("keuangan", "anak");
   if (!can(me.roles, "keuangan") && !(issuer === "ibn" && can(me.roles, "uditch"))) throw new UserError(issuer === "ibn" ? "Surat Jalan IBN hanya dibuat PIC U-Ditch (Lina) atau Keuangan." : "Hanya kantor/keuangan yang boleh membuat surat jalan.");
   return me;
 }

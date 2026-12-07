@@ -5,7 +5,7 @@ import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
-import { requirePerm } from "@/lib/auth";
+import { requirePermWrite } from "@/lib/auth";
 import { logActivity } from "@/lib/ops/activity";
 
 const str = (max: number) => z.string().trim().max(max).default("");
@@ -23,7 +23,7 @@ const VehicleInput = z.object({
 });
 
 export async function saveVehicle(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("pengiriman");
+  const me = await requirePermWrite("pengiriman");
   const p = VehicleInput.safeParse(Object.fromEntries(form));
   if (!p.success) return { error: p.error.issues[0]?.message ?? "Data tidak valid." };
   const id = String(form.get("id") ?? "");
@@ -50,7 +50,7 @@ export async function saveVehicle(_prev: FormState, form: FormData): Promise<For
 }
 
 export async function deleteVehicle(id: string): Promise<FormState> {
-  const me = await requirePerm("pengiriman");
+  const me = await requirePermWrite("pengiriman");
   const db = await getDb();
   const v = await db.query.vehicles.findFirst({ where: eq(schema.vehicles.id, id) });
   const used = await db.get<{ n: number }>(sql`select count(*) n from ops_deliveries where vehicle_id = ${id}`);
@@ -70,7 +70,7 @@ const DriverInput = z.object({
 });
 
 export async function saveDriver(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("pengiriman");
+  const me = await requirePermWrite("pengiriman");
   const p = DriverInput.safeParse(Object.fromEntries(form));
   if (!p.success) return { error: p.error.issues[0]?.message ?? "Data tidak valid." };
   const id = String(form.get("id") ?? "");
@@ -83,7 +83,7 @@ export async function saveDriver(_prev: FormState, form: FormData): Promise<Form
 }
 
 export async function deleteDriver(id: string): Promise<FormState> {
-  const me = await requirePerm("pengiriman");
+  const me = await requirePermWrite("pengiriman");
   const db = await getDb();
   const d = await db.query.drivers.findFirst({ where: eq(schema.drivers.id, id) });
   const used = await db.get<{ n: number }>(sql`select count(*) n from ops_deliveries where driver_id = ${id}`);

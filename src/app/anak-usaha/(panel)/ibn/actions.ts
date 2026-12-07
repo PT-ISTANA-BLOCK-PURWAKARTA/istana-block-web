@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { eq, sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
-import { requireAnak } from "@/lib/auth";
+import { requireAnakWrite } from "@/lib/auth";
 import { guard, parseRows, UserError } from "@/lib/erp/server";
 import { isDate, parseRupiah } from "@/lib/erp/util";
 import { guessIbnService, IBN_ACCOUNT_LABEL, IBN_SERVICE_KIND_LABEL, IBN_VEHICLES, isIbnAkun } from "@/lib/ops/ibnCash";
@@ -23,7 +23,7 @@ const serviceFields = (akun: string | null, text: string) => {
   return { vehicle: g.vehicle, serviceKind: g.serviceKind, repairer: g.repairer };
 };
 async function editor() {
-  const user = await requireAnak("uditch", "keuangan");
+  const user = await requireAnakWrite("uditch", "keuangan");
   if (!can(user.roles, "keuangan") && !can(user.roles, "uditch")) throw new UserError("Hanya PIC IBN / U-Ditch (Lina) atau Keuangan yang boleh mengisi buku kas IBN.");
   return user;
 }

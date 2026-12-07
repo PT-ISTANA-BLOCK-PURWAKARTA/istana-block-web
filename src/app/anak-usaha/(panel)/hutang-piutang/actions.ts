@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb } from "@/db";
-import { requireAnak } from "@/lib/auth";
+import { requireAnakWrite } from "@/lib/auth";
 import { guard, UserError } from "@/lib/erp/server";
 import { isDate, parseRupiah } from "@/lib/erp/util";
 import { CATEGORY_BY_CODE, type UditchCategoryCode } from "@/lib/ops/uditch";
@@ -16,7 +16,7 @@ import { can } from "@/lib/roles";
 
 const PATH = "/anak-usaha/hutang-piutang";
 async function editor() {
-  const user = await requireAnak("uditch", "keuangan");
+  const user = await requireAnakWrite("uditch", "keuangan");
   if (!can(user.roles, "keuangan") && !can(user.roles, "uditch")) throw new UserError("Hanya PIC U-Ditch (Lina) atau Keuangan yang boleh mengubah hutang U-Ditch.");
   return user;
 }

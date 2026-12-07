@@ -5,7 +5,7 @@
 // langsung direkam + dijurnal seperti form Kas biasa. Nomor melanjutkan nomor terakhir per jenis.
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireModuleWrite } from "@/lib/auth";
 import { assertOpen, getFinSettings, guard, journalOps, loadAccounts, nextCashNumber, runBatch, UserError, type JLine } from "@/lib/erp/server";
 import { isDate } from "@/lib/erp/util";
 
@@ -14,7 +14,7 @@ export type CashBatchRow = { kind: "masuk" | "keluar"; date: string; cashAccount
 const rupiah = (s: string) => { const v = Number(String(s ?? "").replace(/[^\d,-]/g, "").replace(",", ".")); return Number.isFinite(v) ? Math.round(v) : 0; };
 
 export async function saveCashBatch(rows: CashBatchRow[]): Promise<{ ok?: string; error?: string; numbers?: string[] }> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const filled = (rows ?? []).filter((r) => r && (rupiah(r.amount) || r.memo?.trim() || r.accountId));

@@ -8,7 +8,7 @@ import { isOffice, parseWibLocal } from "@/components/ops/receipts/util";
 import { MAX_READING, readingOf, siltPercentOf } from "@/components/ops/sand/util";
 import { getDb, schema } from "@/db";
 import { MAX_SILT_PERCENT, readingUnits, sandDecisions, skipLevels, type ReadingUnit, type SandDecision, type SandEdit, type SkipLevel } from "@/db/erp";
-import { requirePerm } from "@/lib/auth";
+import { requirePermWrite } from "@/lib/auth";
 import { chunk, guard, runBatch, UserError } from "@/lib/erp/server";
 import { deleteImage, saveImage, UploadError } from "@/lib/media";
 import { logActivity } from "@/lib/ops/activity";
@@ -63,7 +63,7 @@ const syncReceipt = (db: Awaited<ReturnType<typeof getDb>>, receiptId: string | 
  * Bila "isi hasil sekarang" dicentang, pembacaan diisi dan uji langsung selesai.
  */
 export async function startSandTest(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("uji_pasir");
+  const me = await requirePermWrite("uji_pasir");
   const uploaded: string[] = [];
   const res = await guard(async () => {
     await requireShift(me);
@@ -146,7 +146,7 @@ export async function startSandTest(_prev: FormState, form: FormData): Promise<F
 
 /** Selesaikan draft setelah mengendap: pembacaan, foto akhir, keputusan. Hanya akun yang memulainya. */
 export async function completeSandTest(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("uji_pasir");
+  const me = await requirePermWrite("uji_pasir");
   const uploaded: string[] = [];
   const res = await guard(async () => {
     await requireShift(me);
@@ -196,7 +196,7 @@ export async function completeSandTest(_prev: FormState, form: FormData): Promis
 
 /** Hapus draft milik akun sendiri (uji yang sudah selesai tidak bisa dihapus dari sini). */
 export async function deleteSandDraft(id: string): Promise<FormState> {
-  const me = await requirePerm("uji_pasir");
+  const me = await requirePermWrite("uji_pasir");
   const res = await guard(async () => {
     const db = await getDb();
     const row = await db.query.sandTests.findFirst({ where: eq(t.id, id) });
@@ -215,7 +215,7 @@ export async function deleteSandDraft(id: string): Promise<FormState> {
 
 /** Lewati uji lumpur bahan baku (mis. pasir pantai): kondisi lumpur menurut pengamatan + alasan wajib. Tanpa data uji. */
 export async function skipSandTest(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("uji_pasir");
+  const me = await requirePermWrite("uji_pasir");
   const res = await guard(async () => {
     await requireShift(me);
     const level = String(form.get("level") ?? "") as SkipLevel;
@@ -243,7 +243,7 @@ export async function skipSandTest(_prev: FormState, form: FormData): Promise<Fo
 
 /** Batalkan skip: barang kembali ke daftar yang perlu diuji. */
 export async function unskipSandTest(receiptId: string): Promise<FormState> {
-  const me = await requirePerm("uji_pasir");
+  const me = await requirePermWrite("uji_pasir");
   const res = await guard(async () => {
     const db = await getDb();
     const receipt = await db.query.goodsReceipts.findFirst({ where: eq(schema.goodsReceipts.id, receiptId) });
@@ -268,7 +268,7 @@ export async function unskipSandTest(receiptId: string): Promise<FormState> {
  * Setelah diubah ketiga TTD direset dan perlu diulang.
  */
 export async function editSandResult(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("uji_pasir");
+  const me = await requirePermWrite("uji_pasir");
   const uploaded: string[] = [];
   const res = await guard(async () => {
     const db = await getDb();
@@ -342,7 +342,7 @@ export type AckLevel = keyof typeof ACK_LEVELS;
 export async function ackSandTests(level: AckLevel, ids: string[]): Promise<FormState> {
   const cfg = ACK_LEVELS[level];
   if (!cfg) return { error: "Tingkat tanda tangan tidak dikenal." };
-  const me = await requirePerm(cfg.perm);
+  const me = await requirePermWrite(cfg.perm);
   const res = await guard(async () => {
     if (!Array.isArray(ids) || !ids.length) throw new UserError("Tidak ada hasil uji yang dipilih.");
     const db = await getDb();

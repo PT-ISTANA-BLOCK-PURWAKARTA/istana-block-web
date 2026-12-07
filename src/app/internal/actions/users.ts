@@ -101,6 +101,19 @@ function tempPassword() {
   return Array.from(bytes, (b) => chars[b % chars.length]).join("");
 }
 
+/** Pemilik mengatur jabatan tampil & jabatan tanda tangan akun (kosong = mengikuti peran). */
+export async function updateUserTitles(id: number, _prev: FormState, form: FormData): Promise<FormState> {
+  await requireOwner();
+  const jobTitle = String(form.get("jobTitle") ?? "").trim().slice(0, 80);
+  const signTitle = String(form.get("signTitle") ?? "").trim().slice(0, 80);
+  const db = await getDb();
+  const user = await db.query.users.findFirst({ where: eq(schema.users.id, id) });
+  if (!user) return { error: "Akun tidak ditemukan." };
+  await db.update(schema.users).set({ jobTitle, signTitle }).where(eq(schema.users.id, id));
+  revalidatePath("/internal/pengguna");
+  return { ok: `Jabatan ${user.name} disimpan${jobTitle || signTitle ? "" : " (mengikuti peran)"}.` };
+}
+
 /**
  * Pemilik mengganti email / username login akun kantor. Password, peran & sesi tetap (sesi memakai id akun);
  * berikutnya akun ini masuk dengan email/username yang baru.

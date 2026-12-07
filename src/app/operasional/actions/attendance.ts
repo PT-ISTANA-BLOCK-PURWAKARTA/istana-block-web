@@ -7,7 +7,7 @@ import { and, eq } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
 import { workerPayTypes, workerStatuses } from "@/db/erp";
-import { requirePerm } from "@/lib/auth";
+import { requirePermWrite } from "@/lib/auth";
 import { guard, UserError } from "@/lib/erp/server";
 import { addDays, isDate } from "@/lib/erp/util";
 import { logActivity } from "@/lib/ops/activity";
@@ -61,7 +61,7 @@ function values(form: FormData) {
 
 /** Simpan absensi satu pekerja (baru / ubah). */
 export async function saveAttendance(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("absensi_pekerja");
+  const me = await requirePermWrite("absensi_pekerja");
   const res = await guard(async () => {
     const db = await getDb();
     const v = values(form);
@@ -81,7 +81,7 @@ export async function saveAttendance(_prev: FormState, form: FormData): Promise<
 }
 
 export async function deleteAttendance(id: string): Promise<FormState> {
-  const me = await requirePerm("absensi_pekerja");
+  const me = await requirePermWrite("absensi_pekerja");
   const res = await guard(async () => {
     const db = await getDb();
     const row = await db.query.workerAttendance.findFirst({ where: eq(schema.workerAttendance.id, id) });
@@ -96,7 +96,7 @@ export async function deleteAttendance(id: string): Promise<FormState> {
 
 /** Salin pekerja yang hadir kemarin (yang belum diabsen hari ini) dengan tugas & jenis upah yang sama. */
 export async function copyYesterday(day: string): Promise<FormState> {
-  const me = await requirePerm("absensi_pekerja");
+  const me = await requirePermWrite("absensi_pekerja");
   const res = await guard(async () => {
     if (!isDate(day)) throw new UserError("Tanggal tidak valid.");
     const db = await getDb();

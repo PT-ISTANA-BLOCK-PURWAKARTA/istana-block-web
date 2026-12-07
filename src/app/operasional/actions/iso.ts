@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb } from "@/db";
-import { requirePerm } from "@/lib/auth";
+import { requirePermWrite } from "@/lib/auth";
 import { guard, UserError } from "@/lib/erp/server";
 import { logActivity } from "@/lib/ops/activity";
 import { asUserError, deleteIsoRecord, saveIsoRecord, saveIsoSupplement, setObjective, signIsoRecord } from "@/lib/ops/iso";
@@ -41,7 +41,7 @@ const toNumber = (v: FormDataEntryValue | null) => {
 
 /** Simpan (baru/ubah) baris form yang diisi langsung. */
 export async function saveIsoRecordAction(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("iso", "insiden");
+  const me = await requirePermWrite("iso", "insiden");
   const code = String(form.get("code") ?? "");
   const id = String(form.get("id") ?? "") || undefined;
   const res = await guard(async () => {
@@ -56,7 +56,7 @@ export async function saveIsoRecordAction(_prev: FormState, form: FormData): Pro
 
 /** Lengkapi kolom putih pada baris yang datang dari data aplikasi. */
 export async function saveIsoSupplementAction(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("iso");
+  const me = await requirePermWrite("iso");
   const code = String(form.get("code") ?? "");
   const key = String(form.get("key") ?? "");
   const res = await guard(async () => {
@@ -71,7 +71,7 @@ export async function saveIsoSupplementAction(_prev: FormState, form: FormData):
 
 /** Hapus baris isian langsung (pembuat atau kantor). */
 export async function deleteIsoRecordAction(id: string, back: string): Promise<FormState> {
-  const me = await requirePerm("iso");
+  const me = await requirePermWrite("iso");
   const res = await guard(async () => {
     const db = await getDb();
     const row = await asUserError(() => deleteIsoRecord(db, me, id));
@@ -84,7 +84,7 @@ export async function deleteIsoRecordAction(id: string, back: string): Promise<F
 
 /** Isi/hapus angka Sasaran Mutu manual untuk satu bulan. */
 export async function saveObjectiveAction(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("iso");
+  const me = await requirePermWrite("iso");
   const clear = form.get("intent") === "hapus";
   const res = await guard(async () => {
     const db = await getDb();
@@ -104,7 +104,7 @@ export async function saveObjectiveAction(_prev: FormState, form: FormData): Pro
 
 /** Unggah satu foto untuk kolom foto form (maks. 5 MB); mengembalikan kunci berkas. */
 export async function uploadIsoPhoto(form: FormData): Promise<{ key?: string; error?: string }> {
-  await requirePerm("iso", "insiden");
+  await requirePermWrite("iso", "insiden");
   try {
     const key = await saveImage(form.get("file"), "iso");
     return key ? { key } : { error: "Pilih foto dulu." };
@@ -116,7 +116,7 @@ export async function uploadIsoPhoto(form: FormData): Promise<{ key?: string; er
 
 /** Tombol Paraf / TTD pada baris form. */
 export async function signIsoRecordAction(id: string, column: string): Promise<FormState> {
-  const me = await requirePerm("iso", "insiden", "setujui_qc", "ttd_pimpinan");
+  const me = await requirePermWrite("iso", "insiden", "setujui_qc", "ttd_pimpinan");
   const res = await guard(async () => {
     const db = await getDb();
     const out = await asUserError(() => signIsoRecord(db, me, { id, column }));
@@ -135,7 +135,7 @@ export async function signIsoRecordAction(id: string, column: string): Promise<F
  * jadwal berikutnya terhitung ulang); F-IB-14 = tindak lanjut rapat Closed. Keterangan Selesai terisi otomatis.
  */
 export async function completeIsoRecordAction(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePerm("iso");
+  const me = await requirePermWrite("iso");
   const code = String(form.get("code") ?? "");
   const id = String(form.get("id") ?? "");
   const res = await guard(async () => {

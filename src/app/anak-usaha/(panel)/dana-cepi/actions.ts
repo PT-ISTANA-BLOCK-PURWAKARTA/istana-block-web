@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { requireAnak } from "@/lib/auth";
+import { requireAnakWrite } from "@/lib/auth";
 import { DANA_CEPI_KINDS, type DanaCepiKind } from "@/lib/ops/danaCepi";
 import { can } from "@/lib/roles";
 
@@ -11,7 +11,7 @@ const TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Setoran & Pinjaman IB dicatat Keuangan; Pinjaman lain boleh dicatat Cepi sendiri. Lihat src/lib/ops/danaCepi.ts. */
 async function pengguna(kind: DanaCepiKind) {
-  const user = await requireAnak("ekspedisi", "keuangan");
+  const user = await requireAnakWrite("ekspedisi", "keuangan");
   if (!can(user.roles, "keuangan") && !(kind === "pinjaman_lain" && can(user.roles, "ekspedisi"))) throw new Error("Tidak berhak mencatat dana Cepi.");
   return user;
 }

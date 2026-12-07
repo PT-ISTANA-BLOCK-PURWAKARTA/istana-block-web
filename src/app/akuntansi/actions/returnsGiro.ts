@@ -7,7 +7,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
 import type { ReturnKind, ReturnSettlement } from "@/db/erp";
-import { requireModule } from "@/lib/auth";
+import { requireModuleWrite } from "@/lib/auth";
 import {
   assertOpen, chunk, deleteJournalOps, depositBalance, getFinSettings, guard, insertMany, journalOps, loadAccounts, nextCashNumber, nextNumber, parseRows, requireDate, runBatch, UserError,
   type DB, type JLine,
@@ -40,7 +40,7 @@ function recalcBills(db: DB, ids: string[]) {
 /* ============================================================ Retur */
 
 export async function saveReturn(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -135,7 +135,7 @@ export async function saveReturn(_prev: FormState, form: FormData): Promise<Form
 }
 
 export async function deleteReturn(id: string): Promise<Res> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const r = await db.query.returns.findFirst({ where: eq(schema.returns.id, id) });
@@ -163,7 +163,7 @@ export async function deleteReturn(id: string): Promise<Res> {
 
 /** Penjualan: uang muka pelanggan dikembalikan (Dr uang muka, Cr kas). Pembelian: pemasok mengembalikan uang muka (Dr kas, Cr uang muka). */
 export async function refundDeposit(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const kind = String(form.get("kind")) === "pembelian" ? "pembelian" : "penjualan";
@@ -204,7 +204,7 @@ export async function refundDeposit(_prev: FormState, form: FormData): Promise<F
  * paling lama (sisanya jadi uang muka); keluar = pembayaran ke pemasok dari "Giro Keluar (Belum Cair)", dialokasikan ke tagihan terlama.
  */
 export async function saveGiro(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const kind = String(form.get("kind")) === "keluar" ? "keluar" : "masuk";
@@ -263,7 +263,7 @@ async function giroOf(db: DB, id: string) {
 
 /** Cairkan: masuk = Dr bank, Cr Giro Masuk; keluar = Dr Giro Keluar, Cr bank. */
 export async function clearGiro(id: string, date: string, accountId: string): Promise<Res> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const g = await giroOf(db, id);
@@ -291,7 +291,7 @@ export async function clearGiro(id: string, date: string, accountId: string): Pr
 }
 
 export async function undoClearGiro(id: string): Promise<Res> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const g = await giroOf(db, id);
@@ -307,7 +307,7 @@ export async function undoClearGiro(id: string): Promise<Res> {
 
 /** Tolak/batal: penerimaan/pembayaran giro dihapus sehingga faktur kembali terbuka; catatan giro disimpan dengan status ditolak. */
 export async function rejectGiro(id: string, note: string): Promise<Res> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const g = await giroOf(db, id);
@@ -347,7 +347,7 @@ export async function rejectGiro(id: string, note: string): Promise<Res> {
 }
 
 export async function deleteGiro(id: string): Promise<Res> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const g = await giroOf(db, id);

@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { eq, sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
-import { requireAnyModule, requireModule } from "@/lib/auth";
+import { requireAnyModuleWrite, requireModuleWrite } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { guard, insertMany, nextNumber, parseRows, requireDate, runBatch, UserError } from "@/lib/erp/server";
 import { orderProgress } from "@/lib/erp/orders";
@@ -25,7 +25,7 @@ const wibMidnight = (day: string) => new Date(`${day}T00:00:00+07:00`);
 const STATUSES = ["draft", "terkirim", "diterima", "ditolak"];
 
 export async function saveQuotation(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requireModule("keuangan");
+  const me = await requireModuleWrite("keuangan", { allow: ["penawaran"] });
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -67,7 +67,7 @@ export async function saveQuotation(_prev: FormState, form: FormData): Promise<F
 }
 
 export async function setQuotationStatus(id: string, status: string): Promise<{ ok?: string; error?: string }> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan", { allow: ["penawaran"] });
   const res = await guard(async () => {
     if (!STATUSES.includes(status)) throw new UserError("Status tidak dikenal.");
     const db = await getDb();
@@ -79,7 +79,7 @@ export async function setQuotationStatus(id: string, status: string): Promise<{ 
 }
 
 export async function deleteQuotation(id: string): Promise<{ ok?: string; error?: string }> {
-  await requireModule("keuangan");
+  await requireModuleWrite("keuangan", { allow: ["penawaran"] });
   const res = await guard(async () => {
     const db = await getDb();
     const q = await db.query.quotations.findFirst({ where: eq(schema.quotations.id, id) });
@@ -103,8 +103,8 @@ const invoiceBase = (issuer: string) => (issuer === "eib" ? "/anak-usaha/invoice
  * Invoice U-Ditch PT. Istana Block (ud) dibuat PIC U-Ditch (Lina) atau Keuangan. Masing-masing hanya menyentuh invoice bagiannya.
  */
 async function invoiceEditor(issuer: string) {
-  if (issuer !== "eib" && issuer !== "ud" && issuer !== "ibn") return requireModule("keuangan");
-  const me = await requireAnyModule("anak", "keuangan");
+  if (issuer !== "eib" && issuer !== "ud" && issuer !== "ibn") return requireModuleWrite("keuangan");
+  const me = await requireAnyModuleWrite("anak", "keuangan");
   if (!can(me.roles, "keuangan") && !can(me.roles, issuer === "eib" ? "ekspedisi" : "uditch"))
     throw new UserError(issuer === "eib" ? "Invoice angkutan hanya dibuat PIC Kendaraan atau Keuangan." : "Invoice U-Ditch / IBN hanya dibuat PIC U-Ditch (Lina) atau Keuangan.");
   return me;
