@@ -1,5 +1,6 @@
 "use client";
 
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { changePassword, changePin, updateProfile } from "@/app/internal/actions/users";
@@ -18,10 +19,10 @@ export function PasswordForm() {
   return (
     <ActionForm action={changePassword} className="form-section" resetOnOk>
       <h2>Ganti password</h2>
-      <div className="field"><label htmlFor="pw-cur">Password saat ini</label><input id="pw-cur" name="current" type="password" autoComplete="current-password" required /></div>
+      <div className="field"><label htmlFor="pw-cur">Password saat ini</label><PasswordInput id="pw-cur" name="current" autoComplete="current-password" required /></div>
       <div className="form-grid">
-        <div className="field"><label htmlFor="pw-new">Password baru</label><input id="pw-new" name="next" type="password" autoComplete="new-password" minLength={6} required /></div>
-        <div className="field"><label htmlFor="pw-conf">Ulangi password baru</label><input id="pw-conf" name="confirm" type="password" autoComplete="new-password" minLength={6} required /></div>
+        <div className="field"><label htmlFor="pw-new">Password baru</label><PasswordInput id="pw-new" name="next" autoComplete="new-password" minLength={6} required /></div>
+        <div className="field"><label htmlFor="pw-conf">Ulangi password baru</label><PasswordInput id="pw-conf" name="confirm" autoComplete="new-password" minLength={6} required /></div>
       </div>
       <div><SubmitButton>Ganti password</SubmitButton></div>
     </ActionForm>

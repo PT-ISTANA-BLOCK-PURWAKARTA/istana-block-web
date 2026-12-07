@@ -1,3 +1,4 @@
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -40,11 +41,11 @@ export default async function GantiPassword({ searchParams }: { searchParams: Pr
             <label htmlFor="gp-new">
               Password baru <span className="help">minimal 6 karakter</span>
             </label>
-            <input id="gp-new" name="next" type="password" autoComplete="new-password" minLength={6} required />
+            <PasswordInput id="gp-new" name="next" autoComplete="new-password" minLength={6} required />
           </div>
           <div className="field">
             <label htmlFor="gp-confirm">Ulangi password baru</label>
-            <input id="gp-confirm" name="confirm" type="password" autoComplete="new-password" minLength={6} required />
+            <PasswordInput id="gp-confirm" name="confirm" autoComplete="new-password" minLength={6} required />
           </div>
           <div>
             <SubmitButton>Simpan &amp; lanjut</SubmitButton>

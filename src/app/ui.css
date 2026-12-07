@@ -630,3 +630,10 @@ textarea.ui-site-ctrl:focus {
 
 /* rte: teks panjang tanpa spasi di tabel artikel dipotong (tabel memakai table-layout: fixed). */
 .rte-content td, .rte-content th { overflow-wrap: anywhere; }
+
+/* ---------- Isian password dengan ikon mata (PasswordInput) ---------- */
+.pw-wrap { position: relative; width: 100%; }
+.pw-wrap > input { width: 100%; padding-right: 46px !important; }
+.pw-eye { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); display: grid; place-items: center; width: 38px; height: 34px; border: 0; border-radius: 7px; background: transparent; color: #8b93a3; cursor: pointer; }
+.pw-eye:hover, .pw-eye[aria-pressed="true"] { color: var(--biru); background: rgba(37, 65, 134, .07); }
+.pw-eye:focus-visible { outline: 2px solid var(--biru); outline-offset: 0; }
