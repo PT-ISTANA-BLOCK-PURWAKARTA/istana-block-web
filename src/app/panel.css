@@ -1655,3 +1655,136 @@ table.signs6 img { max-height: 44px; max-width: 100%; display: block; margin: 0 
 .mail-preview-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; background: #fff; border-bottom: 1px solid #e2e8f0; }
 .mail-preview-head b { flex: 1; min-width: 160px; }
 .mail-preview-pdf { width: 100%; height: 80vh; border: 0; background: #fff; }
+
+/* ---------- Password sementara (Internal → Pengguna) ---------- */
+.inline-form:has(> .alert, > .secret-wrap) { flex-wrap: wrap; }
+.inline-form > .alert, .inline-form > .secret-wrap { flex: 1 0 100%; }
+.secret-wrap { display: flex; flex-direction: column; gap: 10px; }
+.secret-box { border: 2px solid var(--biru-tua); border-radius: 14px; background: #fff; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 6px 18px -10px rgba(14, 42, 107, .45); }
+.secret-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.secret-label { font-weight: 700; font-size: 15px; color: var(--biru-tua); }
+.secret-login { font-size: 14px; color: var(--p-ink-2, #3e4a63); }
+.secret-login b { font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; font-size: 15px; color: var(--tinta); background: var(--p-head, #f5f6f9); border: 1px solid var(--p-line, #e2e5ec); border-radius: 6px; padding: 1px 6px; }
+.secret-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.secret-value { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 10px 12px; border-radius: 10px; background: #0e2a6b; background: var(--biru-tua); user-select: all; }
+.secret-group { display: inline-flex; gap: 4px; }
+.secret-char { display: inline-grid; place-items: center; width: 34px; height: 44px; border-radius: 6px; background: #fff; color: #10182b; font: 700 26px/1 ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, Menlo, monospace; font-variant-numeric: slashed-zero; font-feature-settings: "zero" 1; }
+.secret-char.is-digit { color: #b54708; background: #fff4e5; }
+.secret-char.is-upper { color: #1d4ed8; background: #e8eefa; }
+.secret-char.is-symbol { color: #6b21a8; background: #f3e8ff; }
+.secret-copy { min-height: 44px; padding: 0 20px; font-size: 15px; }
+.secret-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font-size: 13px; color: var(--p-muted, #5b6478); }
+.secret-key { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+.secret-key::before { content: ""; width: 12px; height: 12px; border-radius: 3px; border: 1px solid #cdd3df; background: #fff; }
+.secret-key.is-digit { color: #b54708; } .secret-key.is-digit::before { background: #fff4e5; border-color: #f3c58a; }
+.secret-key.is-upper { color: #1d4ed8; } .secret-key.is-upper::before { background: #e8eefa; border-color: #9db4e8; }
+.secret-key.is-symbol { color: #6b21a8; } .secret-key.is-symbol::before { background: #f3e8ff; border-color: #c9a4ef; }
+@media (max-width: 520px) {
+  .secret-char { width: 26px; height: 38px; font-size: 21px; }
+  .secret-value { gap: 6px 10px; padding: 8px; }
+  .secret-group { gap: 3px; }
+}
+
+/*
+ * ---------- Kolom isian Operasional: gaya app kirim Istana Block ----------
+ * Hanya kontrol isian (input, select, textarea, tanggal, pilihan) di dalam panel Operasional:
+ * tinggi 40 px, sudut 8 px, garis abu tipis + bayangan halus, fokus = cincin biru merek 3 px,
+ * placeholder abu lembut. Tabel, kartu, ubin & tata letak (termasuk gaya Zahir di Keuangan /
+ * Anak Perusahaan) tidak disentuh. Variabel --ui-* hanya ditimpa di dalam .panel-operasional,
+ * jadi daftar pilihan & kalender (portal di body) tetap seperti biasa.
+ */
+.panel-operasional {
+  --ui-h: 40px;
+  --ui-r: 8px;
+  --ui-line: #dcdfe6;
+  --op-field-line: #dcdfe6;
+  --op-field-hover: #b9c0ce;
+  --op-field-ring: rgba(37, 65, 134, .3);
+  --op-field-ring: color-mix(in srgb, var(--biru) 30%, transparent);
+  --op-field-ph: #8b93a3;
+}
+.panel-operasional .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),
+.panel-operasional .field select,
+.panel-operasional .field textarea,
+.panel-operasional .repeater-row input,
+.panel-operasional .repeater-row textarea,
+.panel-operasional .lines-row input:not([type="checkbox"]):not([type="radio"]),
+.panel-operasional .lines-row select,
+.panel-operasional .totals input:not([type="checkbox"]),
+.panel-operasional .alloc-input,
+.panel-operasional .period-custom input,
+.panel-operasional .period-custom select,
+.panel-operasional .ui-select-trigger,
+.panel-operasional .ui-trigger,
+.panel-operasional .ui-date input[type="text"],
+.panel-operasional .ui-input-sm {
+  min-height: 40px;
+  border: 1px solid var(--op-field-line);
+  border-radius: 8px;
+  background-color: #fff;
+  color: var(--tinta);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .05);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.panel-operasional .field textarea,
+.panel-operasional .repeater-row textarea { min-height: 88px; }
+.panel-operasional .filter-bar .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),
+.panel-operasional .filter-bar .field select,
+.panel-operasional .filter-bar .ui-select-trigger,
+.panel-operasional .filter-bar .ui-trigger,
+.panel-operasional .filter-bar .ui-date input[type="text"],
+.panel-operasional .period-custom .ui-select-trigger,
+.panel-operasional .period-custom .ui-date input[type="text"] { min-height: 38px; }
+/* Hover */
+.panel-operasional .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):hover:not(:disabled):not(:focus),
+.panel-operasional .field select:hover:not(:disabled):not(:focus),
+.panel-operasional .field textarea:hover:not(:disabled):not(:focus),
+.panel-operasional .lines-row input:hover:not(:disabled):not(:focus),
+.panel-operasional .lines-row select:hover:not(:disabled):not(:focus),
+.panel-operasional .ui-select-trigger:hover:not(:disabled),
+.panel-operasional .ui-trigger:hover:not(:disabled),
+.panel-operasional .ui-date input[type="text"]:hover:not(:disabled):not(:focus) { border-color: var(--op-field-hover); }
+/* Fokus: cincin merek lembut, bukan garis tebal */
+.panel-operasional .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus,
+.panel-operasional .field select:focus,
+.panel-operasional .field textarea:focus,
+.panel-operasional .repeater-row input:focus,
+.panel-operasional .repeater-row textarea:focus,
+.panel-operasional .lines-row input:not([type="checkbox"]):not([type="radio"]):focus,
+.panel-operasional .lines-row select:focus,
+.panel-operasional .totals input:not([type="checkbox"]):focus,
+.panel-operasional .alloc-input:focus,
+.panel-operasional .period-custom input:focus,
+.panel-operasional .period-custom select:focus,
+.panel-operasional .ui-select-trigger:focus-visible,
+.panel-operasional .ui-trigger:focus-visible,
+.panel-operasional .ui-select.is-open .ui-select-trigger,
+.panel-operasional .ui-select.is-open .ui-trigger,
+.panel-operasional .ui-date input[type="text"]:focus,
+.panel-operasional .ui-input-sm:focus {
+  outline: none;
+  border-color: var(--biru);
+  box-shadow: 0 0 0 3px var(--op-field-ring);
+}
+.panel-operasional .ui-date.is-bad input[type="text"],
+.panel-operasional .field input[aria-invalid="true"] { border-color: var(--bahaya); }
+.panel-operasional .ui-date.is-bad input[type="text"]:focus,
+.panel-operasional .field input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgba(200, 40, 40, .2); }
+/* Placeholder abu lembut */
+.panel-operasional .field input::placeholder,
+.panel-operasional .field textarea::placeholder,
+.panel-operasional .repeater-row input::placeholder,
+.panel-operasional .repeater-row textarea::placeholder,
+.panel-operasional .lines-row input::placeholder,
+.panel-operasional .ui-date input[type="text"]::placeholder { color: var(--op-field-ph); opacity: 1; }
+.panel-operasional .ui-select-value.is-placeholder { color: var(--op-field-ph); }
+/* Nonaktif */
+.panel-operasional .field input:disabled,
+.panel-operasional .field select:disabled,
+.panel-operasional .field textarea:disabled,
+.panel-operasional .ui-select-trigger:disabled,
+.panel-operasional .ui-select.is-disabled .ui-select-trigger { background-color: #f6f7f9; color: #8b93a3; box-shadow: none; cursor: not-allowed; }
+/* Tanggal kecil di bilah filter (TanggalInput) & kalender */
+.panel-operasional .tgl-input { border-color: var(--op-field-line); border-radius: 8px; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+.panel-operasional .tgl-input:focus-within { outline: none; border-color: var(--biru); box-shadow: 0 0 0 3px var(--op-field-ring); }
+.panel-operasional .ui-date-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--op-field-ring); }

@@ -10,6 +10,7 @@ import type { FormState } from "@/components/admin/FormMessage";
 import { requireOwner, requireUser } from "@/lib/auth";
 import { LoginIdSchema } from "@/lib/login-id";
 import { hashPassword, verifyPassword } from "@/lib/password";
+import { tempPassword } from "@/lib/tempPassword";
 import { FIELD_ROLES, formatPhone, homeFor, normalizePhone, normalizeRoles, safeNext, weakPin, type Role } from "@/lib/roles";
 import { SESSION_COOKIE, cookieOptions, signSession } from "@/lib/session";
 
@@ -65,7 +66,10 @@ export async function createUser(_prev: FormState, form: FormData): Promise<Form
     if (await db.query.users.findFirst({ where: eq(schema.users.email, parsed.data.email) })) return { error: "Email atau username sudah terdaftar." };
     await db.insert(schema.users).values({ name, email: parsed.data.email, passwordHash: await hashPassword(parsed.data.password), mustChangePassword: true, roles, driverId: roles.includes("sopir") ? driverId : null });
     revalidatePath("/internal/pengguna");
-    return { ok: `Akun ${parsed.data.email} dibuat. Password itu sementara: saat pertama masuk ia wajib membuat password baru.` };
+    return {
+      ok: `Akun ${name} (${parsed.data.email}) dibuat. Berikan password sementara di bawah langsung ke yang bersangkutan; saat pertama masuk ia wajib membuat password baru. Password ini tidak ditampilkan lagi.`,
+      secret: { label: `Password sementara ${name}`, login: parsed.data.email, value: parsed.data.password },
+    };
   }
 
   const pin = String(form.get("pin") ?? "").trim();
@@ -92,13 +96,6 @@ export async function updateUserRoles(id: number, _prev: FormState, form: FormDa
   await db.update(schema.users).set({ roles, driverId, updatedAt: user.updatedAt }).where(eq(schema.users.id, id));
   revalidatePath("/internal/pengguna");
   return { ok: `Peran ${user.name} diperbarui.` };
-}
-
-/** Password sementara acak, mudah dibacakan: tanpa huruf/angka yang mirip (0/O, 1/l/I). */
-function tempPassword() {
-  const chars = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes = crypto.getRandomValues(new Uint8Array(12));
-  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
 }
 
 /** Pemilik mengatur jabatan tampil & jabatan tanda tangan akun (kosong = mengikuti peran). */
@@ -150,7 +147,10 @@ export async function resetUserPassword(id: number, _prev: FormState, _form: For
   await db.update(schema.users).set({ passwordHash: await hashPassword(temp), mustChangePassword: true, updatedAt: nowDate() }).where(eq(schema.users.id, id));
   await db.delete(schema.loginAttempts).where(eq(schema.loginAttempts.key, `email:${user.email.toLowerCase()}`));
   revalidatePath("/internal/pengguna");
-  return { ok: `Password sementara ${user.name} (${user.email}): ${temp}. Berikan langsung ke yang bersangkutan; saat masuk ia wajib membuat password baru. Password ini tidak ditampilkan lagi.` };
+  return {
+    ok: `Password sementara ${user.name} (${user.email}) dibuat. Berikan langsung ke yang bersangkutan; saat masuk ia wajib membuat password baru. Password ini tidak ditampilkan lagi.`,
+    secret: { label: `Password sementara ${user.name}`, login: user.email, value: temp },
+  };
 }
 
 /** Pemilik memberi atau mengatur ulang nomor HP + PIN akun lapangan; sesi lama akun itu berakhir. */
