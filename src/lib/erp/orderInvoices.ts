@@ -15,14 +15,14 @@ export const canSeeInvoiceValue = (perms: Set<string>) => ["keuangan", "pesanan"
 export async function linkedInvoices(db: DB): Promise<{ byOrder: Map<string, LinkedInvoice[]>; byDelivery: Map<string, LinkedInvoice[]> }> {
   const t = schema.salesInvoices;
   const rows = await db
-    .select({ id: t.id, number: t.number, issuer: t.issuer, status: t.status, date: t.invoiceDate, items: t.items, ppn: t.ppnPercent, dpPct: t.downPaymentPercent, dpAmt: t.downPaymentAmount, paid: t.paidAmount, orderId: t.orderId, shipments: t.shipments })
+    .select({ id: t.id, number: t.number, issuer: t.issuer, status: t.status, date: t.invoiceDate, items: t.items, ppn: t.ppnPercent, dpPct: t.downPaymentPercent, dpAmt: t.downPaymentAmount, discountPercent: t.discountPercent, discountAmount: t.discountAmount, paid: t.paidAmount, orderId: t.orderId, shipments: t.shipments })
     .from(t)
     .where(and(ne(t.status, "batal"), or(isNotNull(t.orderId), like(t.shipments, "%orderId%"), like(t.shipments, "%deliveryId%"))));
   const byOrder = new Map<string, LinkedInvoice[]>();
   const byDelivery = new Map<string, LinkedInvoice[]>();
   const push = (m: Map<string, LinkedInvoice[]>, k: string, v: LinkedInvoice) => { const a = m.get(k); if (!a) m.set(k, [v]); else if (!a.includes(v)) a.push(v); };
   for (const r of rows) {
-    const { grandTotal } = invoiceTotals((r.items ?? []) as unknown as InvoiceLine[], r.ppn, r.dpPct, r.dpAmt);
+    const { grandTotal } = invoiceTotals((r.items ?? []) as unknown as InvoiceLine[], r.ppn, r.dpPct, r.dpAmt, r);
     const paid = r.status === "lunas" ? Math.max(grandTotal, Number(r.paid ?? 0)) : Number(r.paid ?? 0);
     const inv: LinkedInvoice = { id: r.id, number: r.number, issuer: r.issuer, status: r.status, statusLabel: INVOICE_STATUS_LABEL[r.status] ?? r.status, date: r.date, grandTotal, paid, remaining: r.status === "lunas" ? 0 : Math.max(0, grandTotal - paid) };
     if (r.orderId) push(byOrder, String(r.orderId), inv);

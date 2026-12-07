@@ -29,7 +29,8 @@ export default async function InvoiceAngkutanBaru({ searchParams }: { searchPara
   const initial: InvoiceFormValue = inv
     ? {
         id: inv.id, number: inv.number, issuer: "eib", invoiceDate: wibDay(inv.invoiceDate), quotationId: "", customerName: inv.customerName, customerAddress: inv.customerAddress ?? "", customerPhone: inv.customerPhone ?? "", poNumber: inv.poNumber ?? "",
-        items: (inv.items as unknown as InvoiceLine[]).map((i) => ({ name: i.name, unit: i.unit, quantity: String(i.quantity ?? ""), price: String(i.price ?? ""), plateNumber: i.plateNumber ?? "", driverName: i.driverName ?? "", cargo: i.cargo ?? "" })),
+        items: (inv.items as unknown as InvoiceLine[]).map((i) => ({ name: i.name, unit: i.unit, quantity: String(i.quantity ?? ""), price: String(i.price ?? ""), plateNumber: i.plateNumber ?? "", driverName: i.driverName ?? "", cargo: i.cargo ?? "", discount: i.discountAmount ? String(i.discountAmount) : i.discount ? String(i.discount) : "", discountMode: i.discountAmount ? "nominal" as const : "persen" as const })),
+        discountValue: inv.discountAmount ? String(inv.discountAmount) : inv.discountPercent ? String(inv.discountPercent) : "", discountMode: inv.discountAmount ? "nominal" : "persen",
         ppnPercent: inv.ppnPercent ? String(inv.ppnPercent) : "", dpMode: inv.downPaymentAmount ? "nominal" : inv.downPaymentPercent ? "persen" : "none",
         downPaymentPercent: inv.downPaymentPercent ? String(inv.downPaymentPercent) : "", downPaymentAmount: inv.downPaymentAmount ? String(inv.downPaymentAmount) : "",
         note: inv.note ?? "", bankName: EIB_BANK.name, bankAccount: EIB_BANK.account, signerId: inv.signerId ? String(inv.signerId) : "", signerName: inv.signerName ?? "", route: inv.route ?? "", shipDate: inv.shipDate ?? "",

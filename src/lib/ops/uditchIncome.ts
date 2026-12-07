@@ -24,7 +24,7 @@ async function syncIbnIncome(db: Db, invoiceId: string, inv: Awaited<ReturnType<
     return;
   }
   const items = inv.items as unknown as InvoiceLine[];
-  const { grandTotal } = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount);
+  const { grandTotal } = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
   const what = items.map((i) => `${i.name} ${Number(i.quantity).toLocaleString("id-ID")} ${i.unit}`).join(", ");
   const values = {
     entryDate: wibDay(inv.paidAt), account: "kas_ibn", direction: "masuk", akun: IBN_INVOICE_AKUN,
@@ -55,7 +55,7 @@ export async function syncUditchIncome(db: Db, invoiceId: string) {
   // Pembayaran sebelum 19/11/2026 sudah dicatat manual oleh Lina (impor Excel) → tidak dibuat otomatis agar tidak dobel.
   if (!existing && wibDay(inv.paidAt) < "2026-11-19") return;
   const items = inv.items as unknown as InvoiceLine[];
-  const { grandTotal } = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount);
+  const { grandTotal } = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
   const cash = isCashPayment(inv.paymentMethod);
   const what = items.map((i) => `${i.name} ${Number(i.quantity).toLocaleString("id-ID")} ${i.unit}`).join(", ");
   const values = {

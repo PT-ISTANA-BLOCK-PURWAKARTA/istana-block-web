@@ -31,7 +31,7 @@ export default async function DaftarInvoice({ searchParams }: { searchParams: Pr
     notInArray(schema.salesInvoices.issuer, ["ud", "eib", "ibn"]),
     sp.penerbit ? eq(schema.salesInvoices.issuer, sp.penerbit) : undefined,
   )).orderBy(desc(schema.salesInvoices.invoiceDate), desc(schema.salesInvoices.seq)).limit(1000);
-  const rows = (sp.status ? all.filter((r) => r.status === sp.status) : all).map((r) => ({ ...r, t: invoiceTotals(r.items as unknown as InvoiceLine[], r.ppnPercent, r.downPaymentPercent, r.downPaymentAmount) }));
+  const rows = (sp.status ? all.filter((r) => r.status === sp.status) : all).map((r) => ({ ...r, t: invoiceTotals(r.items as unknown as InvoiceLine[], r.ppnPercent, r.downPaymentPercent, r.downPaymentAmount, r) }));
   const sum = rows.filter((r) => r.status !== "batal").reduce((a, r) => ({ grand: a.grand + r.t.grandTotal, paid: a.paid + (r.paidAmount ?? 0) }), { grand: 0, paid: 0 });
   return (
     <>

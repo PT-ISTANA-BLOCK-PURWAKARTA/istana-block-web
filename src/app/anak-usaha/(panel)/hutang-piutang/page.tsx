@@ -7,7 +7,7 @@ import { Kpis } from "@/components/erp/ui";
 import { ZahirPage } from "@/components/erp/ZahirPage";
 import { getDb } from "@/db";
 import { requireAnak } from "@/lib/auth";
-import { invoiceTotals, issuerOf, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { discountOf, invoiceTotals, issuerOf, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { tgl, today } from "@/lib/erp/util";
 import { categoriesFor, categoryLabel, UDITCH_GROUPS } from "@/lib/ops/uditch";
 import { can } from "@/lib/roles";
@@ -19,7 +19,7 @@ const rp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
 type DebtRow = { id: string; debt_date: string; supplier: string; description: string; amount: number; due_date: string | null; category: string | null; paid: number; source_key: string | null };
-type InvRow = { id: string; number: string; issuer: string; invoice_date: number; customer_name: string; items: string; ppn_percent: number | null; down_payment_percent: number | null; down_payment_amount: number | null; paid_amount: number | null };
+type InvRow = { id: string; number: string; issuer: string; invoice_date: number; customer_name: string; items: string; ppn_percent: number | null; down_payment_percent: number | null; down_payment_amount: number | null; discount_percent: number | null; discount_amount: number | null; paid_amount: number | null };
 
 export default async function HutangPiutangUditch({ searchParams }: { searchParams: Promise<{ tab?: string; baru?: string; lunas?: string }> }) {
   const user = await requireAnak("uditch", "keuangan");
@@ -30,12 +30,12 @@ export default async function HutangPiutangUditch({ searchParams }: { searchPara
   const db = await getDb();
   const t = today();
   const [invs, debts] = await Promise.all([
-    db.all<InvRow>(sql`select id, number, issuer, invoice_date, customer_name, items, ppn_percent, down_payment_percent, down_payment_amount, paid_amount from ops_sales_invoices where issuer in ('ud', 'ibn') and status <> 'batal' order by invoice_date`),
+    db.all<InvRow>(sql`select id, number, issuer, invoice_date, customer_name, items, ppn_percent, down_payment_percent, down_payment_amount, discount_percent, discount_amount, paid_amount from ops_sales_invoices where issuer in ('ud', 'ibn') and status <> 'batal' order by invoice_date`),
     db.all<DebtRow>(sql`select d.id, d.debt_date, d.supplier, d.description, d.amount, d.due_date, d.category, d.source_key, coalesce((select sum(p.amount) from ops_uditch_debt_payments p where p.debt_id = d.id), 0) paid from ops_uditch_debts d where d.unit = 'uditch' order by d.debt_date desc, d.created_at desc`),
   ]);
   const piutang = invs.map((r) => {
     const items = (typeof r.items === "string" ? JSON.parse(r.items) : r.items) as InvoiceLine[];
-    const total = invoiceTotals(items, r.ppn_percent ?? 0, r.down_payment_percent, r.down_payment_amount).grandTotal;
+    const total = invoiceTotals(items, r.ppn_percent ?? 0, r.down_payment_percent, r.down_payment_amount, discountOf(r)).grandTotal;
     const date = wibDay(new Date(r.invoice_date * 1000));
     return { ...r, date, total, paid: r.paid_amount ?? 0, sisa: Math.max(0, total - (r.paid_amount ?? 0)) };
   }).filter((r) => r.sisa > 0.5);

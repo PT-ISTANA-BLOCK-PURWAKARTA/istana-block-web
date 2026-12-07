@@ -7,7 +7,7 @@ import { SalesInvoicePaymentForm } from "@/components/erp/SalesInvoiceForm";
 import { deleteSalesInvoice, setSalesInvoiceStatus } from "@/app/akuntansi/actions/documents";
 import { getDb, schema } from "@/db";
 import { requireAnak } from "@/lib/auth";
-import { INVOICE_STATUS_LABEL, invoiceTotals, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { INVOICE_STATUS_LABEL, invoiceTotals, lineAmount, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { today } from "@/lib/erp/util";
 import { can } from "@/lib/roles";
 import { ZahirPage } from "@/components/erp/ZahirPage";
@@ -26,7 +26,7 @@ export default async function InvoiceAngkutanDetail({ params, searchParams }: { 
   const inv = await db.query.salesInvoices.findFirst({ where: eq(schema.salesInvoices.id, id) });
   if (!inv || inv.issuer !== "eib") notFound();
   const items = inv.items as unknown as InvoiceLine[];
-  const t = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount);
+  const t = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
   return (
     <ZahirPage title={inv.number} sub={`Ekspedisi Istana Block · ${inv.customerName} · ${wibDay(inv.invoiceDate)} · ${INVOICE_STATUS_LABEL[inv.status] ?? inv.status}`} hub="/anak-usaha/invoice-angkutan" actions={<>
         <Link href={`/akuntansi/cetak/invoice/${inv.id}`} className="btn btn-blue btn-sm">Cetak / PDF</Link>
@@ -45,7 +45,7 @@ export default async function InvoiceAngkutanDetail({ params, searchParams }: { 
       <div className="admin-table">
         <table>
           <thead><tr><th className="num">Banyaknya</th><th>Satuan</th><th>Mobil / sopir</th><th>Uraian jasa</th><th>Barang dibawa</th><th className="num">Harga</th><th className="num">Jumlah</th></tr></thead>
-          <tbody>{items.map((it, i) => <tr key={i}><td className="num">{Number(it.quantity).toLocaleString("id-ID")}</td><td>{it.unit}</td><td>{[it.plateNumber, it.driverName].filter(Boolean).join(" · ") || "-"}</td><td>{it.name}</td><td>{it.cargo ?? "-"}</td><td className="num">{rp(it.price)}</td><td className="num">{rp(it.quantity * it.price)}</td></tr>)}</tbody>
+          <tbody>{items.map((it, i) => <tr key={i}><td className="num">{Number(it.quantity).toLocaleString("id-ID")}</td><td>{it.unit}</td><td>{[it.plateNumber, it.driverName].filter(Boolean).join(" · ") || "-"}</td><td>{it.name}</td><td>{it.cargo ?? "-"}</td><td className="num">{rp(it.price)}</td><td className="num">{rp(Math.round(lineAmount(it)))}</td></tr>)}</tbody>
           <tfoot>
             <tr><td colSpan={6} className="num"><b>Grand total</b></td><td className="num"><b>{rp(t.grandTotal)}</b></td></tr>
             {t.downPayment !== null && <tr><td colSpan={6} className="num">Uang muka / sisa</td><td className="num">{rp(t.downPayment)} / {rp(t.remaining ?? 0)}</td></tr>}

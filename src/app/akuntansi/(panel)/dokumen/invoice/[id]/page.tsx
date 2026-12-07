@@ -11,7 +11,7 @@ import { deleteSalesInvoice, setSalesInvoiceStatus } from "@/app/akuntansi/actio
 import { getDb, schema } from "@/db";
 import { orderProgress } from "@/lib/erp/orders";
 import { requireModule } from "@/lib/auth";
-import { INVOICE_STATUS_LABEL, invoiceTotals, issuerOf, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { INVOICE_STATUS_LABEL, invoiceTotals, issuerOf, lineAmount, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { today } from "@/lib/erp/util";
 
 export const metadata = { title: "Invoice Penjualan" };
@@ -39,7 +39,7 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
   // Sisa per barang (pesanan dari invoice − surat jalan yang tidak batal), seperti kotak "Kirim ke-n" app lama.
   const progress = inv.orderId ? await orderProgress(db, inv.orderId) : [];
   const items = inv.items as unknown as InvoiceLine[];
-  const t = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount);
+  const t = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
   const date = inv.invoiceDate.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
   return (
     <>
@@ -67,8 +67,9 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
       <div className="admin-table">
         <table>
           <thead><tr><th className="num">Banyaknya</th><th>Satuan</th><th>Nama barang</th><th className="num">Harga satuan</th><th className="num">Jumlah</th></tr></thead>
-          <tbody>{items.map((it, i) => <tr key={i}><td className="num">{Number(it.quantity).toLocaleString("id-ID")}</td><td>{it.unit}</td><td>{it.name}{it.keterangan && <div className="small muted">{it.keterangan}</div>}</td><td className="num">{rp(it.price)}</td><td className="num">{rp(it.quantity * it.price)}</td></tr>)}</tbody>
+          <tbody>{items.map((it, i) => <tr key={i}><td className="num">{Number(it.quantity).toLocaleString("id-ID")}</td><td>{it.unit}</td><td>{it.name}{it.keterangan && <div className="small muted">{it.keterangan}</div>}</td><td className="num">{rp(it.price)}{(it.discount || it.discountAmount) ? <div className="small muted">diskon {it.discount ? pct(it.discount) : rp(it.discountAmount!)}</div> : null}</td><td className="num">{rp(Math.round(lineAmount(it)))}</td></tr>)}</tbody>
           <tfoot>
+            {t.discount > 0 && <><tr><td colSpan={4} className="num">Subtotal</td><td className="num">{rp(t.subtotal)}</td></tr><tr><td colSpan={4} className="num">{inv.discountPercent && !inv.discountAmount ? `Diskon ${pct(inv.discountPercent)}` : "Diskon"}</td><td className="num">-{rp(t.discount)}</td></tr></>}
             <tr><td colSpan={4} className="num">Total</td><td className="num">{rp(t.total)}</td></tr>
             {inv.ppnPercent > 0 && <tr><td colSpan={4} className="num">PPN {pct(inv.ppnPercent)}</td><td className="num">{rp(t.ppn)}</td></tr>}
             <tr><td colSpan={4} className="num"><b>Grand total</b></td><td className="num"><b>{rp(t.grandTotal)}</b></td></tr>

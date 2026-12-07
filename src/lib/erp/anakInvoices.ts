@@ -27,7 +27,7 @@ export async function anakInvoiceRows(issuer: "eib" | "ud" | "ibn", sp: { q?: st
     .limit(1000);
   const rows: AnakInvoiceRow[] = list.map((r) => {
     const items = r.items as unknown as InvoiceLine[];
-    const tot = invoiceTotals(items, r.ppnPercent, r.downPaymentPercent, r.downPaymentAmount);
+    const tot = invoiceTotals(items, r.ppnPercent, r.downPaymentPercent, r.downPaymentAmount, r);
     const goods = items.map((i) => `${i.name} ${Number(i.quantity).toLocaleString("id-ID")} ${i.unit}`).join(", ");
     return {
       id: r.id,

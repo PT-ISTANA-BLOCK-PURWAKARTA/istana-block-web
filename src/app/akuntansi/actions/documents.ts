@@ -17,7 +17,7 @@ import { findCustomerByPhone, normPhone } from "@/lib/ops/orders";
 import { hidePrices } from "@/lib/ops/shared/prices";
 import { isDate, parseQty } from "@/lib/erp/util";
 import { LAST_MANUAL_QUOTATION_SEQ as LAST_MANUAL_SEQ, quotationNumber } from "@/lib/erp/quotation";
-import { EIB_BANK, invoiceNumber, invoiceTotals, issuerOf, LAST_MANUAL_INVOICE_SEQ, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { EIB_BANK, invoiceNumber, invoiceTotals, issuerOf, lineAmount, LAST_MANUAL_INVOICE_SEQ, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { syncUditchIncome } from "@/lib/ops/uditchIncome";
 
 /* ---------------- Surat penawaran ---------------- */
@@ -130,6 +130,7 @@ export async function saveSalesInvoice(_prev: FormState, form: FormData): Promis
       ...(String(r.plateNumber ?? "").trim() ? { plateNumber: String(r.plateNumber).trim() } : {}), ...(String(r.driverName ?? "").trim() ? { driverName: String(r.driverName).trim() } : {}),
       ...(String(r.cargo ?? "").trim() ? { cargo: String(r.cargo).trim() } : {}),
       ...(String(r.keterangan ?? "").trim() ? { keterangan: String(r.keterangan).trim().slice(0, 300) } : {}),
+      ...((numOf(r.discount) ?? 0) > 0 ? (r.discountMode === "nominal" ? { discountAmount: numOf(r.discount)! } : { discount: Math.min(100, numOf(r.discount)!) }) : {}),
     })).filter((i) => i.name);
     if (!items.length) throw new UserError("Isi minimal satu barang / jasa.");
     if (items.some((i) => !(i.quantity > 0))) throw new UserError("Isi banyaknya untuk setiap baris.");
@@ -154,6 +155,7 @@ export async function saveSalesInvoice(_prev: FormState, form: FormData): Promis
       invoiceDate: wibMidnight(day), quotationId: s("quotationId"), customerName, customerAddress: s("customerAddress"), customerPhone: s("customerPhone"), poNumber: s("poNumber"),
       items, ppnPercent: numOf(form.get("ppnPercent")) ?? 0,
       downPaymentPercent: dpMode === "persen" ? numOf(form.get("downPaymentPercent")) : null, downPaymentAmount: dpMode === "nominal" ? numOf(form.get("downPaymentAmount")) : null,
+      ...(() => { const v = numOf(form.get("discountValue")) ?? 0; const nominal = form.get("discountMode") === "nominal"; return { discountPercent: v > 0 && !nominal ? Math.min(100, v) : null, discountAmount: v > 0 && nominal ? v : null }; })(),
       note: s("note"), bankName: issuer === "eib" ? EIB_BANK.name : s("bankName"), bankAccount: issuer === "eib" ? EIB_BANK.account : s("bankAccount"),
       driverName: s("driverName"), plate: s("plate"), route: s("route"), shipDate: s("shipDate"),
       signerId: signer?.id ?? null, signerName: s("signerName") ?? signer?.name ?? null, updatedAt: new Date(),
@@ -196,7 +198,7 @@ export async function setSalesInvoiceStatus(id: string, status: string): Promise
     const db = await getDb();
     const inv = await db.query.salesInvoices.findFirst({ where: eq(schema.salesInvoices.id, id) });
     if (!inv) throw new UserError("Invoice tidak ditemukan.");
-    const { grandTotal } = invoiceTotals(inv.items as unknown as InvoiceLine[], inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount);
+    const { grandTotal } = invoiceTotals(inv.items as unknown as InvoiceLine[], inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
     // Lunas lewat status = dibayar penuh; kembali ke Draft / Terkirim = catatan pembayaran dihapus.
     const payment = status === "lunas" && (inv.paidAmount ?? 0) < grandTotal
       ? { paidAmount: grandTotal, paidAt: inv.paidAt ?? new Date(), paidByName: me.name, paymentNote: inv.paymentNote ?? "Ditandai lunas" }
@@ -228,7 +230,7 @@ export async function quickInvoiceStatus(id: string, status: string, pay?: { dat
     if (!inv) throw new UserError("Invoice tidak ditemukan.");
     if (inv.status === "batal") throw new UserError("Invoice batal tidak bisa ditandai lunas — ubah statusnya dulu.");
     if (!isDate(pay.date)) throw new UserError("Isi tanggal dilunasi.");
-    const { grandTotal } = invoiceTotals(inv.items as unknown as InvoiceLine[], inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount);
+    const { grandTotal } = invoiceTotals(inv.items as unknown as InvoiceLine[], inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
     const amount = Math.round(Number(pay.amount) || 0);
     if (amount < grandTotal) throw new UserError(`Jumlah dibayar kurang dari total tagihan (Rp ${Math.round(grandTotal).toLocaleString("id-ID")}). Untuk pembayaran sebagian pilih DP lewat halaman invoice.`);
     await db.update(schema.salesInvoices).set({
@@ -255,7 +257,7 @@ export async function recordSalesInvoicePayment(_prev: FormState, form: FormData
     const amount = Math.round(numOf(form.get("amount")) ?? 0);
     const day = String(form.get("paidAt") ?? "");
     if (amount && !isDate(day)) throw new UserError("Isi tanggal bayar.");
-    const { grandTotal } = invoiceTotals(inv.items as unknown as InvoiceLine[], inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount);
+    const { grandTotal } = invoiceTotals(inv.items as unknown as InvoiceLine[], inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
     const status = amount >= grandTotal ? "lunas" : amount > 0 ? "dp" : inv.status === "dp" || inv.status === "lunas" ? "terkirim" : inv.status;
     await db.update(schema.salesInvoices).set({
       paidAmount: amount || null, paidAt: amount ? wibMidnight(day) : null, paymentMethod: amount ? String(form.get("method") ?? "") || null : null,
@@ -319,7 +321,9 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
     const siteContact = String(form.get("siteContact") ?? "").trim().slice(0, 120);
     const note = (hidePrices(String(form.get("note") ?? "").trim().slice(0, 1000)) ?? "");
     const paid = inv.paidAmount ?? 0;
-    const { grandTotal } = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount);
+    const { grandTotal, subtotal, total } = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
+    // Harga per satuan di PO/SJ = harga setelah diskon barang & bagian diskon keseluruhan.
+    const netPrice = (it: InvoiceLine) => (Number(it.quantity) || 0) > 0 ? Math.round((lineAmount(it) * (subtotal > 0 ? total / subtotal : 1)) / Number(it.quantity)) : Math.round(Number(it.price) || 0);
     if (!paid && form.get("paymentConfirmed") !== "on") throw new UserError("Belum ada DP / pembayaran tercatat — catat pembayaran dulu atau centang persetujuan kirim.");
     const rows = parseRows(form.get("lines"));
     const want = new Map(rows.map((r) => [Number(r.index), { qty: parseQty(r.qty), itemId: String(r.itemId ?? "") }]));
@@ -338,7 +342,7 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
       const lines = items.map((it, idx) => {
         const item = byId.get(want.get(idx)?.itemId ?? "");
         if (!item) throw new UserError(`Pilih barang stok untuk "${it.name}".`);
-        return { id: crypto.randomUUID(), orderId, itemId: item.id, description: [it.name, it.keterangan].filter(Boolean).join(" — ").slice(0, 300), qty: Number(it.quantity) || 0, unit: it.unit || item.unit, price: Math.round(Number(it.price) || 0), sort: idx };
+        return { id: crypto.randomUUID(), orderId, itemId: item.id, description: [it.name, it.keterangan].filter(Boolean).join(" — ").slice(0, 300), qty: Number(it.quantity) || 0, unit: it.unit || item.unit, price: netPrice(it), sort: idx };
       });
       // Pelanggan: lewat nomor HP, atau nama persis; bila belum ada dibuat baru.
       const phone = normPhone(inv.customerPhone ?? "");

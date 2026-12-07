@@ -1557,6 +1557,9 @@ export const salesInvoices = sqliteTable(
     ppnPercent: real("ppn_percent").notNull().default(0),
     downPaymentPercent: real("down_payment_percent"),
     downPaymentAmount: real("down_payment_amount"),
+    /** Diskon keseluruhan (07/12/2026): persen dari subtotal, atau nominal Rp. */
+    discountPercent: real("discount_percent"),
+    discountAmount: real("discount_amount"),
     note: text("note"),
     bankName: text("bank_name"),
     bankAccount: text("bank_account"),

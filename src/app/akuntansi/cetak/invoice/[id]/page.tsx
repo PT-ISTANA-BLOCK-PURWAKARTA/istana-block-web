@@ -7,7 +7,7 @@ import { PrintButton } from "@/components/erp/PrintButton";
 import { getDb, schema } from "@/db";
 import { requireAnyModule } from "@/lib/auth";
 import { signatureUrl } from "@/lib/format";
-import { EIB_BANK, INVOICE_NOTE, invoiceTotals, issuerOf, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { EIB_BANK, INVOICE_NOTE, invoiceTotals, issuerOf, lineAmount, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { getSettings } from "@/lib/settings";
 import { can, canOpen } from "@/lib/roles";
 
@@ -31,14 +31,16 @@ export default async function CetakInvoice({ params, searchParams }: { params: P
   if (!boleh) notFound();
   const [site, signer] = await Promise.all([getSettings(), inv.signerId ? db.query.users.findFirst({ where: eq(schema.users.id, inv.signerId) }) : undefined]);
   const items = inv.items as unknown as InvoiceLine[];
-  const t = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount);
+  const t = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
+  // Kolom Diskon hanya bila ada barang yang diberi diskon.
+  const disc = items.some((it) => it.discount || it.discountAmount);
   const issuer = issuerOf(inv.issuer);
   const eib = inv.issuer === "eib";
   const cars = eib && items.some((i) => i.plateNumber || i.driverName);
   const cargo = eib && items.some((i) => i.cargo);
   const bankName = eib ? EIB_BANK.name : inv.bankName, bankAccount = eib ? EIB_BANK.account : inv.bankAccount;
   const sig = signatureUrl(signer?.signatureKey);
-  const totals: [string, number][] = [["Total", t.total], ...(inv.ppnPercent ? [[`PPN ${pct(inv.ppnPercent)}`, t.ppn] as [string, number]] : []), ["Grand Total", t.grandTotal],
+  const totals: [string, number][] = [...(t.discount ? [["Subtotal", t.subtotal] as [string, number], [inv.discountAmount || !inv.discountPercent ? "Diskon" : `Diskon ${pct(inv.discountPercent)}`, -t.discount] as [string, number]] : []), ["Total", t.total], ...(inv.ppnPercent ? [[`PPN ${pct(inv.ppnPercent)}`, t.ppn] as [string, number]] : []), ["Grand Total", t.grandTotal],
     ...(t.downPayment !== null ? [[inv.downPaymentAmount || !inv.downPaymentPercent ? "Uang Muka" : `Uang Muka ${pct(inv.downPaymentPercent)}`, t.downPayment] as [string, number], ["Sisa", t.remaining ?? 0] as [string, number]] : [])];
   const back = sp.dari === "ops" ? "/operasional/faktur-jual" : eib ? `/anak-usaha/invoice-angkutan/${inv.id}` : inv.issuer === "ud" ? `/anak-usaha/invoice-uditch/${inv.id}` : inv.issuer === "ibn" ? `/anak-usaha/invoice-ibn/${inv.id}` : `/akuntansi/dokumen/invoice/${inv.id}`;
   const company = inv.issuer === "ibn" ? "CV. ISTANA BANGUN NUSANTARA" : eib ? "EKSPEDISI ISTANA BLOCK" : site.legal_name || site.company_name || "PT. Istana Block Purwakarta";
@@ -75,10 +77,10 @@ export default async function CetakInvoice({ params, searchParams }: { params: P
         </div>
       </div>
       <table className="iitems">
-        <thead><tr><th style={{ width: 70 }}>Banyaknya</th><th style={{ width: 60 }}>Satuan</th>{cars && <th style={{ width: 130 }}>Mobil / Sopir</th>}<th>{eib ? "Uraian Jasa" : "Nama Barang"}</th>{cargo && <th style={{ width: 150 }}>Barang Dibawa / Qty</th>}<th style={{ width: 120 }}>Harga Satuan (Rp)</th><th style={{ width: 130 }}>Jumlah (Rp)</th></tr></thead>
+        <thead><tr><th style={{ width: 70 }}>Banyaknya</th><th style={{ width: 60 }}>Satuan</th>{cars && <th style={{ width: 130 }}>Mobil / Sopir</th>}<th>{eib ? "Uraian Jasa" : "Nama Barang"}</th>{cargo && <th style={{ width: 150 }}>Barang Dibawa / Qty</th>}<th style={{ width: 120 }}>Harga Satuan (Rp)</th>{disc && <th style={{ width: 90 }}>Diskon</th>}<th style={{ width: 130 }}>Jumlah (Rp)</th></tr></thead>
         <tbody>
-          {items.map((it, i) => <tr key={i}><td className="c">{Number(it.quantity).toLocaleString("id-ID")}</td><td className="c">{it.unit}</td>{cars && <td>{[it.plateNumber, it.driverName].filter(Boolean).join(" · ")}</td>}<td>{it.name}{it.keterangan && <div className="iket">{it.keterangan}</div>}</td>{cargo && <td>{it.cargo ?? ""}</td>}<td className="r">{rp(it.price)}</td><td className="r">{rp(it.quantity * it.price)}</td></tr>)}
-          {Array.from({ length: Math.max(0, 3 - items.length) }, (_, i) => <tr key={`e${i}`} className="empty"><td /><td />{cars && <td />}<td />{cargo && <td />}<td /><td /></tr>)}
+          {items.map((it, i) => <tr key={i}><td className="c">{Number(it.quantity).toLocaleString("id-ID")}</td><td className="c">{it.unit}</td>{cars && <td>{[it.plateNumber, it.driverName].filter(Boolean).join(" · ")}</td>}<td>{it.name}{it.keterangan && <div className="iket">{it.keterangan}</div>}</td>{cargo && <td>{it.cargo ?? ""}</td>}<td className="r">{rp(it.price)}</td>{disc && <td className="c">{it.discount ? pct(it.discount) : it.discountAmount ? rp(it.discountAmount) : ""}</td>}<td className="r">{rp(Math.round(lineAmount(it)))}</td></tr>)}
+          {Array.from({ length: Math.max(0, 3 - items.length) }, (_, i) => <tr key={`e${i}`} className="empty"><td /><td />{cars && <td />}<td />{cargo && <td />}<td />{disc && <td />}<td /></tr>)}
         </tbody>
       </table>
       <div className="ifoot">

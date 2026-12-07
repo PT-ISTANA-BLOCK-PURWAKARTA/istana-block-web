@@ -8,7 +8,7 @@ import { SubmitButton } from "@/components/admin/SubmitButton";
 import { BankPicker } from "@/components/erp/QuotationForm";
 import { recordSalesInvoicePayment, saveSalesInvoice } from "@/app/akuntansi/actions/documents";
 import type { Signer } from "@/lib/erp/quotation";
-import { invoiceTotals, PAYMENT_METHODS, type InvoiceFormValue } from "@/lib/erp/salesInvoice";
+import { invoiceTotals, lineAmount, PAYMENT_METHODS, type InvoiceFormValue } from "@/lib/erp/salesInvoice";
 import { isGradeVariant, parseSetName, setName } from "@/lib/erp/uditchSet";
 import { Select, type SelectOption } from "@/components/ui/Select";
 
@@ -58,14 +58,18 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
     if (parseSetName(value)) setItem(i, { name: value, unit: "set" });
     else pickItem(i, value);
   };
-  const t = invoiceTotals(f.items.map((i) => ({ name: i.name, unit: i.unit, quantity: num(i.quantity) ?? 0, price: num(i.price) ?? 0 })), num(f.ppnPercent) ?? 0, f.dpMode === "persen" ? num(f.downPaymentPercent) : null, f.dpMode === "nominal" ? num(f.downPaymentAmount) : null);
+  // Diskon (07/12/2026): per barang dan keseluruhan, masing-masing persen atau nominal Rp.
+  const lineOf = (i: InvoiceFormValue["items"][number]) => ({ name: i.name, unit: i.unit, quantity: num(i.quantity) ?? 0, price: num(i.price) ?? 0, ...(i.discountMode === "nominal" ? { discountAmount: num(i.discount ?? "") ?? 0 } : { discount: num(i.discount ?? "") ?? 0 }) });
+  const dv = num(f.discountValue ?? "") ?? 0;
+  const t = invoiceTotals(f.items.map(lineOf), num(f.ppnPercent) ?? 0, f.dpMode === "persen" ? num(f.downPaymentPercent) : null, f.dpMode === "nominal" ? num(f.downPaymentAmount) : null, f.discountMode === "nominal" ? { discountAmount: dv } : { discountPercent: dv });
+  const modeSwitch = (mode: "persen" | "nominal" | undefined, onPick: (m: "persen" | "nominal") => void) => <span className="seg" style={{ marginTop: 2 }}>{([["persen", "%"], ["nominal", "Rp"]] as const).map(([k, l]) => <button key={k} type="button" className={`seg-btn${(mode ?? "persen") === k ? " is-on" : ""}`} onClick={() => onPick(k)}>{l}</button>)}</span>;
   const field = (label: string, key: keyof InvoiceFormValue, placeholder?: string) => (
     <div className="field"><label htmlFor={`i-${key}`}>{label}</label><input id={`i-${key}`} value={String(f[key] ?? "")} onChange={(e) => set({ [key]: e.target.value } as Partial<InvoiceFormValue>)} placeholder={placeholder} /></div>
   );
   return (
     <ActionForm action={saveSalesInvoice} className="form-section">
       {f.id && <input type="hidden" name="id" value={f.id} />}
-      {(["number", "issuer", "invoiceDate", "quotationId", "customerName", "customerAddress", "customerPhone", "poNumber", "ppnPercent", "dpMode", "downPaymentPercent", "downPaymentAmount", "note", "bankName", "bankAccount", "signerId", "signerName", "route", "shipDate"] as const).map((k) => <input key={k} type="hidden" name={k} value={String(f[k] ?? "")} />)}
+      {(["number", "issuer", "invoiceDate", "quotationId", "customerName", "customerAddress", "customerPhone", "poNumber", "ppnPercent", "dpMode", "downPaymentPercent", "downPaymentAmount", "note", "bankName", "bankAccount", "signerId", "signerName", "route", "shipDate", "discountMode", "discountValue"] as const).map((k) => <input key={k} type="hidden" name={k} value={String(f[k] ?? "")} />)}
       <input type="hidden" name="items" value={JSON.stringify(f.items)} />
       {customers && !knownCustomer && register && <input type="hidden" name="registerCustomer" value="on" />}
       <div className="form-grid">
@@ -95,7 +99,7 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
       {fromStock && <p className="small muted" style={{ margin: "0 0 6px" }}>Barang dipilih dari daftar stok (ketik untuk mencari). Satuan terisi otomatis.</p>}
       <div className="admin-table">
         <table>
-          <thead><tr><th style={{ width: 28 }}>No</th>{fleet && <th style={{ width: 120 }}>No. polisi</th>}{fleet && <th style={{ width: 120 }}>Sopir</th>}<th>{fleet ? "Uraian jasa (mis. Ongkos kirim Purwakarta–Bekasi)" : "Nama barang"}</th>{fleet && <th>Barang dibawa / qty</th>}<th style={{ width: 100 }}>Banyaknya</th><th style={{ width: 80 }}>Satuan</th><th style={{ width: 140 }}>Harga satuan (Rp)</th><th className="num">Jumlah</th><th /></tr></thead>
+          <thead><tr><th style={{ width: 28 }}>No</th>{fleet && <th style={{ width: 120 }}>No. polisi</th>}{fleet && <th style={{ width: 120 }}>Sopir</th>}<th>{fleet ? "Uraian jasa (mis. Ongkos kirim Purwakarta–Bekasi)" : "Nama barang"}</th>{fleet && <th>Barang dibawa / qty</th>}<th style={{ width: 100 }}>Banyaknya</th><th style={{ width: 80 }}>Satuan</th><th style={{ width: 140 }}>Harga satuan (Rp)</th><th style={{ width: 130 }}>Diskon</th><th className="num">Jumlah</th><th /></tr></thead>
           <tbody>
             {f.items.map((it, i) => {
               const q = num(it.quantity), p = num(it.price);
@@ -116,7 +120,8 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
                   <td><input inputMode="decimal" value={it.quantity} onChange={(e) => setItem(i, { quantity: e.target.value })} aria-label="Banyaknya" /></td>
                   <td><input value={it.unit} onChange={(e) => setItem(i, { unit: e.target.value })} aria-label="Satuan" /></td>
                   <td><input inputMode="numeric" value={it.price} onChange={(e) => setItem(i, { price: e.target.value })} aria-label="Harga" /></td>
-                  <td className="num">{q != null && p != null ? rp(q * p) : "-"}</td>
+                  <td><input inputMode="decimal" value={it.discount ?? ""} onChange={(e) => setItem(i, { discount: e.target.value })} aria-label="Diskon barang" placeholder={it.discountMode === "nominal" ? "Rp" : "%"} />{modeSwitch(it.discountMode, (m) => setItem(i, { discountMode: m }))}</td>
+                  <td className="num">{q != null && p != null ? rp(lineAmount(lineOf(it))) : "-"}</td>
                   <td><button type="button" className="link-btn" aria-label="Hapus baris" disabled={f.items.length < 2} onClick={() => { set({ items: f.items.filter((_, j) => j !== i) }); setManual((m) => new Set([...m].filter((x) => x !== i).map((x) => (x > i ? x - 1 : x)))); }}>×</button></td>
                 </tr>
               );
@@ -127,6 +132,7 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
       <button type="button" className="btn btn-ghost btn-sm" onClick={() => set({ items: [...f.items, { name: "", unit: "pcs", quantity: "", price: "" }] })}>+ Tambah barang</button>
 
       <div className="form-grid" style={{ marginTop: 12 }}>
+        <div className="field"><label htmlFor="i-disc">Diskon keseluruhan {f.discountMode === "nominal" ? "(Rp)" : "(%)"}</label><input id="i-disc" inputMode="decimal" value={f.discountValue ?? ""} onChange={(e) => set({ discountValue: e.target.value })} placeholder={f.discountMode === "nominal" ? "Potongan Rp sebelum PPN" : "Kosong = tanpa diskon"} />{modeSwitch(f.discountMode, (m) => set({ discountMode: m }))}</div>
         <div className="field"><label htmlFor="i-ppn">PPN (%)</label><input id="i-ppn" inputMode="decimal" value={f.ppnPercent} onChange={(e) => set({ ppnPercent: e.target.value })} placeholder="0 = tanpa PPN" /></div>
         <div className="field"><label>Uang muka</label>
           <div className="seg">{([["none", "Tidak ada"], ["persen", "Persen"], ["nominal", "Nominal"]] as const).map(([k, l]) => <label key={k} className={`seg-btn${f.dpMode === k ? " is-on" : ""}`}><input type="radio" checked={f.dpMode === k} onChange={() => set({ dpMode: k })} /> {l}</label>)}</div>
@@ -134,6 +140,7 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
         {f.dpMode === "persen" && field("Uang muka (%)", "downPaymentPercent", "mis. 30")}
         {f.dpMode === "nominal" && field("Uang muka (Rp)", "downPaymentAmount")}
         <dl className="kv field">
+          {t.discount > 0 && <><dt>Subtotal</dt><dd className="num">{rp(t.subtotal)}</dd><dt>Diskon</dt><dd className="num">-{rp(t.discount)}</dd></>}
           <dt>Total</dt><dd className="num">{rp(t.total)}</dd>
           {t.ppn > 0 && <><dt>PPN</dt><dd className="num">{rp(t.ppn)}</dd></>}
           <dt><b>Grand total</b></dt><dd className="num"><b>{rp(t.grandTotal)}</b></dd>

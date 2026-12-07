@@ -9,7 +9,7 @@ import { Kpis } from "@/components/erp/ui";
 import { ZahirPage } from "@/components/erp/ZahirPage";
 import { getDb } from "@/db";
 import { requireAnak } from "@/lib/auth";
-import { invoiceTotals, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { discountOf, invoiceTotals, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { tgl, today } from "@/lib/erp/util";
 import { can } from "@/lib/roles";
 import { saveDebtEkspedisi } from "./actions";
@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 const rp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
 const days = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
-type InvRow = { id: string; number: string; invoice_date: number; customer_name: string; route: string | null; items: string; ppn_percent: number | null; down_payment_percent: number | null; down_payment_amount: number | null; paid_amount: number | null };
+type InvRow = { id: string; number: string; invoice_date: number; customer_name: string; route: string | null; items: string; ppn_percent: number | null; down_payment_percent: number | null; down_payment_amount: number | null; discount_percent: number | null; discount_amount: number | null; paid_amount: number | null };
 type Tempo = { id: string; entry_date: string; vehicle_label: string | null; item: string; shop: string | null; due_date: string | null; total: number };
 type DebtRow = { id: string; debt_date: string; supplier: string; description: string; amount: number; due_date: string | null; source_key: string | null; paid: number };
 
@@ -33,7 +33,7 @@ export default async function HutangPiutangEkspedisi({ searchParams }: { searchP
   const t = today();
   const db = await getDb();
   const [invs, tempos, loan, debts] = await Promise.all([
-    db.all<InvRow>(sql`select id, number, invoice_date, customer_name, route, items, ppn_percent, down_payment_percent, down_payment_amount, paid_amount from ops_sales_invoices where issuer = 'eib' and status <> 'batal' order by invoice_date`),
+    db.all<InvRow>(sql`select id, number, invoice_date, customer_name, route, items, ppn_percent, down_payment_percent, down_payment_amount, discount_percent, discount_amount, paid_amount from ops_sales_invoices where issuer = 'eib' and status <> 'batal' order by invoice_date`),
     db.all<Tempo>(sql`select id, entry_date, vehicle_label, item, shop, due_date, total from ops_fleet_expenses
       where lower(coalesce(payment, '')) like '%tempo%' and tempo_paid_at is null and kind not in ('sewa', 'pendapatan')
         and coalesce(approval_status, '') not in ('ditolak') order by coalesce(due_date, entry_date)`),
@@ -42,7 +42,7 @@ export default async function HutangPiutangEkspedisi({ searchParams }: { searchP
   ]);
   const piutang = invs.map((r) => {
     const items = (typeof r.items === "string" ? JSON.parse(r.items) : r.items) as InvoiceLine[];
-    const total = invoiceTotals(items, r.ppn_percent ?? 0, r.down_payment_percent, r.down_payment_amount).grandTotal;
+    const total = invoiceTotals(items, r.ppn_percent ?? 0, r.down_payment_percent, r.down_payment_amount, discountOf(r)).grandTotal;
     const date = wibDay(new Date(r.invoice_date * 1000));
     return { ...r, date, total, paid: r.paid_amount ?? 0, sisa: Math.max(0, total - (r.paid_amount ?? 0)) };
   }).filter((r) => r.sisa > 0.5);
