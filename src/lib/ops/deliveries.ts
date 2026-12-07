@@ -4,6 +4,7 @@ import { schema } from "@/db";
 import type { NotificationKind } from "@/db/erp";
 import { SQL_OPEN } from "@/components/ops/delivery/status";
 import { deliveryItems } from "@/lib/erp/ops";
+import { customerItemName } from "@/lib/erp/uditchSet";
 import type { DB } from "@/lib/erp/server";
 import { addDays, today } from "@/lib/erp/util";
 import { coordsFromMapsUrl, haversineKm } from "@/lib/erp/tracking";
@@ -181,7 +182,8 @@ export async function trackingData(db: DB, token: string): Promise<TrackData | n
     contactName: contact?.name ?? "",
     project: order?.project ?? "",
     address: order?.address ?? "",
-    items: items.get(d.id) ?? [],
+    // Halaman lacak dibuka tamu: keterangan mutu internal (Grade B) tidak ditampilkan.
+    items: (items.get(d.id) ?? []).map((l) => ({ ...l, name: customerItemName(l.name) })),
     driver: driver ? { name: driver.name, phone: driver.phone } : null,
     vehicle: vehicle ? { plate: vehicle.plate, name: vehicle.name } : null,
     loadedAt: secs(d.loadedAt),

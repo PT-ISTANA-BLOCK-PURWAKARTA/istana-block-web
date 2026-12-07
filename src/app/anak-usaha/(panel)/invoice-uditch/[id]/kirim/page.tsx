@@ -8,6 +8,7 @@ import { getDb, schema } from "@/db";
 import { requireAnak } from "@/lib/auth";
 import { orderProgress } from "@/lib/erp/orders";
 import type { InvoiceLine } from "@/lib/erp/salesInvoice";
+import { parseSetName } from "@/lib/erp/uditchSet";
 import { today } from "@/lib/erp/util";
 
 export const metadata = { title: "Surat jalan U-Ditch" };
@@ -28,6 +29,9 @@ export default async function KirimUditch({ params }: { params: Promise<{ id: st
   const prog = live ? await orderProgress(db, live.id) : [];
   const lines = live ? await db.select().from(schema.orderLines).where(eq(schema.orderLines.orderId, live.id)) : [];
   const guess = (name: string) => {
+    // Set U-Ditch: barang stok yang keluar = U-Ditch-nya (2 cover ikut keluar otomatis saat posting).
+    const set = parseSetName(name);
+    if (set) return catalog.find((c) => norm(c.name) === norm(set.uditch))?.id ?? "";
     const n = norm(name);
     return (catalog.find((c) => norm(c.name) === n) ?? catalog.find((c) => n.includes(norm(c.name)) && norm(c.name).length > 3) ?? catalog.find((c) => norm(c.name).includes(n) && n.length > 3))?.id ?? "";
   };

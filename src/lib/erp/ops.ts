@@ -5,6 +5,7 @@ import type { Delivery, OrderStatus } from "@/db/erp";
 import { requirePerm } from "@/lib/auth";
 import { permsOf } from "@/lib/roles";
 import { deriveOrderStatus, orderProgress } from "./orders";
+import { coverNameOf, isSetUnit, SET_COVERS, setGrade } from "./uditchSet";
 import { chunk, deleteJournalOps, insertMany, inventoryAccount, isStockItem, journalOps, loadAccounts, runBatch, stockLevels, unitCost, type Accounts, type DB, type JLine } from "./server";
 
 /**
@@ -46,11 +47,21 @@ export function unpostDeliveryOps(db: DB, deliveryId: string) {
  * Dr Harga pokok penjualan / Cr Persediaan, dinilai dengan harga pokok rata-rata saat itu.
  */
 export async function postDeliveryOps(db: DB, acc: Accounts, d: Pick<Delivery, "id" | "number" | "date" | "orderId">, createdBy: number | null) {
-  const lines = await db
-    .select({ qty: schema.deliveryLines.qty, item: schema.items })
+  const rows = await db
+    .select({ qty: schema.deliveryLines.qty, item: schema.items, unit: schema.orderLines.unit, description: schema.orderLines.description })
     .from(schema.deliveryLines)
     .innerJoin(schema.items, eq(schema.items.id, schema.deliveryLines.itemId))
+    .leftJoin(schema.orderLines, eq(schema.orderLines.id, schema.deliveryLines.orderLineId))
     .where(eq(schema.deliveryLines.deliveryId, d.id));
+  // Set U-Ditch (satuan "set"): 1 U-Ditch + 2 tutup selebar U-Ditch (LD/HD dari nama barang) keluar dari stok.
+  const sets = rows.filter((r) => isSetUnit(r.unit) && r.item.productionLine === "uditch");
+  const covers = sets.length ? await db.select().from(schema.items).where(and(eq(schema.items.productionLine, "tutup_uditch"), eq(schema.items.active, true))) : [];
+  const lines = rows.flatMap(({ qty, item, unit, description }) => {
+    if (!isSetUnit(unit) || item.productionLine !== "uditch") return [{ qty, item }];
+    const coverName = coverNameOf(item.name, setGrade(description));
+    const cover = coverName ? covers.find((c) => c.name.toLowerCase() === coverName.toLowerCase()) : undefined;
+    return cover ? [{ qty, item }, { qty: qty * SET_COVERS, item: cover }] : [{ qty, item }];
+  });
   const order = await db.query.orders.findFirst({ where: eq(schema.orders.id, d.orderId) });
   const levels = await stockLevels(db, undefined, d.id);
   const moves: (typeof schema.stockMoves.$inferInsert)[] = [];
@@ -111,7 +122,7 @@ export async function deliveryItems(db: DB, deliveryIds: string[]) {
   const parts = await Promise.all(
     chunk(deliveryIds).map((part) =>
       db
-        .select({ deliveryId: schema.deliveryLines.deliveryId, qty: schema.deliveryLines.qty, unit: schema.orderLines.unit, itemUnit: schema.items.unit, name: schema.items.name })
+        .select({ deliveryId: schema.deliveryLines.deliveryId, qty: schema.deliveryLines.qty, unit: schema.orderLines.unit, itemUnit: schema.items.unit, name: schema.items.name, description: schema.orderLines.description })
         .from(schema.deliveryLines)
         .innerJoin(schema.orderLines, eq(schema.orderLines.id, schema.deliveryLines.orderLineId))
         .leftJoin(schema.items, eq(schema.items.id, schema.deliveryLines.itemId))
@@ -121,7 +132,9 @@ export async function deliveryItems(db: DB, deliveryIds: string[]) {
   const rows = parts.flat();
   for (const r of rows) {
     const list = out.get(r.deliveryId) ?? [];
-    list.push({ name: r.name ?? "", qty: r.qty, unit: r.unit || r.itemUnit || "" });
+    // Set U-Ditch: tampilkan nama set dari invoice ("Set U-Ditch 40×60×120 + 2 Cover LD"), bukan nama U-Ditch saja.
+    const setLabel = isSetUnit(r.unit) ? (r.description ?? "").split(" — ")[0].trim() : "";
+    list.push({ name: setLabel || r.name || "", qty: r.qty, unit: r.unit || r.itemUnit || "" });
     out.set(r.deliveryId, list);
   }
   return out;

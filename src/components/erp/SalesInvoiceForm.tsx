@@ -9,6 +9,10 @@ import { BankPicker } from "@/components/erp/QuotationForm";
 import { recordSalesInvoicePayment, saveSalesInvoice } from "@/app/akuntansi/actions/documents";
 import type { Signer } from "@/lib/erp/quotation";
 import { invoiceTotals, PAYMENT_METHODS, type InvoiceFormValue } from "@/lib/erp/salesInvoice";
+import { isGradeVariant, parseSetName, setName } from "@/lib/erp/uditchSet";
+import { Select, type SelectOption } from "@/components/ui/Select";
+
+const MANUAL = "__manual__";
 
 const num = (s: string) => { const t = s.replace(/\./g, "").replace(",", ".").trim(); const n = Number(t); return t && Number.isFinite(n) ? n : null; };
 const rp = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
@@ -37,6 +41,22 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
   const pickItem = (i: number, name: string) => {
     const s = stockBy.get(name.trim().toLowerCase());
     setItem(i, { name: s?.name ?? name, ...(s ? { unit: s.unit } : {}) });
+  };
+  // Pilihan barang (07/12/2026): nama tidak diketik — pilih barang & varian dari daftar stok, Set U-Ditch LD/HD,
+  // atau "Bukan dari stok barang" lalu ketik nama sendiri. Grade B / Reject dipilih saat surat jalan, bukan di invoice.
+  const [manual, setManual] = useState<Set<number>>(() => new Set(f.items.map((it, i) => (it.name.trim() && !stockBy.has(it.name.trim().toLowerCase()) && !parseSetName(it.name) ? i : -1)).filter((i) => i >= 0)));
+  const sellable = (stockItems ?? []).filter((s) => !isGradeVariant(s.name));
+  const pickOptions: SelectOption[] = [
+    ...sellable.map((s) => ({ value: s.name, label: s.name, hint: `stok ${s.stock.toLocaleString("id-ID")} ${s.unit}`, group: "Barang stok" })),
+    ...sellable.filter((s) => /^u-?ditch\s+\d/i.test(s.name)).flatMap((s) => (["LD", "HD"] as const).map((g) => ({ value: setName(s.name, g), label: setName(s.name, g), group: "Set U-Ditch (1 U-Ditch + 2 Cover)" }))),
+    { value: MANUAL, label: "Bukan dari stok barang (ketik nama sendiri)", group: "Lainnya" },
+  ];
+  const pickValue = (i: number, it: InvoiceFormValue["items"][number]) => (manual.has(i) ? MANUAL : it.name);
+  const choose = (i: number, value: string) => {
+    if (value === MANUAL) { setManual((m) => new Set(m).add(i)); setItem(i, { name: "" }); return; }
+    setManual((m) => { const n = new Set(m); n.delete(i); return n; });
+    if (parseSetName(value)) setItem(i, { name: value, unit: "set" });
+    else pickItem(i, value);
   };
   const t = invoiceTotals(f.items.map((i) => ({ name: i.name, unit: i.unit, quantity: num(i.quantity) ?? 0, price: num(i.price) ?? 0 })), num(f.ppnPercent) ?? 0, f.dpMode === "persen" ? num(f.downPaymentPercent) : null, f.dpMode === "nominal" ? num(f.downPaymentAmount) : null);
   const field = (label: string, key: keyof InvoiceFormValue, placeholder?: string) => (
@@ -84,8 +104,11 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
                   <td>{i + 1}</td>
                   {fleet && <td><input value={it.plateNumber ?? ""} onChange={(e) => setItem(i, { plateNumber: e.target.value })} aria-label="No. polisi" /></td>}
                   {fleet && <td><input value={it.driverName ?? ""} onChange={(e) => setItem(i, { driverName: e.target.value })} aria-label="Sopir" /></td>}
-                  <td><input list="i-products" value={it.name} onChange={(e) => (fromStock ? pickItem(i, e.target.value) : setItem(i, { name: e.target.value }))} aria-label="Nama barang" style={{ minWidth: 220 }} />
-                    {fromStock && it.name.trim() && (stockBy.has(it.name.trim().toLowerCase())
+                  <td>{fromStock ? <>
+                      <Select value={pickValue(i, it)} onChange={(v: string) => choose(i, v)} options={pickOptions} searchable menuWidth={380} placeholder="Pilih barang & varian…" aria-label="Nama barang" />
+                      {manual.has(i) && <input value={it.name} onChange={(e) => setItem(i, { name: e.target.value })} aria-label="Nama barang (bukan dari stok)" placeholder="Ketik nama barang (bukan dari stok)" style={{ minWidth: 220, marginTop: 4 }} />}
+                    </> : <input list="i-products" value={it.name} onChange={(e) => setItem(i, { name: e.target.value })} aria-label="Nama barang" style={{ minWidth: 220 }} />}
+                    {fromStock && it.name.trim() && !manual.has(i) && !parseSetName(it.name) && (stockBy.has(it.name.trim().toLowerCase())
                       ? <div className="small muted">stok {stockBy.get(it.name.trim().toLowerCase())!.stock.toLocaleString("id-ID")} {stockBy.get(it.name.trim().toLowerCase())!.unit}</div>
                       : <div className="small" style={{ color: "#b42318" }}>Tidak ada di daftar stok</div>)}
                     {!fleet && <input value={it.keterangan ?? ""} onChange={(e) => setItem(i, { keterangan: e.target.value })} aria-label="Keterangan barang" placeholder="Keterangan (opsional), mis. 65,45 m² + jasa bongkar 1 rit" maxLength={300} style={{ minWidth: 220, marginTop: 4, fontSize: 13 }} />}</td>
@@ -94,7 +117,7 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
                   <td><input value={it.unit} onChange={(e) => setItem(i, { unit: e.target.value })} aria-label="Satuan" /></td>
                   <td><input inputMode="numeric" value={it.price} onChange={(e) => setItem(i, { price: e.target.value })} aria-label="Harga" /></td>
                   <td className="num">{q != null && p != null ? rp(q * p) : "-"}</td>
-                  <td><button type="button" className="link-btn" aria-label="Hapus baris" disabled={f.items.length < 2} onClick={() => set({ items: f.items.filter((_, j) => j !== i) })}>×</button></td>
+                  <td><button type="button" className="link-btn" aria-label="Hapus baris" disabled={f.items.length < 2} onClick={() => { set({ items: f.items.filter((_, j) => j !== i) }); setManual((m) => new Set([...m].filter((x) => x !== i).map((x) => (x > i ? x - 1 : x)))); }}>×</button></td>
                 </tr>
               );
             })}

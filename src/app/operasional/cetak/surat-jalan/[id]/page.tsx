@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { PrintDoc, Sign } from "@/components/erp/PrintDoc";
 import { getDb, schema } from "@/db";
 import { deliveryItems, opsAccess } from "@/lib/erp/ops";
+import { customerItemName } from "@/lib/erp/uditchSet";
 import { formatQty, tglPanjang } from "@/lib/erp/util";
 import { getSettings } from "@/lib/settings";
 
@@ -47,7 +48,7 @@ export default async function CetakSuratJalan({ params }: { params: Promise<{ id
         <thead><tr><th style={{ width: 32 }}>No</th><th>Nama barang</th><th className="num">Qty</th><th>Satuan</th><th>Keterangan</th></tr></thead>
         <tbody>
           {lines.map((l, i) => (
-            <tr key={i}><td>{i + 1}</td><td>{l.name}</td><td className="num"><b>{formatQty(l.qty)}</b></td><td>{l.unit}</td><td /></tr>
+            <tr key={i}><td>{i + 1}</td><td>{customerItemName(l.name)}</td><td className="num"><b>{formatQty(l.qty)}</b></td><td>{l.unit}</td><td /></tr>
           ))}
         </tbody>
       </table>

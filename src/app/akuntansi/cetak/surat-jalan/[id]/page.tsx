@@ -7,6 +7,7 @@ import { requireAnyModule } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { kopOf } from "@/lib/erp/deliveryNote";
 import { deliveryItems } from "@/lib/erp/ops";
+import { customerItemName } from "@/lib/erp/uditchSet";
 import { signatureUrl } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
 
@@ -43,7 +44,7 @@ export default async function CetakSuratJalan({ params }: { params: Promise<{ id
         reference: inv ? { label: "No Faktur", value: inv.number } : null,
         recipient: [contact?.company || contact?.name, order?.siteContact || contact?.phone, order?.address || contact?.address],
         note: [d.status === "batal" ? "DIBATALKAN — dokumen ini tidak berlaku." : null, order ? `PO kirim: ${order.number}` : null, d.note || null].filter(Boolean).join("\n"),
-        lines: (items.get(id) ?? []).map((l) => ({ quantity: l.qty, unit: l.unit, name: l.name })),
+        lines: (items.get(id) ?? []).map((l) => ({ quantity: l.qty, unit: l.unit, name: customerItemName(l.name) })),
         driverName: driver?.name ?? null, plateNumber: vehicle?.plate ?? null, signerName: inv?.signer_name ?? null, signatureUrl: signatureUrl(signer?.signatureKey), isInternal: order?.isInternal, paid: inv?.status === "lunas",
       }}
     />
