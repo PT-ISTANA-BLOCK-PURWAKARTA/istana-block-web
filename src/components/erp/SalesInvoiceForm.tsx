@@ -120,7 +120,7 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
                   <td><input inputMode="decimal" value={it.quantity} onChange={(e) => setItem(i, { quantity: e.target.value })} aria-label="Banyaknya" /></td>
                   <td><input value={it.unit} onChange={(e) => setItem(i, { unit: e.target.value })} aria-label="Satuan" /></td>
                   <td><input inputMode="numeric" value={it.price} onChange={(e) => setItem(i, { price: e.target.value })} aria-label="Harga" /></td>
-                  <td><input inputMode="decimal" value={it.discount ?? ""} onChange={(e) => setItem(i, { discount: e.target.value })} aria-label="Diskon barang" placeholder={it.discountMode === "nominal" ? "Rp" : "%"} />{modeSwitch(it.discountMode, (m) => setItem(i, { discountMode: m }))}</td>
+                  <td><input inputMode="decimal" value={it.discount ?? ""} onChange={(e) => setItem(i, { discount: e.target.value })} aria-label="Diskon barang" placeholder={it.discountMode === "nominal" ? "Rp / satuan" : "%"} />{modeSwitch(it.discountMode, (m) => setItem(i, { discountMode: m }))}</td>
                   <td className="num">{q != null && p != null ? rp(lineAmount(lineOf(it))) : "-"}</td>
                   <td><button type="button" className="link-btn" aria-label="Hapus baris" disabled={f.items.length < 2} onClick={() => { set({ items: f.items.filter((_, j) => j !== i) }); setManual((m) => new Set([...m].filter((x) => x !== i).map((x) => (x > i ? x - 1 : x)))); }}>×</button></td>
                 </tr>

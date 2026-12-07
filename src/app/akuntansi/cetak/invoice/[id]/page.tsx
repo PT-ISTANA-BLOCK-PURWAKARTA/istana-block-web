@@ -7,7 +7,7 @@ import { PrintButton } from "@/components/erp/PrintButton";
 import { getDb, schema } from "@/db";
 import { requireAnyModule } from "@/lib/auth";
 import { signatureUrl } from "@/lib/format";
-import { EIB_BANK, INVOICE_NOTE, invoiceTotals, issuerOf, lineAmount, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { EIB_BANK, INVOICE_NOTE, invoiceTotals, issuerOf, lineAmount, netUnitPrice, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { getSettings } from "@/lib/settings";
 import { can, canOpen } from "@/lib/roles";
 
@@ -77,10 +77,10 @@ export default async function CetakInvoice({ params, searchParams }: { params: P
         </div>
       </div>
       <table className="iitems">
-        <thead><tr><th style={{ width: 70 }}>Banyaknya</th><th style={{ width: 60 }}>Satuan</th>{cars && <th style={{ width: 130 }}>Mobil / Sopir</th>}<th>{eib ? "Uraian Jasa" : "Nama Barang"}</th>{cargo && <th style={{ width: 150 }}>Barang Dibawa / Qty</th>}<th style={{ width: 120 }}>Harga Satuan (Rp)</th>{disc && <th style={{ width: 90 }}>Diskon</th>}<th style={{ width: 130 }}>Jumlah (Rp)</th></tr></thead>
+        <thead><tr><th style={{ width: 70 }}>Banyaknya</th><th style={{ width: 60 }}>Satuan</th>{cars && <th style={{ width: 130 }}>Mobil / Sopir</th>}<th>{eib ? "Uraian Jasa" : "Nama Barang"}</th>{cargo && <th style={{ width: 150 }}>Barang Dibawa / Qty</th>}<th style={{ width: 120 }}>Harga Satuan (Rp)</th>{disc && <><th style={{ width: 90 }}>Diskon / Satuan</th><th style={{ width: 110 }}>Harga Setelah Diskon</th></>}<th style={{ width: 130 }}>Jumlah (Rp)</th></tr></thead>
         <tbody>
-          {items.map((it, i) => <tr key={i}><td className="c">{Number(it.quantity).toLocaleString("id-ID")}</td><td className="c">{it.unit}</td>{cars && <td>{[it.plateNumber, it.driverName].filter(Boolean).join(" · ")}</td>}<td>{it.name}{it.keterangan && <div className="iket">{it.keterangan}</div>}</td>{cargo && <td>{it.cargo ?? ""}</td>}<td className="r">{rp(it.price)}</td>{disc && <td className="c">{it.discount ? pct(it.discount) : it.discountAmount ? rp(it.discountAmount) : ""}</td>}<td className="r">{rp(Math.round(lineAmount(it)))}</td></tr>)}
-          {Array.from({ length: Math.max(0, 3 - items.length) }, (_, i) => <tr key={`e${i}`} className="empty"><td /><td />{cars && <td />}<td />{cargo && <td />}<td />{disc && <td />}<td /></tr>)}
+          {items.map((it, i) => <tr key={i}><td className="c">{Number(it.quantity).toLocaleString("id-ID")}</td><td className="c">{it.unit}</td>{cars && <td>{[it.plateNumber, it.driverName].filter(Boolean).join(" · ")}</td>}<td>{it.name}{it.keterangan && <div className="iket">{it.keterangan}</div>}</td>{cargo && <td>{it.cargo ?? ""}</td>}<td className="r">{rp(it.price)}</td>{disc && <><td className="r">{it.discount ? pct(it.discount) : it.discountAmount ? rp(it.discountAmount) : ""}</td><td className="r">{it.discount || it.discountAmount ? rp(Math.round(netUnitPrice(it))) : ""}</td></>}<td className="r">{rp(Math.round(lineAmount(it)))}</td></tr>)}
+          {Array.from({ length: Math.max(0, 3 - items.length) }, (_, i) => <tr key={`e${i}`} className="empty"><td /><td />{cars && <td />}<td />{cargo && <td />}<td />{disc && <><td /><td /></>}<td /></tr>)}
         </tbody>
       </table>
       <div className="ifoot">

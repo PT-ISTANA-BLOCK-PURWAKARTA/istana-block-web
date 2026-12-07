@@ -11,7 +11,7 @@ import { deleteSalesInvoice, setSalesInvoiceStatus } from "@/app/akuntansi/actio
 import { getDb, schema } from "@/db";
 import { orderProgress } from "@/lib/erp/orders";
 import { requireModule } from "@/lib/auth";
-import { INVOICE_STATUS_LABEL, invoiceTotals, issuerOf, lineAmount, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { INVOICE_STATUS_LABEL, invoiceTotals, issuerOf, lineAmount, netUnitPrice, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { today } from "@/lib/erp/util";
 
 export const metadata = { title: "Invoice Penjualan" };
@@ -67,7 +67,7 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
       <div className="admin-table">
         <table>
           <thead><tr><th className="num">Banyaknya</th><th>Satuan</th><th>Nama barang</th><th className="num">Harga satuan</th><th className="num">Jumlah</th></tr></thead>
-          <tbody>{items.map((it, i) => <tr key={i}><td className="num">{Number(it.quantity).toLocaleString("id-ID")}</td><td>{it.unit}</td><td>{it.name}{it.keterangan && <div className="small muted">{it.keterangan}</div>}</td><td className="num">{rp(it.price)}{(it.discount || it.discountAmount) ? <div className="small muted">diskon {it.discount ? pct(it.discount) : rp(it.discountAmount!)}</div> : null}</td><td className="num">{rp(Math.round(lineAmount(it)))}</td></tr>)}</tbody>
+          <tbody>{items.map((it, i) => <tr key={i}><td className="num">{Number(it.quantity).toLocaleString("id-ID")}</td><td>{it.unit}</td><td>{it.name}{it.keterangan && <div className="small muted">{it.keterangan}</div>}</td><td className="num">{rp(it.price)}{(it.discount || it.discountAmount) ? <div className="small muted">diskon {it.discount ? pct(it.discount) : `${rp(it.discountAmount!)}/satuan`} → {rp(Math.round(netUnitPrice(it)))}</div> : null}</td><td className="num">{rp(Math.round(lineAmount(it)))}</td></tr>)}</tbody>
           <tfoot>
             {t.discount > 0 && <><tr><td colSpan={4} className="num">Subtotal</td><td className="num">{rp(t.subtotal)}</td></tr><tr><td colSpan={4} className="num">{inv.discountPercent && !inv.discountAmount ? `Diskon ${pct(inv.discountPercent)}` : "Diskon"}</td><td className="num">-{rp(t.discount)}</td></tr></>}
             <tr><td colSpan={4} className="num">Total</td><td className="num">{rp(t.total)}</td></tr>

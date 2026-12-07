@@ -24,11 +24,13 @@ export const UDITCH_BANK = { name: "BCA A/N MUHAMAD ABDULAH", account: "231 330 
 
 /** keterangan: isian bebas per baris (mis. ukuran/luas custom, + jasa bongkar) — pengganti barang CUSTOM-* app lama (keputusan pemilik 01/12/2026). */
 export type InvoiceLine = { name: string; keterangan?: string; unit: string; quantity: number; price: number; plateNumber?: string; driverName?: string; cargo?: string;
-  /** Diskon per barang (07/12/2026): persen, atau nominal Rp untuk baris ini (bukan per satuan). */
+  /** Diskon per barang (07/12/2026): persen, atau potongan Rp per satuan (130.000 diskon 10.000 → 120.000). */
   discount?: number; discountAmount?: number };
 
 /** Jumlah satu baris setelah diskon barang. */
-export const lineAmount = (i: Pick<InvoiceLine, "quantity" | "price" | "discount" | "discountAmount">) => Math.max(0, (Number(i.quantity) || 0) * (Number(i.price) || 0) * (1 - Math.min(100, Math.max(0, Number(i.discount) || 0)) / 100) - Math.max(0, Number(i.discountAmount) || 0));
+/** Harga satuan setelah diskon barang. */
+export const netUnitPrice = (i: Pick<InvoiceLine, "price" | "discount" | "discountAmount">) => Math.max(0, (Number(i.price) || 0) * (1 - Math.min(100, Math.max(0, Number(i.discount) || 0)) / 100) - Math.max(0, Number(i.discountAmount) || 0));
+export const lineAmount = (i: Pick<InvoiceLine, "quantity" | "price" | "discount" | "discountAmount">) => (Number(i.quantity) || 0) * netUnitPrice(i);
 /** Diskon keseluruhan invoice: persen dari subtotal, atau nominal Rp (menggantikan persen). */
 export type InvoiceDiscount = { discountPercent?: number | null; discountAmount?: number | null } | null | undefined;
 export const discountOf = (r: { discount_percent?: number | null; discount_amount?: number | null }): InvoiceDiscount => ({ discountPercent: r.discount_percent ?? null, discountAmount: r.discount_amount ?? null });
