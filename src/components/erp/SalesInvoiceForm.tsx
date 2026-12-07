@@ -13,6 +13,11 @@ import { isGradeVariant, parseSetName, setName } from "@/lib/erp/uditchSet";
 import { Select, type SelectOption } from "@/components/ui/Select";
 
 const MANUAL = "__manual__";
+/** Jasa (bukan barang stok) yang bisa dipilih langsung (07/12/2026). */
+const SERVICES = [{ name: "Jasa pemasangan kanstin", unit: "m" }];
+const SERVICE_PREFIX = "__jasa__:";
+/** Paving tanpa mutu di namanya = mutu baku K-350 (ditampilkan di pilihan). */
+const gradeLabel = (name: string) => /^paving\b/i.test(name) && !/k\s*-?\s*\d{3}/i.test(name) ? `${name} · K-350` : name;
 
 const num = (s: string) => { const t = s.replace(/\./g, "").replace(",", ".").trim(); const n = Number(t); return t && Number.isFinite(n) ? n : null; };
 const rp = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
@@ -47,13 +52,16 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
   const [manual, setManual] = useState<Set<number>>(() => new Set(f.items.map((it, i) => (it.name.trim() && !stockBy.has(it.name.trim().toLowerCase()) && !parseSetName(it.name) ? i : -1)).filter((i) => i >= 0)));
   const sellable = (stockItems ?? []).filter((s) => !isGradeVariant(s.name));
   const pickOptions: SelectOption[] = [
-    ...sellable.map((s) => ({ value: s.name, label: s.name, hint: `stok ${s.stock.toLocaleString("id-ID")} ${s.unit}`, group: "Barang stok" })),
+    ...sellable.map((s) => ({ value: s.name, label: gradeLabel(s.name), hint: `stok ${s.stock.toLocaleString("id-ID")} ${s.unit}`, group: "Barang stok" })),
     ...sellable.filter((s) => /^u-?ditch\s+\d/i.test(s.name)).flatMap((s) => (["LD", "HD"] as const).map((g) => ({ value: setName(s.name, g), label: setName(s.name, g), group: "Set U-Ditch (1 U-Ditch + 2 Cover)" }))),
+    ...SERVICES.map((j) => ({ value: `${SERVICE_PREFIX}${j.name}`, label: j.name, hint: `per ${j.unit}`, group: "Jasa" })),
     { value: MANUAL, label: "Bukan dari stok barang (ketik nama sendiri)", group: "Lainnya" },
   ];
   const pickValue = (i: number, it: InvoiceFormValue["items"][number]) => (manual.has(i) ? MANUAL : it.name);
   const choose = (i: number, value: string) => {
     if (value === MANUAL) { setManual((m) => new Set(m).add(i)); setItem(i, { name: "" }); return; }
+    const service = SERVICES.find((j) => `${SERVICE_PREFIX}${j.name}` === value);
+    if (service) { setManual((m) => new Set(m).add(i)); setItem(i, { name: service.name, unit: service.unit }); return; }
     setManual((m) => { const n = new Set(m); n.delete(i); return n; });
     if (parseSetName(value)) setItem(i, { name: value, unit: "set" });
     else pickItem(i, value);
@@ -70,7 +78,7 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
     <ActionForm action={saveSalesInvoice} className="form-section">
       {f.id && <input type="hidden" name="id" value={f.id} />}
       {(["number", "issuer", "invoiceDate", "quotationId", "customerName", "customerAddress", "customerPhone", "poNumber", "ppnPercent", "dpMode", "downPaymentPercent", "downPaymentAmount", "note", "bankName", "bankAccount", "signerId", "signerName", "route", "shipDate", "discountMode", "discountValue"] as const).map((k) => <input key={k} type="hidden" name={k} value={String(f[k] ?? "")} />)}
-      <input type="hidden" name="items" value={JSON.stringify(f.items)} />
+      <input type="hidden" name="items" value={JSON.stringify(f.items.map((it, i) => (manual.has(i) ? { ...it, manual: true } : it)))} />
       {customers && !knownCustomer && register && <input type="hidden" name="registerCustomer" value="on" />}
       <div className="form-grid">
         <div className="field"><label htmlFor="i-iss">Penerbit</label>

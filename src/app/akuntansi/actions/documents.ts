@@ -18,6 +18,7 @@ import { hidePrices } from "@/lib/ops/shared/prices";
 import { isDate, parseQty } from "@/lib/erp/util";
 import { LAST_MANUAL_QUOTATION_SEQ as LAST_MANUAL_SEQ, quotationNumber } from "@/lib/erp/quotation";
 import { EIB_BANK, invoiceNumber, invoiceTotals, issuerOf, lineAmount, LAST_MANUAL_INVOICE_SEQ, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { parseSetName } from "@/lib/erp/uditchSet";
 import { syncUditchIncome } from "@/lib/ops/uditchIncome";
 
 /* ---------------- Surat penawaran ---------------- */
@@ -140,7 +141,9 @@ export async function saveSalesInvoice(_prev: FormState, form: FormData): Promis
       const byName = new Map(stock.map((x) => [x.name.toLowerCase(), x]));
       const old = id ? await db.query.salesInvoices.findFirst({ where: eq(schema.salesInvoices.id, id) }) : undefined;
       const oldNames = new Set(((old?.items ?? []) as unknown as InvoiceLine[]).map((x) => x.name.toLowerCase()));
-      const bad = items.find((x) => !byName.has(x.name.toLowerCase()) && !oldNames.has(x.name.toLowerCase()));
+      // "Bukan dari stok barang" / jasa (ditandai manual di form) dan Set U-Ditch (dipecah saat surat jalan) boleh.
+      const manualNames = new Set(parseRows(form.get("items")).filter((r) => r.manual).map((r) => String(r.name ?? "").trim().toLowerCase()));
+      const bad = items.find((x) => !byName.has(x.name.toLowerCase()) && !oldNames.has(x.name.toLowerCase()) && !manualNames.has(x.name.toLowerCase()) && !parseSetName(x.name));
       if (bad) throw new UserError(`Barang "${bad.name}" tidak ada di daftar stok — pilih dari daftar barang.`);
       items = items.map((x) => { const st = byName.get(x.name.toLowerCase()); return st ? { ...x, name: st.name, unit: x.unit || st.unit } : x; });
     }
@@ -339,11 +342,14 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
       const catalog = await db.select().from(schema.items).where(eq(schema.items.active, true));
       const byId = new Map(catalog.map((i) => [i.id, i]));
       const orderId = crypto.randomUUID();
-      const lines = items.map((it, idx) => {
+      // Baris jasa (mis. Jasa pemasangan kanstin) bukan barang kirim: tidak masuk PO / surat jalan.
+      const lines = items.flatMap((it, idx) => {
         const item = byId.get(want.get(idx)?.itemId ?? "");
+        if (!item && /^jasa\b/i.test(it.name.trim())) return [];
         if (!item) throw new UserError(`Pilih barang stok untuk "${it.name}".`);
-        return { id: crypto.randomUUID(), orderId, itemId: item.id, description: [it.name, it.keterangan].filter(Boolean).join(" — ").slice(0, 300), qty: Number(it.quantity) || 0, unit: it.unit || item.unit, price: netPrice(it), sort: idx };
+        return [{ id: crypto.randomUUID(), orderId, itemId: item.id, description: [it.name, it.keterangan].filter(Boolean).join(" — ").slice(0, 300), qty: Number(it.quantity) || 0, unit: it.unit || item.unit, price: netPrice(it), sort: idx }];
       });
+      if (!lines.length) throw new UserError("Tidak ada barang yang dikirim (hanya jasa).");
       // Pelanggan: lewat nomor HP, atau nama persis; bila belum ada dibuat baru.
       const phone = normPhone(inv.customerPhone ?? "");
       let contactId = phone ? (await findCustomerByPhone(db, phone))?.id ?? null : null;
