@@ -120,7 +120,8 @@ const ROLE_PERMS: Record<Role, readonly Perm[]> = {
   // PIC Kendaraan (Cepi) hanya area Ekspedisi di Anak Perusahaan (keputusan pemilik 28/11), tanpa Operasional.
   ekspedisi: ["ekspedisi"],
   absensi: ["lihat_ops", "lihat_produksi", "absensi_pekerja"],
-  qcbeton: ["lihat_ops", "qc_beton", "insiden", "produksi_lapangan", "lihat_produksi", "opname", "kalender", "iso"],
+  // + stok (penyesuaian & transfer stok) untuk Ridwan, permintaan pemilik 08/12/2026.
+  qcbeton: ["lihat_ops", "qc_beton", "insiden", "produksi_lapangan", "lihat_produksi", "opname", "kalender", "iso", "stok"],
   tutup_buku: ["tutup_buku"],
   // Lina hanya area Proyek U-Ditch di Anak Perusahaan (keputusan pemilik 28/11).
   uditch: ["uditch"],
