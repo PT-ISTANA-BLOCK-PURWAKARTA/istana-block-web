@@ -1788,3 +1788,8 @@ table.signs6 img { max-height: 44px; max-width: 100%; display: block; margin: 0 
 .panel-operasional .tgl-input { border-color: var(--op-field-line); border-radius: 8px; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
 .panel-operasional .tgl-input:focus-within { outline: none; border-color: var(--biru); box-shadow: 0 0 0 3px var(--op-field-ring); }
 .panel-operasional .ui-date-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--op-field-ring); }
+
+/* Invoice A4 penuh (?kertas=a4, 08/12/2026): satu lembar per halaman A4, huruf lebih besar dari setengah A4. */
+.inv-a4 .inv-page { min-height: 270mm; }
+.inv-a4 table.iitems th, .inv-a4 table.iitems td { font-size: 12.5px; padding: 5px 7px; }
+@media print { .inv-a4 .inv-page { min-height: auto; padding: 0; } }

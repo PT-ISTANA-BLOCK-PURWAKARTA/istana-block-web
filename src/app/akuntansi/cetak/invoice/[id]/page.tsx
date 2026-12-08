@@ -2,6 +2,7 @@
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { A5Page } from "@/components/erp/A5Page";
+import { A5Fit } from "@/components/erp/A5Fit";
 import { LunasStamp, stampKindOf } from "@/components/erp/LunasStamp";
 import { PrintButton } from "@/components/erp/PrintButton";
 import { getDb, schema } from "@/db";
@@ -19,10 +20,12 @@ const rp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
 const pct = (v: number) => `${v.toLocaleString("id-ID", { maximumFractionDigits: 2 })}%`;
 const longDate = (d: Date) => d.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
 
-export default async function CetakInvoice({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ dari?: string }> }) {
+export default async function CetakInvoice({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ dari?: string; kertas?: string }> }) {
   const me = await requireAnyModule("keuangan", "operasional", "anak");
   const { id } = await params;
   const sp = await searchParams;
+  // Kertas: setengah A4 (A5, bawaan) atau A4 penuh (?kertas=a4).
+  const a4 = sp.kertas === "a4";
   const db = await getDb();
   const inv = await db.query.salesInvoices.findFirst({ where: eq(schema.salesInvoices.id, id) });
   if (!inv) notFound();
@@ -77,7 +80,7 @@ export default async function CetakInvoice({ params, searchParams }: { params: P
         </div>
       </div>
       <table className="iitems">
-        <thead><tr><th style={{ width: 70 }}>Banyaknya</th><th style={{ width: 60 }}>Satuan</th>{cars && <th style={{ width: 130 }}>Mobil / Sopir</th>}<th>{eib ? "Uraian Jasa" : "Nama Barang"}</th>{cargo && <th style={{ width: 150 }}>Barang Dibawa / Qty</th>}<th style={{ width: 120 }}>Harga Satuan (Rp)</th>{disc && <><th style={{ width: 90 }}>Diskon / Satuan</th><th style={{ width: 110 }}>Harga Setelah Diskon</th></>}<th style={{ width: 130 }}>Jumlah (Rp)</th></tr></thead>
+        <thead><tr><th style={{ width: disc ? 58 : 70 }}>Banyaknya</th><th style={{ width: disc ? 48 : 60 }}>Satuan</th>{cars && <th style={{ width: 130 }}>Mobil / Sopir</th>}<th>{eib ? "Uraian Jasa" : "Nama Barang"}</th>{cargo && <th style={{ width: 150 }}>Barang Dibawa / Qty</th>}<th style={{ width: disc ? 92 : 120 }}>Harga Satuan (Rp)</th>{disc && <><th style={{ width: 78 }}>Diskon / Satuan</th><th style={{ width: 92 }}>Harga Setelah Diskon</th></>}<th style={{ width: disc ? 108 : 130 }}>Jumlah (Rp)</th></tr></thead>
         <tbody>
           {items.map((it, i) => <tr key={i}><td className="c">{Number(it.quantity).toLocaleString("id-ID")}</td><td className="c">{it.unit}</td>{cars && <td>{[it.plateNumber, it.driverName].filter(Boolean).join(" · ")}</td>}<td>{it.name}{it.keterangan && <div className="iket">{it.keterangan}</div>}</td>{cargo && <td>{it.cargo ?? ""}</td>}<td className="r">{rp(it.price)}</td>{disc && <><td className="r">{it.discount ? pct(it.discount) : it.discountAmount ? rp(it.discountAmount) : ""}</td><td className="r">{it.discount || it.discountAmount ? rp(Math.round(netUnitPrice(it))) : ""}</td></>}<td className="r">{rp(Math.round(lineAmount(it)))}</td></tr>)}
           {Array.from({ length: Math.max(0, 3 - items.length) }, (_, i) => <tr key={`e${i}`} className="empty"><td /><td />{cars && <td />}<td />{cargo && <td />}<td />{disc && <><td /><td /></>}<td /></tr>)}
@@ -107,9 +110,11 @@ export default async function CetakInvoice({ params, searchParams }: { params: P
     </article>
   );
   return (
-    <div className="print-wrap a5">
-      <A5Page />
-      <div className="print-tools no-print"><a href={back} className="btn btn-ghost btn-sm">← Kembali</a><PrintButton label="Cetak / simpan PDF" /></div>
+    <div className={`print-wrap${a4 ? " inv-a4" : " a5"}`}>
+      {a4 ? <style>{"@page { size: A4 portrait; margin: 10mm; }"}</style> : <><A5Page /><A5Fit /></>}
+      <div className="print-tools no-print"><a href={back} className="btn btn-ghost btn-sm">← Kembali</a>
+        <span className="seg">{([[false, "Setengah A4 (A5)"], [true, "A4 penuh"]] as const).map(([v, l]) => <a key={l} href={`?${new URLSearchParams({ ...(sp.dari ? { dari: sp.dari } : {}), ...(v ? { kertas: "a4" } : {}) })}`} className={`seg-btn${a4 === v ? " is-on" : ""}`}>{l}</a>)}</span>
+        <PrintButton label="Cetak / simpan PDF" /></div>
       {page("Utama", false)}
       {page("Copy", true)}
       <p className="no-print small muted" style={{ textAlign: "center" }}>{issuer.label} · halaman 1 untuk pelanggan, halaman 2 arsip kantor.</p>
