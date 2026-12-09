@@ -76,6 +76,7 @@ export const UDITCH_CATEGORIES = [
   { code: "A17", label: "Biaya Bank & Administrasi", group: "A" },
   { code: "A18", label: "Konsumsi & Lain-lain", group: "A" },
   { code: "A19", label: "Sewa (Alat, Kendaraan, Tempat)", group: "A" },
+  { code: "A20", label: "Insentif & Komisi Sales", group: "A" },
   { code: "B01", label: "Proyek Tanah Baru & Hoist", group: "B" },
   { code: "C01", label: "Dipinjam Istana Block / PV Baru", group: "C" },
   { code: "C02", label: "Dipinjam IBN (Helmi)", group: "C" },
