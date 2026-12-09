@@ -19,7 +19,7 @@ export const STATUS_LABEL: Record<DeliveryStatus, string> = {
 export const STATUS_TITLE: Record<DeliveryStatus, string> = {
   dijadwalkan: "Dijadwalkan ulang",
   dimuat: "Sudah dimuat",
-  berangkat: "Berangkat",
+  berangkat: "Mulai perjalanan",
   tiba: "Tiba di lokasi",
   tertunda: "Tertunda",
   terkirim: "Terkirim",
@@ -73,12 +73,13 @@ export function driverNext(d: Progress): DeliveryStatus | null {
   const base = driverBase(d);
   const i = (FLOW_STEPS as readonly string[]).indexOf(base);
   if (i < 0 || i >= FLOW_STEPS.length - 1) return null;
-  return FLOW_STEPS[i + 1];
+  // 09/12/2026: tidak ada langkah "Sudah dimuat" — dari jadwal langsung berangkat.
+  return base === "dijadwalkan" ? "berangkat" : FLOW_STEPS[i + 1];
 }
 
 export const DRIVER_STEP_LABEL: Record<string, string> = {
   dimuat: "Sudah dimuat",
-  berangkat: "Berangkat",
+  berangkat: "Mulai perjalanan",
   tiba: "Sudah tiba di lokasi",
   terkirim: "Tandai terkirim",
 };

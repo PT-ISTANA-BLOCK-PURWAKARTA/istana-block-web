@@ -111,15 +111,14 @@ export function DeliveryActions({ id, status, canShip, canLoad = false, canCompl
     if (canLoad && status === "dijadwalkan")
       return (
         <div className="stack" style={{ gap: 14 }}>
-          <div className="head-actions"><Simple id={id} to="dimuat" label="Sudah dimuat" className="btn btn-primary" note={hasDriver ? "Sopir diberi tahu." : "Belum ada sopir yang ditugaskan."} /></div>
+          <div className="head-actions">{hasDriver ? <Simple id={id} to="berangkat" label="Mulai perjalanan" className="btn btn-primary" /> : <p className="small muted">Belum ada sopir yang ditugaskan.</p>}</div>
           {complete}
         </div>
       );
     if (canLoad && status === "dimuat")
       return (
         <div className="stack" style={{ gap: 8 }}>
-          <p className="small muted">Barang sudah dimuat. Menunggu sopir berangkat.</p>
-          <div className="head-actions"><Simple id={id} to="dijadwalkan" label="Batal dimuat (kembali ke jadwal)" className="btn btn-ghost btn-sm" /></div>
+          <div className="head-actions"><Simple id={id} to="berangkat" label="Mulai perjalanan" className="btn btn-primary" /></div>
           {complete}
         </div>
       );
@@ -130,8 +129,7 @@ export function DeliveryActions({ id, status, canShip, canLoad = false, canCompl
     return (
       <div className="stack" style={{ gap: 14 }}>
         <div className="head-actions">
-          <Simple id={id} to="dimuat" label="Sudah dimuat" className="btn btn-primary" note={hasDriver ? "Sopir diberi tahu." : "Belum ada sopir yang ditugaskan."} />
-          <Simple id={id} to="berangkat" label="Truk berangkat" className="btn btn-blue" note="Stok keluar dicatat hari ini." />
+          <Simple id={id} to="berangkat" label="Mulai perjalanan" className="btn btn-primary" note={hasDriver ? undefined : "Belum ada sopir yang ditugaskan."} />
         </div>
         <details className="form-details">
           <summary>Langsung tandai terkirim (tanpa status berangkat)</summary>
@@ -146,7 +144,7 @@ export function DeliveryActions({ id, status, canShip, canLoad = false, canCompl
     return (
       <div className="stack" style={{ gap: 14 }}>
         <div className="head-actions">
-          <Simple id={id} to="berangkat" label="Truk berangkat" className="btn btn-primary" note="Stok keluar dicatat hari ini." />
+          <Simple id={id} to="berangkat" label="Mulai perjalanan" className="btn btn-primary" />
           <Simple id={id} to="dijadwalkan" label="Batal dimuat (kembali ke jadwal)" className="btn btn-ghost btn-sm" />
         </div>
         <details className="form-details">

@@ -1576,6 +1576,10 @@ export const salesInvoices = sqliteTable(
     plate: text("plate"),
     route: text("route"),
     shipDate: text("ship_date"),
+    /** Pending Order (09/12/2026): ditandai "Orderan selesai" oleh kantor (keluar dari Pending Order). */
+    orderDoneAt: integer("order_done_at", { mode: "timestamp" }),
+    orderDoneByName: text("order_done_by_name"),
+    orderDoneNote: text("order_done_note"),
     createdBy: createdBy(),
     createdByName: text("created_by_name"),
     ...created,

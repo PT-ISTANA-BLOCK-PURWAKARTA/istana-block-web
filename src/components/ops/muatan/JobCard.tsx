@@ -68,7 +68,7 @@ export function JobCard({ j, canLoad, office }: { j: MuatJob; canLoad: boolean; 
       {j.loadedAt && (
         <div className="mj-loaded">
           <span><b>Dimuat</b>{j.loadedByName ? ` · ${j.loadedByName}` : ""} · {jam(j.loadedAt)}{j.loadNote ? ` · ${j.loadNote}` : ""}</span>
-          {canLoad && j.status === "dimuat" && <LoadButton id={j.id} to="dijadwalkan" label="Batalkan dimuat" className="btn btn-ghost btn-sm" />}
+          {canLoad && j.status === "dimuat" && <LoadButton id={j.id} className="btn btn-primary btn-sm" />}
         </div>
       )}
       {office && <Link href={`/operasional/pengiriman/${j.id}`} className="btn btn-ghost btn-sm">{j.status === "terkirim" ? "Lihat detail" : "Kelola pengiriman"}</Link>}

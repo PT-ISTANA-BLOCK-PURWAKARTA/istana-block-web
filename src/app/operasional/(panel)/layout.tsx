@@ -29,6 +29,7 @@ const MENU: Entry[] = [
   ] },
   { label: "Pesanan", icon: "clipboard", group: "Penjualan", tabs: [
     { href: "/operasional/pesanan", label: "Pesanan (PO)" },
+    { href: "/operasional/pending-order", label: "Pending Order" },
     { href: "/operasional/rencana-pesanan", label: "Rencana pesanan", perm: ["pesanan", "keuangan"] },
     { href: "/operasional/penawaran", label: "Penawaran", perm: ["pesanan", "keuangan"] },
   ] },

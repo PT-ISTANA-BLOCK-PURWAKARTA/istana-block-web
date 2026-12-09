@@ -180,7 +180,8 @@ async function transition(me: CurrentUser, id: string, to: DeliveryStatus, o: Op
 
   let mode: "office" | "loader" | "driver";
   if (office) mode = "office";
-  else if (loader && ((from === "dijadwalkan" && to === "dimuat") || (from === "dimuat" && to === "dijadwalkan"))) mode = "loader";
+  // 09/12/2026: satpam/mandor langsung "Mulai perjalanan" (tanpa Sudah dimuat).
+  else if (loader && ((from === "dijadwalkan" && (to === "dimuat" || to === "berangkat")) || (from === "dimuat" && (to === "dijadwalkan" || to === "berangkat")))) mode = "loader";
   else if (driver) mode = "driver";
   else throw new UserError("Akun Anda hanya bisa menandai barang sudah dimuat. Status lain diubah oleh bagian pengiriman.");
 
@@ -194,12 +195,14 @@ async function transition(me: CurrentUser, id: string, to: DeliveryStatus, o: Op
     const resume = from === "tertunda" && iTo === iBase; // lanjut setelah kantor mencatat tunda
     if (!resume) {
       if (iTo <= iBase) return { id: d.id, to, noop: true, code: d.number };
-      if (iTo > iBase + 1) throw new UserError(base === "dijadwalkan" ? "Tekan Sudah dimuat terlebih dahulu." : `Ikuti urutan: tekan "${DRIVER_STEP_LABEL[steps[iBase + 1]]}" dulu.`);
+      // Dari jadwal langsung berangkat (langkah dimuat dilewati).
+      const skip = base === "dijadwalkan" && to === "berangkat";
+      if (iTo > iBase + 1 && !skip) throw new UserError(`Ikuti urutan: tekan "${DRIVER_STEP_LABEL[base === "dijadwalkan" ? "berangkat" : steps[iBase + 1]]}" dulu.`);
     }
   }
   if (!NEXT[from].includes(to)) throw new UserError("Perubahan status ini tidak diizinkan.");
   // Satpam/mandor harus sedang piket untuk menandai "sudah dimuat".
-  if (to === "dimuat") await requireShift(me);
+  if (to === "dimuat" || (mode === "loader" && to === "berangkat")) await requireShift(me);
 
   const reason = (o.reason ?? "").trim().slice(0, 300);
   if (to === "tertunda" && reason.length < 3) throw new UserError("Isi alasan tertunda (minimal 3 huruf).");

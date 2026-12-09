@@ -1793,3 +1793,20 @@ table.signs6 img { max-height: 44px; max-width: 100%; display: block; margin: 0 
 .inv-a4 .inv-page { min-height: 270mm; }
 .inv-a4 table.iitems th, .inv-a4 table.iitems td { font-size: 12.5px; padding: 5px 7px; }
 @media print { .inv-a4 .inv-page { min-height: auto; padding: 0; } }
+
+/* Pending Order ala KOT (09/12/2026): kartu per invoice, kepala berwarna sesuai lama menunggu. */
+.kot-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.kot-card { display: flex; flex-direction: column; background: #fff; border: 2px solid #b9deda; border-radius: 14px; overflow: hidden; }
+.kot-head { display: flex; justify-content: space-between; gap: 10px; padding: 10px 14px; color: #fff; background: #1f6b72; }
+.kot-head b { font-size: 1.05rem; }
+.kot-age { text-align: right; line-height: 1; } .kot-age b { display: block; font-size: 1.6rem; } .kot-age span { font-size: 11px; opacity: .9; }
+.kot-amber { border-color: #fcd34d; } .kot-amber .kot-head { background: #d97706; }
+.kot-red { border-color: #fecaca; } .kot-red .kot-head { background: #dc2626; }
+.kot-body { flex: 1; padding: 10px 14px; display: grid; gap: 8px; }
+.kot-lines { width: 100%; border-collapse: collapse; font-size: 14px; }
+.kot-lines th { text-align: left; font-size: 11px; text-transform: uppercase; color: #94a3b8; font-weight: 500; padding-bottom: 4px; }
+.kot-lines td { border-top: 1px solid #f1f5f9; padding: 5px 0; vertical-align: top; } .kot-lines .num { text-align: right; padding-left: 8px; }
+.kot-lines .text-danger { color: #dc2626; }
+.kot-trips { list-style: none; margin: 0; padding: 0; font-size: 12px; display: grid; gap: 2px; }
+.kot-foot { display: flex; gap: 8px; align-items: center; border-top: 1px solid #f1f5f9; padding: 8px 14px; }
+.kot-foot input { flex: 1; min-width: 0; }

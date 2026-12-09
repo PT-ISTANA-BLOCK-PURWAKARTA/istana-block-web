@@ -32,8 +32,7 @@ export function OrderActions({ r, canOrders, canShip, canLoad, canComplete, back
       {canOrders && !cancelled && !done && !unassigned && <Btn href={`/operasional/pelanggan/${r.contactId}`} icon="userRound">Ubah tamu</Btn>}
       {canShip && !cancelled && !sj && <Btn href={`/operasional/pengiriman/baru?pesanan=${r.orderId}`} icon="userRound">Tugaskan</Btn>}
       {canShip && sj && (st === "dijadwalkan" || st === "dimuat") && <Btn href={`${sj}#tugaskan`} icon="userRound">{r.hasDriver ? "Ubah tugas" : "Tugaskan"}</Btn>}
-      {(canShip || canLoad) && sj && st === "dijadwalkan" && r.hasDriver && <LoadButton id={r.deliveryId!} label={<><I n="packageCheck" />Sudah dimuat</>} className="oa-btn oa-sky" back={back} />}
-      {canShip && sj && (st === "dimuat" || (st === "dijadwalkan" && r.hasDriver)) && <LoadButton id={r.deliveryId!} to="berangkat" label={<><I n="truckGo" />Mulai perjalanan</>} className="oa-btn oa-teal" back={back} />}
+      {(canShip || canLoad) && sj && (st === "dimuat" || (st === "dijadwalkan" && r.hasDriver)) && <LoadButton id={r.deliveryId!} to="berangkat" label={<><I n="truckGo" />Mulai perjalanan</>} className="oa-btn oa-teal" back={back} />}
       {canShip && sj && !cancelled && <Btn href={`${sj}#bukti`} icon="imagePlus">{r.proofCount >= 4 ? "Foto lengkap (4/4)" : `Tambah foto (${r.proofCount}/4)`}</Btn>}
       {r.proofCount > 0 && sj && <Btn href={`${sj}#bukti`} icon="imagePlus">Lihat foto ({r.proofCount})</Btn>}
       {canOrders && !cancelled && !done && <Btn href={`${po}/ubah`} icon="mapPin" tone={r.mapsUrl ? "" : "oa-nopin"}>{r.mapsUrl ? "Edit lokasi" : "Pasang titik"}</Btn>}

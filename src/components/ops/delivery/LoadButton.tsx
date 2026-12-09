@@ -4,8 +4,8 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { setDeliveryStatus } from "@/app/operasional/actions/deliveries";
 
-/** Tombol besar "Sudah dimuat" di papan muatan (satpam/mandor harus sedang piket; sopir diberi tahu). */
-export function LoadButton({ id, to = "dimuat", label = "Sudah dimuat", className = "btn btn-primary btn-block", back = "/operasional/muatan" }: { id: string; to?: "dimuat" | "dijadwalkan" | "berangkat"; label?: React.ReactNode; className?: string; back?: string }) {
+/** Tombol besar "Mulai perjalanan" di papan muatan (09/12/2026: tanpa langkah "Sudah dimuat"; stok sudah berkurang saat surat jalan dibuat). */
+export function LoadButton({ id, to = "berangkat", label = "Mulai perjalanan", className = "btn btn-primary btn-block", back = "/operasional/muatan" }: { id: string; to?: "dimuat" | "dijadwalkan" | "berangkat"; label?: React.ReactNode; className?: string; back?: string }) {
   return (
     <ActionForm action={setDeliveryStatus} className="mu-act">
       <input type="hidden" name="id" value={id} />

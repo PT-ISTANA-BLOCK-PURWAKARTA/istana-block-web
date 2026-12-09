@@ -14,7 +14,7 @@ import { Select, type SelectOption } from "@/components/ui/Select";
 
 const MANUAL = "__manual__";
 /** Jasa (bukan barang stok) yang bisa dipilih langsung (07/12/2026). */
-const SERVICES = [{ name: "Jasa pemasangan kanstin", unit: "m" }];
+const SERVICES = [{ name: "Jasa pemasangan kanstin", unit: "m" }, { name: "Jasa pemasangan paving", unit: "m²" }];
 const SERVICE_PREFIX = "__jasa__:";
 /** Paving tanpa mutu di namanya = mutu baku K-350 (ditampilkan di pilihan). */
 const gradeLabel = (name: string) => /^paving\b/i.test(name) && !/k\s*-?\s*\d{3}/i.test(name) ? `${name} · K-350` : name;
