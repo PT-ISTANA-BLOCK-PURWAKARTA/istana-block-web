@@ -48,7 +48,7 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
         <Link href={`/akuntansi/cetak/invoice/${inv.id}`} className="btn btn-blue btn-sm">Cetak / PDF</Link>
         {inv.status !== "batal" && <Link href={`/akuntansi/dokumen/invoice/${inv.id}/kirim`} className="btn btn-blue btn-sm">Buat surat jalan</Link>}
         <Link href={`/akuntansi/dokumen/invoice/baru?id=${inv.id}`} className="btn btn-ghost btn-sm">Ubah</Link>
-        {inv.status === "draft" && <ActionButton action={deleteSalesInvoice.bind(null, inv.id)} label="Hapus" confirmText={`Hapus invoice ${inv.number}?`} className="btn btn-ghost btn-sm" />}
+        {inv.status === "draft" && <ActionButton action={deleteSalesInvoice.bind(null, inv.id)} label="Hapus" confirmText={`Hapus invoice ${inv.number}?${((inv.shipments ?? []) as unknown[]).length ? " Surat jalan / tugas kirim dari invoice ini ikut dihapus (stok kembali); yang sudah terkirim tidak diubah." : ""}`} className="btn btn-ghost btn-sm" />}
       </PageHead>
       {sp.ok && <p className="alert alert-ok">{sp.ok === "bayar" ? "Pembayaran tersimpan." : "Invoice tersimpan."}</p>}
       <p className="small">

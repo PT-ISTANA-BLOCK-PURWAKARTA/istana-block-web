@@ -10,7 +10,10 @@ import { requireAnyModuleWrite, requireModuleWrite } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { guard, insertMany, nextNumber, parseRows, requireDate, runBatch, UserError } from "@/lib/erp/server";
 import { orderProgress } from "@/lib/erp/orders";
-import { refreshOrderStatus, repostDelivery } from "@/lib/erp/ops";
+import { refreshOrderStatus, repostDelivery, unpostDeliveryOps } from "@/lib/erp/ops";
+import { deliveryProofKeys } from "@/lib/ops/deliveries";
+import { notifyDriver } from "@/lib/ops/driverNotify";
+import { deleteImage } from "@/lib/media";
 import { logActivity } from "@/lib/ops/activity";
 import { notificationOp } from "@/lib/ops/notify";
 import { findCustomerByPhone, normPhone } from "@/lib/ops/orders";
@@ -284,6 +287,28 @@ export async function deleteSalesInvoice(id: string): Promise<{ ok?: string; err
     const inv = await db.query.salesInvoices.findFirst({ where: eq(schema.salesInvoices.id, id) });
     if (!inv) return { ok: "" };
     if (inv.status !== "draft") throw new UserError("Hanya invoice berstatus Draft yang bisa dihapus — ubah status ke Batal bila salah.");
+    // Permintaan pemilik 09/12: invoice dihapus → surat jalan (tugas kirim) dari invoice ini ikut dihapus supaya hilang dari
+    // tugas sopir dan stok tidak berkurang; PO-nya dibatalkan. Surat jalan yang sudah terkirim tidak disentuh.
+    const shipments = (inv.shipments ?? []) as { deliveryId?: string }[];
+    const deliveryIds = [...new Set(shipments.map((s) => s.deliveryId).filter((x): x is string => !!x))];
+    for (const deliveryId of deliveryIds) {
+      const d = await db.query.deliveries.findFirst({ where: eq(schema.deliveries.id, deliveryId) });
+      if (!d || d.status === "terkirim") continue;
+      const keys = await deliveryProofKeys(db, deliveryId, d.proofKey);
+      if (d.driverId && d.status !== "batal") await notifyDriver(db, d.driverId, "dibatalkan", deliveryId, `Invoice ${inv.number} dihapus.`);
+      await runBatch(db, [
+        ...unpostDeliveryOps(db, deliveryId),
+        db.delete(schema.deliveryLines).where(eq(schema.deliveryLines.deliveryId, deliveryId)),
+        db.delete(schema.deliveryHistory).where(eq(schema.deliveryHistory.deliveryId, deliveryId)),
+        db.delete(schema.deliveryProofs).where(eq(schema.deliveryProofs.deliveryId, deliveryId)),
+        db.delete(schema.trackingLinks).where(eq(schema.trackingLinks.deliveryId, deliveryId)),
+        db.delete(schema.deliveries).where(eq(schema.deliveries.id, deliveryId)),
+      ]);
+      for (const k of keys) await deleteImage(k);
+      const left = await db.query.deliveries.findFirst({ where: eq(schema.deliveries.orderId, d.orderId) });
+      if (!left) await db.update(schema.orders).set({ status: "batal", cancelReason: `Invoice ${inv.number} dihapus`, cancelledAt: new Date() }).where(eq(schema.orders.id, d.orderId));
+      else await refreshOrderStatus(db, d.orderId);
+    }
     await db.delete(schema.salesInvoices).where(eq(schema.salesInvoices.id, id));
     if (issuer === "ud" || issuer === "ibn") await syncUditchIncome(db, id);
     await logActivity(me, { action: "keuangan.invoice.hapus", label: "Menghapus invoice", summary: inv.number });
