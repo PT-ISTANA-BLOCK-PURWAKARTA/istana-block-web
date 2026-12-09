@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PanelShell, type ShellItem } from "@/components/panel/PanelShell";
+import { ClusterTabs, type Cluster } from "@/components/panel/ClusterTabs";
 import { requireModule } from "@/lib/auth";
 
 export const metadata: Metadata = { title: { default: "Keuangan", template: "%s · Keuangan Istana Block" }, robots: { index: false, follow: false } };
@@ -10,6 +11,12 @@ export const dynamic = "force-dynamic";
  * Dashboard · Data · Buku Besar · Penjualan · Pembelian · Kas & Bank · Persediaan · Laporan · Lainnya.
  * Akses "Akun saya" (/akuntansi/profil) tersedia langsung di menu profil kanan atas TopNav.
  */
+const CLUSTERS: Cluster[] = [{ tabs: [
+  { href: "/akuntansi/dokumen/penawaran", label: "Surat penawaran harga" },
+  { href: "/akuntansi/dokumen/invoice", label: "Invoice" },
+  { href: "/akuntansi/dokumen/surat-jalan", label: "Surat jalan" },
+] }];
+
 const ITEMS: ShellItem[] = [
   { href: "/akuntansi", label: "Dashboard", icon: "home" },
   { href: "/akuntansi/menu/data", label: "Semua menu Data", group: "Data", icon: "menu" },
@@ -29,9 +36,8 @@ const ITEMS: ShellItem[] = [
   { href: "/akuntansi/anggaran", label: "Anggaran", group: "Buku Besar", icon: "chart" },
   { href: "/akuntansi/harta-tetap/penyusutan", label: "Penyusutan Bulanan", group: "Buku Besar", icon: "calendar" },
   { href: "/akuntansi/menu/penjualan", label: "Semua menu Penjualan", group: "Penjualan", icon: "menu" },
-  { href: "/akuntansi/dokumen/penawaran", label: "Surat Penawaran", group: "Penjualan", icon: "mail" },
-  { href: "/akuntansi/dokumen/invoice", label: "Invoice (surat tagihan)", group: "Penjualan", icon: "doc" },
-  { href: "/akuntansi/dokumen/surat-jalan", label: "Surat Jalan", group: "Penjualan", icon: "truck" },
+  // Permintaan pemilik 09/12: penawaran, invoice & surat jalan disatukan seperti app kirim (satu menu, tab di atas halaman).
+  { href: "/akuntansi/dokumen/penawaran", label: "Penawaran · Invoice · Surat Jalan", group: "Penjualan", icon: "doc", also: ["/akuntansi/dokumen/invoice", "/akuntansi/dokumen/surat-jalan"] },
   { href: "/akuntansi/penjualan", label: "Faktur Penjualan", group: "Penjualan", icon: "invoice" },
   { href: "/akuntansi/penerimaan", label: "Penerimaan Penjualan", group: "Penjualan", icon: "receive" },
   { href: "/akuntansi/uang-muka", label: "Uang Muka Penjualan", group: "Penjualan", icon: "pay" },
@@ -70,6 +76,7 @@ export default async function KeuanganLayout({ children }: { children: React.Rea
   const user = await requireModule("keuangan");
   return (
     <PanelShell module="keuangan" tag="Keuangan" items={ITEMS} user={user} layout="top">
+      <ClusterTabs clusters={CLUSTERS} />
       {children}
     </PanelShell>
   );
