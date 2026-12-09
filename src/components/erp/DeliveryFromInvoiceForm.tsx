@@ -2,7 +2,8 @@
 
 // Surat jalan dari invoice (Keuangan): jumlah dikirim per barang (≤ sisa), barang stok yang keluar, alamat kirim.
 // Sopir & armada ditugaskan Operasional setelah surat jalan dibuat.
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import { parseQty } from "@/lib/erp/util";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { Select } from "@/components/ui";
@@ -19,8 +20,17 @@ export function DeliveryFromInvoiceForm({ invoiceId, rows, items, unpaid, defaul
   const [mode, setMode] = useState<"kirim" | "ambil">("kirim");
   const fillAll = () => setLines((l) => l.map((x, i) => ({ ...x, qty: String(Math.max(0, rows[i].quantity - rows[i].scheduled)) })));
   const clearAll = () => setLines((l) => l.map((x) => ({ ...x, qty: "0" })));
+  const over = rows.map((r, i) => ({ r, q: parseQty(lines[i].qty), left: Math.max(0, r.quantity - r.scheduled) })).filter((x) => x.q > x.left + 1e-9);
+  // Muat lebih dari sisa invoice (barang tambahan) boleh, setelah konfirmasi.
+  const onSubmitCapture = (e: FormEvent) => {
+    if (!over.length) return;
+    const list = over.map((x) => `• ${x.r.name}: ${x.q.toLocaleString("id-ID")} ${x.r.unit} (sisa ${x.left.toLocaleString("id-ID")})`).join("\n");
+    if (!window.confirm(`Jumlah melebihi sisa invoice (barang tambahan):\n${list}\n\nTetap buat surat jalan?`)) { e.preventDefault(); e.stopPropagation(); }
+  };
   return (
+    <div onSubmitCapture={onSubmitCapture}>
     <ActionForm action={createDeliveryFromInvoice} className="form-section">
+      <input type="hidden" name="allowOver" value={over.length ? "1" : "0"} />
       <input type="hidden" name="invoiceId" value={invoiceId} />
       <input type="hidden" name="lines" value={JSON.stringify(lines)} />
       <input type="hidden" name="mode" value={mode} />
@@ -55,15 +65,16 @@ export function DeliveryFromInvoiceForm({ invoiceId, rows, items, unpaid, defaul
                 <td className="num">{r.quantity.toLocaleString("id-ID")} {r.unit}</td>
                 <td className="num">{r.scheduled.toLocaleString("id-ID")}</td>
                 <td className="num">{Math.max(0, r.quantity - r.scheduled).toLocaleString("id-ID")}</td>
-                <td><input inputMode="decimal" value={lines[i].qty} onChange={(e) => set(i, { qty: e.target.value })} aria-label={`Jumlah ${r.name}`} /></td>
+                <td><input inputMode="decimal" style={parseQty(lines[i].qty) > Math.max(0, r.quantity - r.scheduled) + 1e-9 ? { background: "#fef3c7", borderColor: "#d97706" } : undefined} value={lines[i].qty} onChange={(e) => set(i, { qty: e.target.value })} aria-label={`Jumlah ${r.name}`} /></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="help">Stok berkurang saat surat jalan ini dibuat. Jumlah boleh sebagian atau desimal (mis. 65,5 m²); isi 0 untuk barang yang tidak ikut kali ini — sisanya bisa dibuat surat jalan berikutnya. {mode === "ambil" ? "Diambil tamu: surat jalan langsung selesai, tanpa tugas sopir." : "Setelah dibuat, sopir & armada ditugaskan dari surat jalan ini."}</p>
+      <p className="help">Stok berkurang saat surat jalan ini dibuat. Jumlah boleh sebagian atau desimal (mis. 65,5 m²), juga boleh lebih dari sisa untuk barang tambahan (akan diminta konfirmasi); isi 0 untuk barang yang tidak ikut kali ini — sisanya bisa dibuat surat jalan berikutnya. {mode === "ambil" ? "Diambil tamu: surat jalan langsung selesai, tanpa tugas sopir." : "Setelah dibuat, sopir & armada ditugaskan dari surat jalan ini."}</p>
       {unpaid && <label className="check"><input type="checkbox" name="paymentConfirmed" /> Belum ada DP / pembayaran tercatat — saya setujui barang tetap dikirim</label>}
       <div className="form-actions"><SubmitButton>Buat surat jalan</SubmitButton></div>
     </ActionForm>
+    </div>
   );
 }

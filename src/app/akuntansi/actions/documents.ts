@@ -329,6 +329,8 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
     const netPrice = (it: InvoiceLine) => (Number(it.quantity) || 0) > 0 ? Math.round((lineAmount(it) * (subtotal > 0 ? total / subtotal : 1)) / Number(it.quantity)) : Math.round(Number(it.price) || 0);
     if (!paid && form.get("paymentConfirmed") !== "on") throw new UserError("Belum ada DP / pembayaran tercatat — catat pembayaran dulu atau centang persetujuan kirim.");
     const rows = parseRows(form.get("lines"));
+    // Muat lebih dari sisa invoice (barang tambahan) — sudah dikonfirmasi di form.
+    const allowOver = form.get("allowOver") === "1";
     const want = new Map(rows.map((r) => [Number(r.index), { qty: parseQty(r.qty), itemId: String(r.itemId ?? "") }]));
 
     // PO pengiriman invoice ini (dibuat sekali; dipakai lagi untuk kirim bertahap).
@@ -380,7 +382,7 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
       const it = items[ol.sort];
       const p = prog.find((x) => x.id === ol.id);
       const left = p ? p.qty - p.scheduled : Number(it?.quantity ?? 0);
-      if (qty > left + 1e-9) throw new UserError(`${it?.name ?? "Barang"}: sisa hanya ${left.toLocaleString("id-ID")} ${it?.unit ?? ""}.`);
+      if (!allowOver && qty > left + 1e-9) throw new UserError(`${it?.name ?? "Barang"}: sisa hanya ${left.toLocaleString("id-ID")} ${it?.unit ?? ""}.`);
       dl.push({ deliveryId, orderLineId: ol.id, itemId: ol.itemId, qty });
       shipped.push({ index: ol.sort, quantity: qty });
     }
