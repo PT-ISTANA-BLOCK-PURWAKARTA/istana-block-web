@@ -1,7 +1,7 @@
 // Pending Order (keputusan pemilik 09/12/2026): seperti layar pesanan dapur (KOT) — invoice yang sudah ada DP / pembayaran
 // tetapi barangnya belum semua selesai dikirim. Keluar otomatis bila semua barang sudah dibuat surat jalan & terkirim,
 // atau ditandai kantor "Orderan selesai" (untuk invoice lama yang sebenarnya sudah beres).
-import { and, gt, inArray, isNotNull, isNull, ne } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { schema } from "@/db";
 import type { DB } from "@/lib/erp/server";
 import { invoiceTotals, discountOf, type InvoiceLine } from "@/lib/erp/salesInvoice";
@@ -11,6 +11,16 @@ type Shipment = { deliveryId?: string; deliveryNumber?: string; poNumber?: strin
 const isService = (name: string) => /^jasa\b|ongkir|ongkos/i.test(name.trim());
 
 export async function listPendingOrders(db: DB) {
+  // Permintaan pemilik 09/12: invoice yang sudah punya surat jalan / penugasan dianggap selesai. Selain surat jalan dari invoice,
+  // dicocokkan juga surat jalan terpisah dari nama pelanggan (tanggal ≤7 hari sebelum invoice atau sesudahnya).
+  const norm = (name: string | null | undefined) => (name ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+  const docs = await db.select({ name: schema.contacts.name, date: schema.deliveries.date }).from(schema.deliveries)
+    .innerJoin(schema.orders, eq(schema.orders.id, schema.deliveries.orderId)).innerJoin(schema.contacts, eq(schema.contacts.id, schema.orders.contactId))
+    .where(ne(schema.deliveries.status, "batal"));
+  const docsByName = new Map<string, string[]>();
+  for (const doc of docs) { const key = norm(doc.name); if (!key) continue; (docsByName.get(key) ?? docsByName.set(key, []).get(key)!).push(doc.date); }
+  const ymd = (d: Date) => new Date(d.getTime() + 7 * 3600 * 1000 - 7 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const hasSeparateDoc = (name: string, invoiceDate: Date) => (docsByName.get(norm(name)) ?? []).some((date) => date >= ymd(invoiceDate));
   const rows = await db.select().from(schema.salesInvoices)
     .where(and(ne(schema.salesInvoices.status, "batal"), ne(schema.salesInvoices.issuer, "eib"), gt(schema.salesInvoices.paidAmount, 0), isNull(schema.salesInvoices.orderDoneAt)));
   const ids = [...new Set(rows.flatMap((r) => ((r.shipments ?? []) as Shipment[]).map((s) => s.deliveryId).filter((x): x is string => !!x)))];
@@ -36,7 +46,7 @@ export async function listPendingOrders(db: DB) {
       trips: trips.map((s) => ({ number: s.deliveryNumber ?? s.poNumber ?? "-", status: s.status })), remaining, onTheWay,
     };
   });
-  return list.filter((r) => r.lines.length && (r.remaining > 1e-9 || r.onTheWay > 0))
+  return list.filter((r) => r.lines.length && !r.trips.length && !hasSeparateDoc(r.customerName, r.invoiceDate))
     .sort((a, b) => (a.paidAt ?? a.invoiceDate).getTime() - (b.paidAt ?? b.invoiceDate).getTime());
 }
 
