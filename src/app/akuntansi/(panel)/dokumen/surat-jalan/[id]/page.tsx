@@ -41,6 +41,7 @@ export default async function SuratJalanDetail({ params, searchParams }: { param
       <BackLink href="/akuntansi/dokumen/surat-jalan">Surat Jalan</BackLink>
       <PageHead title={d.number} sub={`${contact?.name ?? "-"} · ${d.date} · ${STATUS_LABEL[d.status] ?? d.status}`}>
         <Link href={`/akuntansi/cetak/surat-jalan/${d.id}`} className="btn btn-blue btn-sm">Cetak / PDF</Link>
+        {d.status !== "batal" && <Link href={`/akuntansi/dokumen/surat-jalan/${d.id}/ubah`} className="btn btn-ghost btn-sm">Ubah</Link>}
         {inv && <Link href={`/akuntansi/dokumen/invoice/${inv.id}`} className="btn btn-ghost btn-sm">Invoice {inv.number}</Link>}
       </PageHead>
       {sp.ok && <p className="alert alert-ok">Surat jalan dibuat dan stok sudah berkurang. Tugaskan sopir di bawah ini (atau dari Operasional).</p>}

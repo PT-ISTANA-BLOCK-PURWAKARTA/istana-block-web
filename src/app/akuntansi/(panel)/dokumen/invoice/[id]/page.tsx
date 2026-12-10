@@ -85,6 +85,7 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
               <b>Kirim ke-{i + 1}</b> · <Link href={`/akuntansi/dokumen/surat-jalan/${d.id}`}><b>{d.number}</b></Link> ({STATUS_LABEL[d.status as DeliveryStatus] ?? d.status}) · {d.muatan ?? "-"}
               {d.note?.startsWith("DIAMBIL TAMU") ? " · diambil tamu" : d.driver ? ` · ${d.driver}${d.plate ? ` / ${d.plate}` : ""}` : " · belum ditugaskan"} · {d.date}
               <Link href={`/akuntansi/cetak/surat-jalan/${d.id}`} target="_blank" className="inv-ship-btn">Surat jalan</Link>
+              {d.status !== "batal" && <Link href={`/akuntansi/dokumen/surat-jalan/${d.id}/ubah`} className="inv-ship-btn">Ubah</Link>}
             </div>
           ))}
           {progress.map((p) => <div key={p.id} className="inv-ship-sisa">{p.name}: sisa {Math.max(0, p.qty - p.scheduled).toLocaleString("id-ID")} dari {p.qty.toLocaleString("id-ID")} {p.unit}</div>)}
