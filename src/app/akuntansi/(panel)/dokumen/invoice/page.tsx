@@ -1,3 +1,4 @@
+import { InvoiceSubTabs } from "@/components/erp/InvoiceSubTabs";
 // Invoice penjualan (Keuangan): daftar per rentang tanggal (DD/MM/YYYY) + cari + status + penerbit. Dibuat hanya di Keuangan; Operasional melihat saja.
 // Invoice U-Ditch (PT. Istana Block · U-Ditch, IN-UD-…) terpisah dari keuangan IB → hanya di Anak Perusahaan › Invoice U-Ditch.
 import Link from "next/link";
@@ -38,6 +39,7 @@ export default async function DaftarInvoice({ searchParams }: { searchParams: Pr
       <PageHead title="Invoice Penjualan" sub="Nomor otomatis melanjutkan IN-IB-0001256 · bisa diisi dari surat penawaran · cetak Utama + Copy">
         <Link href="/akuntansi/dokumen/invoice/baru" className="btn btn-blue btn-sm">+ Invoice baru</Link>
       </PageHead>
+      <InvoiceSubTabs active="invoice" />
       <form className="filter-bar" method="get">
         <input name="q" defaultValue={sp.q} placeholder="Cari nomor, pelanggan, no. PO, telp" aria-label="Cari" />
         <TanggalInput name="dari" defaultValue={dari} label="Dari tanggal" /><span className="tgl-sep">s.d.</span><TanggalInput name="sampai" defaultValue={sampai} label="Sampai tanggal" />

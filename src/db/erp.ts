@@ -290,6 +290,8 @@ export const deliveries = sqliteTable(
     vehicleId: text("vehicle_id"),
     driverId: text("driver_id"),
     status: text("status").$type<DeliveryStatus>().notNull().default("dijadwalkan"),
+    /** DO toko / material (tempo) yang diambil lewat surat jalan ini — log ambil barang (10/12/2026). */
+    doId: text("do_id"),
     /** Waktu "Sudah dimuat", berangkat, tiba di tujuan, terkirim; alasan bila tertunda. */
     loadedAt: integer("loaded_at", { mode: "timestamp" }),
     departedAt: integer("departed_at", { mode: "timestamp" }),
@@ -1502,6 +1504,28 @@ export const deliveryNotes = sqliteTable(
     ...created,
   },
   (t) => [index("ops_dn_date_idx2").on(t.noteDate)],
+);
+
+/** DO toko / material (tempo) — 10/12/2026. items: quantity 0 = tanpa batas, price 0 = harga belum ditentukan. */
+export type DeliveryOrderLine = { name: string; unit: string; quantity: number; price: number; itemId?: string };
+export const deliveryOrders = sqliteTable(
+  "ops_delivery_orders",
+  {
+    id: id(),
+    number: text("number").notNull(),
+    doDate: text("do_date").notNull(),
+    customerName: text("customer_name").notNull(),
+    customerPhone: text("customer_phone"),
+    address: text("address"),
+    terms: text("terms"),
+    items: text("items", { mode: "json" }).$type<DeliveryOrderLine[]>().notNull().default(sql`'[]'`),
+    note: text("note"),
+    status: text("status").$type<"aktif" | "selesai" | "batal">().notNull().default("aktif"),
+    createdBy: createdBy(),
+    createdByName: text("created_by_name"),
+    ...created,
+  },
+  (t) => [uniqueIndex("ops_do_number_uq").on(t.number)],
 );
 
 /** Penawaran harga (padanan `quotations`). items/terms = JSON. */
