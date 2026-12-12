@@ -48,7 +48,7 @@ export default async function KirimDariInvoice({ params }: { params: Promise<{ i
         invoiceId={inv.id}
         rows={rows}
         items={catalog.map((c) => ({ value: c.id, label: `${c.code ? `${c.code} · ` : ""}${c.name}${c.unit ? ` (${c.unit})` : ""}` }))}
-        unpaid={!(inv.paidAmount ?? 0)}
+        unpaid={!(inv.paidAmount ?? 0) && inv.status !== "dp" && inv.status !== "lunas"}
         defaults={{ date: today(), address: live?.address || inv.customerAddress || "", mapsUrl: live?.mapsUrl ?? "", siteContact: live?.siteContact || inv.customerPhone || "" }}
       />
     </>

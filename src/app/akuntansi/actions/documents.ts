@@ -370,7 +370,7 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
     const { grandTotal, subtotal, total } = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
     // Harga per satuan di PO/SJ = harga setelah diskon barang & bagian diskon keseluruhan.
     const netPrice = (it: InvoiceLine) => (Number(it.quantity) || 0) > 0 ? Math.round((lineAmount(it) * (subtotal > 0 ? total / subtotal : 1)) / Number(it.quantity)) : Math.round(Number(it.price) || 0);
-    if (!paid && form.get("paymentConfirmed") !== "on") throw new UserError("Belum ada DP / pembayaran tercatat — catat pembayaran dulu atau centang persetujuan kirim.");
+    if (!paid && inv.status !== "dp" && inv.status !== "lunas" && form.get("paymentConfirmed") !== "on") throw new UserError("Belum ada DP / pembayaran tercatat — catat pembayaran dulu atau centang persetujuan kirim.");
     const rows = parseRows(form.get("lines"));
     // Muat lebih dari sisa invoice (barang tambahan) — sudah dikonfirmasi di form.
     const allowOver = form.get("allowOver") === "1";
