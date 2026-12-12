@@ -46,6 +46,32 @@ export function invoiceTotals(items: InvoiceLine[], ppnPercent: number, downPaym
   return { subtotal, discount, total, ppn, grandTotal, downPayment, remaining: downPayment === null ? null : grandTotal - downPayment };
 }
 
+/** Satu kali pembayaran invoice (DP bisa beberapa kali). paidAt = ISO. */
+export type InvoicePayment = { amount: number; paidAt: string; method?: string | null; note?: string | null; byName?: string | null };
+/** Daftar pembayaran; invoice lama (sebelum riwayat pembayaran) memakai satu baris dari paidAmount. */
+export function paymentsOf(inv: { payments?: InvoicePayment[] | null; paidAmount?: number | null; paidAt?: Date | null; paymentMethod?: string | null; paymentNote?: string | null; paidByName?: string | null }): InvoicePayment[] {
+  if (inv.payments?.length) return inv.payments;
+  if (!inv.paidAmount) return [];
+  return [{ amount: inv.paidAmount, paidAt: (inv.paidAt ?? new Date()).toISOString(), method: inv.paymentMethod ?? null, note: inv.paymentNote ?? null, byName: inv.paidByName ?? null }];
+}
+/**
+ * Baris pembayaran di faktur (permintaan pemilik 12/12/2026): bila sudah ada pembayaran tercatat, tampil tiap pembayaran
+ * (Uang Muka 1, 2, ... / Pelunasan, dengan tanggal) dan Sisa = grand total − semua pembayaran. Belum ada pembayaran → uang muka yang direncanakan.
+ */
+export function paidRows(inv: Parameters<typeof paymentsOf>[0] & { status: string; downPaymentPercent: number | null; downPaymentAmount: number | null }, t: ReturnType<typeof invoiceTotals>): [string, number][] {
+  const payments = inv.status === "batal" ? [] : paymentsOf(inv);
+  const pctText = (v: number) => `${v.toLocaleString("id-ID", { maximumFractionDigits: 2 })}%`;
+  if (!payments.length) return t.downPayment !== null ? [[inv.downPaymentAmount || !inv.downPaymentPercent ? "Uang Muka" : `Uang Muka ${pctText(inv.downPaymentPercent)}`, t.downPayment], ["Sisa", t.remaining ?? 0]] : [];
+  const day = (iso: string) => new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Jakarta" });
+  let running = 0;
+  const rows = payments.map((row, index): [string, number] => {
+    running += row.amount;
+    const label = index === payments.length - 1 && running >= t.grandTotal && index > 0 ? "Pelunasan" : running >= t.grandTotal && payments.length === 1 ? "Dibayar" : payments.length > 1 ? `Uang Muka ${index + 1}` : "Uang Muka";
+    return [`${label} (${day(row.paidAt)})`, row.amount];
+  });
+  return [...rows, ["Sisa", Math.max(0, t.grandTotal - running)]];
+}
+
 export type InvoiceFormValue = {
   id?: string; number: string; issuer: string; invoiceDate: string; quotationId: string; customerName: string; customerAddress: string; customerPhone: string; poNumber: string;
   items: { name: string; keterangan?: string; unit: string; quantity: string; price: string; discount?: string; discountMode?: "persen" | "nominal"; plateNumber?: string; driverName?: string; cargo?: string }[]; route?: string; shipDate?: string; ppnPercent: string; discountMode?: "persen" | "nominal"; discountValue?: string; dpMode: "none" | "persen" | "nominal"; downPaymentPercent: string; downPaymentAmount: string;

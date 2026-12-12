@@ -20,7 +20,7 @@ import { findCustomerByPhone, normPhone } from "@/lib/ops/orders";
 import { hidePrices } from "@/lib/ops/shared/prices";
 import { isDate, parseQty } from "@/lib/erp/util";
 import { LAST_MANUAL_QUOTATION_SEQ as LAST_MANUAL_SEQ, quotationNumber } from "@/lib/erp/quotation";
-import { EIB_BANK, invoiceNumber, invoiceTotals, issuerOf, lineAmount, LAST_MANUAL_INVOICE_SEQ, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { EIB_BANK, invoiceNumber, invoiceTotals, issuerOf, lineAmount, LAST_MANUAL_INVOICE_SEQ, paymentsOf, type InvoiceLine, type InvoicePayment } from "@/lib/erp/salesInvoice";
 import { parseSetName } from "@/lib/erp/uditchSet";
 import { syncUditchIncome } from "@/lib/ops/uditchIncome";
 
@@ -206,10 +206,11 @@ export async function setSalesInvoiceStatus(id: string, status: string): Promise
     if (!inv) throw new UserError("Invoice tidak ditemukan.");
     const { grandTotal } = invoiceTotals(inv.items as unknown as InvoiceLine[], inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
     // Lunas lewat status = dibayar penuh; kembali ke Draft / Terkirim = catatan pembayaran dihapus.
-    const payment = status === "lunas" && (inv.paidAmount ?? 0) < grandTotal
-      ? { paidAmount: grandTotal, paidAt: inv.paidAt ?? new Date(), paidByName: me.name, paymentNote: inv.paymentNote ?? "Ditandai lunas" }
-      : (status === "draft" || status === "terkirim") && (inv.paidAmount ?? 0) > 0
-        ? { paidAmount: null, paidAt: null, paidByName: null, paymentMethod: null, paymentNote: null }
+    const paidSoFar = inv.paidAmount ?? 0;
+    const payment = status === "lunas" && paidSoFar < grandTotal
+      ? { paidAmount: grandTotal, paidAt: new Date(), paidByName: me.name, paymentNote: "Ditandai lunas", payments: [...paymentsOf(inv), { amount: grandTotal - paidSoFar, paidAt: new Date().toISOString(), method: inv.paymentMethod ?? null, note: "Ditandai lunas", byName: me.name }] }
+      : (status === "draft" || status === "terkirim") && paidSoFar > 0
+        ? { paidAmount: null, paidAt: null, paidByName: null, paymentMethod: null, paymentNote: null, payments: [] }
         : {};
     await db.update(schema.salesInvoices).set({ status, ...payment, updatedAt: new Date() }).where(eq(schema.salesInvoices.id, id));
     // U-Ditch: pendapatan ikut status (lunas → masuk saldo Lina, batal / kembali draft → dihapus).
@@ -239,9 +240,14 @@ export async function quickInvoiceStatus(id: string, status: string, pay?: { dat
     const { grandTotal } = invoiceTotals(inv.items as unknown as InvoiceLine[], inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
     const amount = Math.round(Number(pay.amount) || 0);
     if (amount < grandTotal) throw new UserError(`Jumlah dibayar kurang dari total tagihan (Rp ${Math.round(grandTotal).toLocaleString("id-ID")}). Untuk pembayaran sebagian pilih DP lewat halaman invoice.`);
+    // Pembayaran sebelumnya (DP) tetap; pelunasan = selisih ke jumlah total dibayar.
+    const before = paymentsOf(inv);
+    const beforeSum = before.reduce((s, r) => s + r.amount, 0);
+    const method = String(pay.method ?? "").slice(0, 120) || null;
+    const payments = amount > beforeSum ? [...before, { amount: amount - beforeSum, paidAt: wibMidnight(pay.date).toISOString(), method, note: "Ditandai lunas dari daftar", byName: me.name }] : before;
     await db.update(schema.salesInvoices).set({
-      status: "lunas", paidAmount: amount, paidAt: wibMidnight(pay.date), paymentMethod: String(pay.method ?? "").slice(0, 120) || null,
-      paymentNote: inv.paymentNote ?? "Ditandai lunas dari daftar", paidByName: me.name, updatedAt: new Date(),
+      status: "lunas", paidAmount: Math.max(amount, beforeSum), paidAt: wibMidnight(pay.date), paymentMethod: method, payments,
+      paymentNote: "Ditandai lunas dari daftar", paidByName: me.name, updatedAt: new Date(),
     }).where(eq(schema.salesInvoices.id, id));
     if (issuer === "ud" || issuer === "ibn") await syncUditchIncome(db, id);
     await logActivity(me, { action: "keuangan.invoice.bayar", label: "Menandai invoice lunas", summary: `${inv.number} · Rp ${amount.toLocaleString("id-ID")} · ${pay.date}` });
@@ -260,14 +266,26 @@ export async function recordSalesInvoicePayment(_prev: FormState, form: FormData
     const db = await getDb();
     const inv = await db.query.salesInvoices.findFirst({ where: eq(schema.salesInvoices.id, id) });
     if (!inv) throw new UserError("Invoice tidak ditemukan.");
-    const amount = Math.round(numOf(form.get("amount")) ?? 0);
-    const day = String(form.get("paidAt") ?? "");
-    if (amount && !isDate(day)) throw new UserError("Isi tanggal bayar.");
+    // DP bisa beberapa kali (12/12/2026): form mengirim daftar lengkap pembayaran (JSON), menggantikan yang lama.
+    let raw: { amount?: unknown; paidAt?: unknown; method?: unknown; note?: unknown; byName?: unknown }[];
+    try { raw = JSON.parse(String(form.get("payments") ?? "[]")); } catch { throw new UserError("Data pembayaran tidak terbaca."); }
+    if (!Array.isArray(raw) || raw.length > 50) throw new UserError("Data pembayaran tidak valid.");
+    const payments: InvoicePayment[] = [];
+    for (const r of raw) {
+      const amt = Math.round(numOf(String(r.amount ?? "")) ?? 0);
+      if (amt <= 0) continue;
+      const day = String(r.paidAt ?? "");
+      if (!isDate(day)) throw new UserError("Isi tanggal bayar di setiap pembayaran.");
+      payments.push({ amount: amt, paidAt: wibMidnight(day).toISOString(), method: String(r.method ?? "").slice(0, 120) || null, note: String(r.note ?? "").trim().slice(0, 300) || null, byName: String(r.byName ?? "").slice(0, 120) || me.name });
+    }
+    payments.sort((a, b) => a.paidAt.localeCompare(b.paidAt));
+    const amount = payments.reduce((s, r) => s + r.amount, 0);
+    const last = payments.at(-1);
     const { grandTotal } = invoiceTotals(inv.items as unknown as InvoiceLine[], inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
     const status = amount >= grandTotal ? "lunas" : amount > 0 ? "dp" : inv.status === "dp" || inv.status === "lunas" ? "terkirim" : inv.status;
     await db.update(schema.salesInvoices).set({
-      paidAmount: amount || null, paidAt: amount ? wibMidnight(day) : null, paymentMethod: amount ? String(form.get("method") ?? "") || null : null,
-      paymentNote: amount ? String(form.get("note") ?? "").trim() || null : null, paidByName: amount ? me.name : null, status, updatedAt: new Date(),
+      payments, paidAmount: amount || null, paidAt: last ? new Date(last.paidAt) : null, paymentMethod: last?.method ?? null,
+      paymentNote: last?.note ?? null, paidByName: last ? me.name : null, status, updatedAt: new Date(),
     }).where(eq(schema.salesInvoices.id, id));
     // U-Ditch: pembayaran masuk Operational U-Ditch (M03) → saldo TF Lina / Cash Lina bertambah.
     if (issuer === "ud" || issuer === "ibn") await syncUditchIncome(db, id);

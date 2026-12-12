@@ -11,7 +11,7 @@ import { deleteSalesInvoice, setSalesInvoiceStatus } from "@/app/akuntansi/actio
 import { getDb, schema } from "@/db";
 import { orderProgress } from "@/lib/erp/orders";
 import { requireModule } from "@/lib/auth";
-import { INVOICE_STATUS_LABEL, invoiceTotals, issuerOf, lineAmount, netUnitPrice, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { INVOICE_STATUS_LABEL, invoiceTotals, issuerOf, lineAmount, netUnitPrice, paidRows, paymentsOf, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { today } from "@/lib/erp/util";
 
 export const metadata = { title: "Invoice Penjualan" };
@@ -73,7 +73,7 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
             <tr><td colSpan={4} className="num">Total</td><td className="num">{rp(t.total)}</td></tr>
             {inv.ppnPercent > 0 && <tr><td colSpan={4} className="num">PPN {pct(inv.ppnPercent)}</td><td className="num">{rp(t.ppn)}</td></tr>}
             <tr><td colSpan={4} className="num"><b>Grand total</b></td><td className="num"><b>{rp(t.grandTotal)}</b></td></tr>
-            {t.downPayment !== null && <><tr><td colSpan={4} className="num">{inv.downPaymentPercent && !inv.downPaymentAmount ? `Uang muka ${pct(inv.downPaymentPercent)}` : "Uang muka"}</td><td className="num">{rp(t.downPayment)}</td></tr><tr><td colSpan={4} className="num"><b>Sisa</b></td><td className="num"><b>{rp(t.remaining ?? 0)}</b></td></tr></>}
+            {paidRows(inv, t).map(([l, v]) => <tr key={l}><td colSpan={4} className="num">{l === "Sisa" ? <b>Sisa</b> : l}</td><td className="num">{l === "Sisa" ? <b>{rp(v)}</b> : rp(v)}</td></tr>)}
           </tfoot>
         </table>
       </div>
@@ -92,8 +92,8 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
         </div>
       ) : <p className="small muted">Belum ada surat jalan. Alur: invoice → surat jalan (dikirim / diambil tamu, stok berkurang) → penugasan sopir.</p>}
       <h2 className="form-sub">Pembayaran diterima</h2>
-      <p className="small muted">{inv.paidAmount ? `Tercatat ${rp(inv.paidAmount)}${inv.paidAt ? ` pada ${wibDay(inv.paidAt)}` : ""}${inv.paymentMethod ? ` · ${inv.paymentMethod}` : ""}${inv.paidByName ? ` · oleh ${inv.paidByName}` : ""}. Sisa ${rp(Math.max(0, t.grandTotal - inv.paidAmount))}.` : "Belum ada pembayaran tercatat."} Status otomatis DP / Lunas.</p>
-      <SalesInvoicePaymentForm id={inv.id} grandTotal={t.grandTotal} value={{ amount: inv.paidAmount, paidAt: inv.paidAt ? wibDay(inv.paidAt) : today(), method: inv.paymentMethod, note: inv.paymentNote }} />
+      <p className="small muted">{inv.paidAmount ? `Tercatat ${rp(inv.paidAmount)}${paymentsOf(inv).length > 1 ? ` (${paymentsOf(inv).length}× bayar)` : ""}. Sisa ${rp(Math.max(0, t.grandTotal - inv.paidAmount))}.` : "Belum ada pembayaran tercatat."} DP boleh beberapa kali — tiap pembayaran satu baris. Status otomatis DP / Lunas.</p>
+      <SalesInvoicePaymentForm id={inv.id} grandTotal={t.grandTotal} payments={paymentsOf(inv).map((p) => ({ ...p, paidAt: wibDay(new Date(p.paidAt)), method: p.method ?? null, note: p.note ?? null }))} downPayment={t.downPayment} today={today()} defaultMethod={inv.paymentMethod} />
     </>
   );
 }

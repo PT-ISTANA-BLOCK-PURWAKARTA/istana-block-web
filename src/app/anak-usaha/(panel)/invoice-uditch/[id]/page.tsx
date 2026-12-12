@@ -10,7 +10,7 @@ import { SalesInvoicePaymentForm } from "@/components/erp/SalesInvoiceForm";
 import { deleteSalesInvoice, setSalesInvoiceStatus } from "@/app/akuntansi/actions/documents";
 import { getDb, schema } from "@/db";
 import { requireAnak } from "@/lib/auth";
-import { INVOICE_STATUS_LABEL, invoiceTotals, lineAmount, netUnitPrice, UDITCH_PAYMENT_METHODS, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { INVOICE_STATUS_LABEL, invoiceTotals, lineAmount, netUnitPrice, paymentsOf, UDITCH_PAYMENT_METHODS, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { tgl, today } from "@/lib/erp/util";
 import { ACCOUNT_BY_KEY, type UditchAccount } from "@/lib/ops/uditch";
 import { can } from "@/lib/roles";
@@ -83,7 +83,7 @@ export default async function InvoiceUditchDetail({ params, searchParams }: { pa
         )}
         <Link href="/anak-usaha/uditch">Buka Operational U-Ditch</Link>
       </p>
-      {canEdit && <SalesInvoicePaymentForm id={inv.id} grandTotal={t.grandTotal} methods={UDITCH_PAYMENT_METHODS} value={{ amount: inv.paidAmount, paidAt: inv.paidAt ? wibDay(inv.paidAt) : today(), method: inv.paymentMethod ?? UDITCH_PAYMENT_METHODS[0], note: inv.paymentNote }} />}
+      {canEdit && <SalesInvoicePaymentForm id={inv.id} grandTotal={t.grandTotal} methods={UDITCH_PAYMENT_METHODS} payments={paymentsOf(inv).map((p) => ({ ...p, paidAt: wibDay(new Date(p.paidAt)), method: p.method ?? null, note: p.note ?? null }))} downPayment={t.downPayment} today={today()} defaultMethod={inv.paymentMethod ?? UDITCH_PAYMENT_METHODS[0]} />}
     </ZahirPage>
   );
 }

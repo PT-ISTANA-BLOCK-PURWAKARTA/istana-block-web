@@ -7,7 +7,7 @@ import { SalesInvoicePaymentForm } from "@/components/erp/SalesInvoiceForm";
 import { deleteSalesInvoice, setSalesInvoiceStatus } from "@/app/akuntansi/actions/documents";
 import { getDb, schema } from "@/db";
 import { requireAnak } from "@/lib/auth";
-import { INVOICE_STATUS_LABEL, invoiceTotals, lineAmount, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { INVOICE_STATUS_LABEL, invoiceTotals, lineAmount, paymentsOf, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { today } from "@/lib/erp/util";
 import { can } from "@/lib/roles";
 import { ZahirPage } from "@/components/erp/ZahirPage";
@@ -54,7 +54,7 @@ export default async function InvoiceAngkutanDetail({ params, searchParams }: { 
       </div>
       <h2 className="form-sub">Pembayaran diterima</h2>
       <p className="small muted">{inv.paidAmount ? `Tercatat ${rp(inv.paidAmount)}${inv.paidAt ? ` pada ${wibDay(inv.paidAt)}` : ""}${inv.paidByName ? ` · oleh ${inv.paidByName}` : ""}. Sisa ${rp(Math.max(0, t.grandTotal - inv.paidAmount))}.` : "Belum ada pembayaran tercatat."}</p>
-      {canEdit && <SalesInvoicePaymentForm id={inv.id} grandTotal={t.grandTotal} value={{ amount: inv.paidAmount, paidAt: inv.paidAt ? wibDay(inv.paidAt) : today(), method: inv.paymentMethod ?? "Transfer BCA Cepi", note: inv.paymentNote }} />}
+      {canEdit && <SalesInvoicePaymentForm id={inv.id} grandTotal={t.grandTotal} payments={paymentsOf(inv).map((p) => ({ ...p, paidAt: wibDay(new Date(p.paidAt)), method: p.method ?? null, note: p.note ?? null }))} downPayment={t.downPayment} today={today()} defaultMethod={inv.paymentMethod ?? "Transfer BCA Cepi"} />}
     </ZahirPage>
   );
 }

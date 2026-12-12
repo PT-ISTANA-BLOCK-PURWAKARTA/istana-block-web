@@ -8,7 +8,7 @@ import { PrintButton } from "@/components/erp/PrintButton";
 import { getDb, schema } from "@/db";
 import { requireAnyModule } from "@/lib/auth";
 import { signatureUrl } from "@/lib/format";
-import { EIB_BANK, INVOICE_NOTE, invoiceTotals, issuerOf, lineAmount, netUnitPrice, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { EIB_BANK, INVOICE_NOTE, invoiceTotals, issuerOf, lineAmount, netUnitPrice, paidRows, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { getSettings } from "@/lib/settings";
 import { can, canOpen } from "@/lib/roles";
 
@@ -47,7 +47,7 @@ export default async function CetakInvoice({ params, searchParams }: { params: P
   const bankName = eib ? EIB_BANK.name : inv.bankName, bankAccount = eib ? EIB_BANK.account : inv.bankAccount;
   const sig = signatureUrl(signer?.signatureKey);
   const totals: [string, number][] = [...(t.discount ? [["Subtotal", t.subtotal] as [string, number], [inv.discountAmount || !inv.discountPercent ? "Diskon" : `Diskon ${pct(inv.discountPercent)}`, -t.discount] as [string, number]] : []), ["Total", t.total], ...(inv.ppnPercent ? [[`PPN ${pct(inv.ppnPercent)}`, t.ppn] as [string, number]] : []), ["Grand Total", t.grandTotal],
-    ...(t.downPayment !== null ? [[inv.downPaymentAmount || !inv.downPaymentPercent ? "Uang Muka" : `Uang Muka ${pct(inv.downPaymentPercent)}`, t.downPayment] as [string, number], ["Sisa", t.remaining ?? 0] as [string, number]] : [])];
+    ...paidRows(inv, t)];
   const back = sp.dari === "ops" ? "/operasional/faktur-jual" : eib ? `/anak-usaha/invoice-angkutan/${inv.id}` : inv.issuer === "ud" ? `/anak-usaha/invoice-uditch/${inv.id}` : inv.issuer === "ibn" ? `/anak-usaha/invoice-ibn/${inv.id}` : `/akuntansi/dokumen/invoice/${inv.id}`;
   const company = inv.issuer === "ibn" ? "CV. ISTANA BANGUN NUSANTARA" : eib ? "EKSPEDISI ISTANA BLOCK" : site.legal_name || site.company_name || "PT. Istana Block Purwakarta";
   // Cap LUNAS bulat (IB / U-Ditch / IBN) dengan tanggal dilunasi; invoice angkutan tetap cap kotak.

@@ -1595,6 +1595,8 @@ export const salesInvoices = sqliteTable(
     paymentMethod: text("payment_method"),
     paymentNote: text("payment_note"),
     paidByName: text("paid_by_name"),
+    /** Riwayat pembayaran (DP 1, DP 2, ..., pelunasan); paidAmount = jumlah semuanya. paidAt = ISO. */
+    payments: text("payments", { mode: "json" }).$type<{ amount: number; paidAt: string; method?: string | null; note?: string | null; byName?: string | null }[]>(),
     issuer: text("issuer").notNull().default("ib"),
     driverName: text("driver_name"),
     plate: text("plate"),

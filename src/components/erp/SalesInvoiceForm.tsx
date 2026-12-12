@@ -169,18 +169,37 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
   );
 }
 
-export function SalesInvoicePaymentForm({ id, grandTotal, value, methods = PAYMENT_METHODS }: { id: string; grandTotal: number; value: { amount: number | null; paidAt: string; method: string | null; note: string | null }; methods?: readonly string[] }) {
-  const [amount, setAmount] = useState(value.amount ? String(value.amount) : "");
+type PayRow = { amount: string; paidAt: string; method: string; note: string; byName?: string | null };
+/** Pembayaran invoice — DP bisa beberapa kali (12/12/2026): tiap pembayaran satu baris; disimpan sebagai daftar lengkap. */
+export function SalesInvoicePaymentForm({ id, grandTotal, downPayment = null, payments, defaultMethod, methods = PAYMENT_METHODS, today }: { id: string; grandTotal: number; downPayment?: number | null; payments: { amount: number; paidAt: string; method: string | null; note: string | null; byName?: string | null }[]; defaultMethod?: string | null; methods?: readonly string[]; today: string }) {
+  const method0 = defaultMethod ?? methods[0];
+  const [rows, setRows] = useState<PayRow[]>(() => payments.length ? payments.map((p) => ({ amount: String(p.amount), paidAt: p.paidAt, method: p.method ?? method0, note: p.note ?? "", byName: p.byName })) : [{ amount: String(downPayment ?? grandTotal), paidAt: today, method: method0, note: "" }]);
+  const num = (v: string) => Number(v.replace(/[^\d]/g, "")) || 0;
+  const total = rows.reduce((t, r) => t + num(r.amount), 0);
+  const set = (i: number, patch: Partial<PayRow>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const add = (amount: number) => setRows([...rows, { amount: String(Math.max(0, amount)), paidAt: today, method: rows.at(-1)?.method ?? method0, note: "" }]);
+  const opts = (m: string) => (m && !methods.includes(m) ? [m, ...methods] : methods);
   return (
     <ActionForm action={recordSalesInvoicePayment} className="form-section">
       <input type="hidden" name="id" value={id} />
-      <div className="form-grid">
-        <div className="field"><label htmlFor="p-amt">Sudah dibayar (Rp)</label><input id="p-amt" name="amount" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          <span className="help"><button type="button" className="link-btn" onClick={() => setAmount(String(grandTotal))}>Isi lunas ({rp(grandTotal)})</button> · kosongkan / 0 untuk menghapus catatan bayar</span></div>
-        <div className="field"><label htmlFor="p-date">Tanggal bayar</label><input id="p-date" type="date" name="paidAt" defaultValue={value.paidAt} /></div>
-        <div className="field"><label htmlFor="p-m">Cara bayar</label><select id="p-m" name="method" defaultValue={value.method ?? methods[0]}>{(value.method && !methods.includes(value.method) ? [value.method, ...methods] : methods).map((m) => <option key={m}>{m}</option>)}</select></div>
-        <div className="field"><label htmlFor="p-n">Catatan</label><input id="p-n" name="note" defaultValue={value.note ?? ""} /></div>
-      </div>
+      <input type="hidden" name="payments" value={JSON.stringify(rows.map((r) => ({ amount: num(r.amount), paidAt: r.paidAt, method: r.method, note: r.note, byName: r.byName ?? undefined })))} />
+      <div className="admin-table"><table>
+        <thead><tr><th>#</th><th className="num">Jumlah (Rp)</th><th>Tanggal bayar</th><th>Cara bayar</th><th>Catatan</th><th /></tr></thead>
+        <tbody>{rows.map((r, i) => (
+          <tr key={i}>
+            <td>{rows.length > 1 ? `DP ${i + 1}` : "1"}</td>
+            <td><input inputMode="numeric" aria-label={`Jumlah pembayaran ${i + 1}`} value={r.amount} onChange={(e) => set(i, { amount: e.target.value })} style={{ width: 130 }} /></td>
+            <td><input type="date" aria-label={`Tanggal pembayaran ${i + 1}`} value={r.paidAt} onChange={(e) => set(i, { paidAt: e.target.value })} /></td>
+            <td><select aria-label={`Cara bayar ${i + 1}`} value={r.method} onChange={(e) => set(i, { method: e.target.value })}>{opts(r.method).map((m) => <option key={m}>{m}</option>)}</select></td>
+            <td><input aria-label={`Catatan pembayaran ${i + 1}`} value={r.note} onChange={(e) => set(i, { note: e.target.value })} /></td>
+            <td><button type="button" className="link-btn" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Hapus</button></td>
+          </tr>))}</tbody>
+      </table></div>
+      <p className="small">
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => add(rows.length ? grandTotal - total : downPayment ?? grandTotal)}>+ Tambah pembayaran (DP {rows.length + 1})</button>{" "}
+        {rows.length > 0 && total < grandTotal && <button type="button" className="link-btn" onClick={() => add(grandTotal - total)}>Pelunasan {rp(grandTotal - total)}</button>}
+      </p>
+      <p className="small">Total dibayar <b>{rp(total)}</b> · {total >= grandTotal ? <b>LUNAS</b> : total > 0 ? <>status DP · sisa <b>{rp(grandTotal - total)}</b></> : "hapus semua baris untuk menghapus catatan bayar"}</p>
       <div className="form-actions"><SubmitButton>Simpan pembayaran</SubmitButton></div>
     </ActionForm>
   );
