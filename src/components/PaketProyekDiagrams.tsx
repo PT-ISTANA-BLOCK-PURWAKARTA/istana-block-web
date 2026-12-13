@@ -145,7 +145,7 @@ export function PaketSatuPintuDiagram({ tkdn }: { tkdn?: TkdnValues }) {
           </text>
           <rect x="170" y="146" width="124" height="22" rx="11" fill="#f1f1ee" />
           <text x="232" y="161" textAnchor="middle" fill="#3e4a63" fontSize="11" fontWeight="600">
-            Kanstin S / KS / DKI
+            Kanstin KS / S / Jumbo
           </text>
         </g>
 
@@ -332,7 +332,7 @@ export function PaketSatuPintuDiagram({ tkdn }: { tkdn?: TkdnValues }) {
           TKDN {pavingTkdn}%
         </text>
         <text x="148" y="118" fill="#4b5568" fontSize="10.5">
-          K-350–K-450 · Kanstin S/KS/DKI
+          K-350–K-450 · Kanstin KS/S/Jumbo
         </text>
 
         <rect x="24" y="142" width="312" height="94" rx="12" fill="#ffffff" stroke="#c5d0e6" strokeWidth="1.25" />
