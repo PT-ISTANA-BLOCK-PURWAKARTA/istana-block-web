@@ -24,7 +24,7 @@ import type {
   Unit,
 } from "./types";
 import { COLOR_IDS, TONES } from "./types";
-import { clusterRoles, shuffleRoles, staggerNeighbours as mixNeighbours } from "../mix-roles";
+import { clusterRoles, staggerNeighbours as mixNeighbours } from "../mix-roles";
 
 export const TA = TA_CM;
 export const Ta = Ta_CM;
@@ -297,31 +297,31 @@ export const TRUEPAVE: Motif[] = [
     build: basketweave,
   },
   {
-    id: "campur-acak",
-    name: "Campur acak (abstrak)",
+    id: "taburan",
+    name: "Campur taburan",
     roles: 3,
     use: "Halaman, carport & area publik",
     cad: 5,
-    hints: ["±50%", "±30%", "±20%"],
-    note: "Bata disusun biasa, warna dicampur acak berbercak seperti mengambil dari beberapa palet sekaligus. Pilih 2 warna saja dengan menyamakan salah satu aksen.",
+    hints: ["±85%", "±10%", "±5%"],
+    note: "Warna dasar dominan, aksen ditabur satu-satu tanpa bergerombol.",
     build: () => {
-      // 16 baris × 10 bata = 160 blok: 80 / 48 / 32 (50% / 30% / 20%), bercak kecil.
-      const roles = clusterRoles([80, 48, 32], mixNeighbours(16, 10), 20261213, 1);
+      // 16 baris × 10 bata = 160 blok: 136 / 16 / 8; aksen sewarna tidak bersebelahan.
+      const roles = spreadRoles(shuffledRoles([136, 16, 8], 20261214), staggerNeighbours(16, 10), 5);
       return runningBond(16, 10, (_r, _c, i) => roles[i]);
     },
   },
   {
-    id: "tulang-campur",
-    name: "Tulang ikan campur acak",
+    id: "tulang-jalur",
+    name: "Tulang ikan berlajur",
     roles: 3,
     use: "Carport & jalan masuk",
     cad: 5,
-    hints: ["±60%", "±25%", "±15%"],
+    hints: ["", "lajur V ke-1", "lajur V ke-2"],
     build: () => {
-      // Tulang ikan 90° 3 lajur (72 bata per satuan ±1,3 m), warna diacak murni: 43 / 18 / 11.
-      const u = herringbone(3);
-      const roles = shuffleRoles([43, 18, 11], 1312);
-      return { ...u, tiles: u.tiles.map((t, i) => ({ ...t, r: roles[i] })) };
+      // Tulang ikan 90° 4 lajur: lajur 1 aksen 1, lajur 3 aksen 2, sisanya dasar (pola V berselang).
+      const u = herringbone(4);
+      const lane = [1, 0, 2, 0];
+      return { ...u, tiles: u.tiles.map((t, i) => ({ ...t, r: lane[Math.floor(i / 32)] })) };
     },
   },
 ];

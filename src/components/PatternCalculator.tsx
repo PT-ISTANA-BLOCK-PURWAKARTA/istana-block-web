@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { waLink } from "@/lib/format";
 import { PAVING_CATALOG } from "@/lib/paving/catalog";
 import { grassHoleRects, grassHoleSide } from "@/lib/paving/render/grass-holes";
-import { clusterRoles, shuffleRoles, staggerNeighbours as mixNeighbours } from "@/lib/paving/mix-roles";
+import { clusterRoles, randomCourse, staggerNeighbours as mixNeighbours } from "@/lib/paving/mix-roles";
 import type { MaterialEstimate, PatternConfig } from "@/lib/paving/engine/types";
 import type { ProjectGeometry } from "@/lib/paving/geometry/types";
 import { barisLokasiWa, lokasiEfektif, type LokasiProyek } from "@/lib/paving/lokasi";
@@ -102,8 +102,17 @@ export type Motif = {
   /** Keterangan per peran warna. */
   hints?: string[];
   note?: string;
+  /**
+   * Pola kombinasi beberapa produk: tiap peran = satu jenis keping (bata, ubin, bata potong), bukan sekadar warna.
+   * Hasil dihitung per keping: m² = luas × bagian luas keping itu, pcs = m² × isi per m² keping itu.
+   */
+  pieces?: Piece[];
+  /** Tebal yang tersedia untuk motif ini (mis. kombinasi dengan ubin hanya 6 cm); bawaan: tebal produk. */
+  tebal?: number[];
   build: () => Unit;
 };
+/** Satu jenis keping dalam pola kombinasi. pcsPerM2 dari katalog produknya (bukan karangan). */
+export type Piece = { name: string; size: string; pcsPerM2: number; note?: string };
 export type Product = {
   id: ProductId;
   name: string;
@@ -285,6 +294,23 @@ function flower(q: number, r: number) {
 
 const NOTE_45 = "Pola miring 45° banyak dipotong di tepi area, jadi cadangan disarankan 10%.";
 
+/** Ubin 30 × 30 cm + nat (modul sama dengan Fullpave 30). */
+const U30 = 30.15;
+const PIECE_BATA: Piece = { name: "Bata", size: "21 × 10,5 cm", pcsPerM2: PAVING_CATALOG.truepave.labelPcsPerM2 };
+const PIECE_UBIN21: Piece = { name: "Ubin 21", size: "21 × 21 cm", pcsPerM2: PAVING_CATALOG.fp21.labelPcsPerM2 };
+const PIECE_UBIN30: Piece = { name: "Ubin 30", size: "30 × 30 cm", pcsPerM2: PAVING_CATALOG.fp30.labelPcsPerM2 };
+/** Bata dipotong dua (10,5 × 10,5 cm): 2 keping per bata, jadi isi per m² dua kali bata. */
+const PIECE_POTONG: Piece = {
+  name: "Bata potong ½",
+  size: "10,5 × 10,5 cm",
+  pcsPerM2: 2 * PAVING_CATALOG.truepave.labelPcsPerM2,
+  note: "1 bata = 2 potongan",
+};
+/** Tebal yang boleh dipilih untuk jenis + motif (kombinasi dengan ubin hanya 6 cm). */
+export const tebalOptions = (p: ProductId, motifId: string) => motifOf(p, motifId).tebal ?? PRODUCTS[p].tebal;
+/** Nama baris hasil: kombinasi menyebut jenis kepingnya, lainnya cukup nama warna. */
+export const shareLabel = (x: { c: ColorId; piece?: Piece }) => (x.piece ? `${x.piece.name} ${COLORS[x.c].name}` : COLORS[x.c].name);
+
 const TRUEPAVE: Motif[] = [
   { id: "bata", name: "Susun bata", roles: 1, use: "Halaman rumah, teras & jalan setapak", cad: 5, build: () => runningBond(2, 1, () => 0) },
   {
@@ -338,33 +364,93 @@ const TRUEPAVE: Motif[] = [
     build: basketweave,
   },
   {
-    id: "campur-acak",
-    name: "Campur acak (abstrak)",
+    id: "taburan",
+    name: "Campur taburan",
     roles: 3,
     use: "Halaman, carport & area publik",
     cad: 5,
-    hints: ["±50%", "±30%", "±20%"],
-    note: "Bata disusun biasa, warna dicampur acak berbercak seperti mengambil dari beberapa palet sekaligus. Pilih 2 warna saja dengan menyamakan salah satu aksen.",
+    hints: ["±85%", "±10%", "±5%"],
+    note: "Warna dasar dominan, aksen ditabur satu-satu tanpa bergerombol.",
     build: () => {
-      // 16 baris × 10 bata = 160 blok: 80 / 48 / 32 (50% / 30% / 20%), bercak kecil.
-      const roles = clusterRoles([80, 48, 32], mixNeighbours(16, 10), 20261213, 1);
+      // 16 baris × 10 bata = 160 blok: 136 / 16 / 8; aksen sewarna tidak bersebelahan.
+      const roles = spreadRoles(shuffledRoles([136, 16, 8], 20261214), staggerNeighbours(16, 10), 5);
       return runningBond(16, 10, (_r, _c, i) => roles[i]);
     },
   },
   {
-    id: "tulang-campur",
-    name: "Tulang ikan campur acak",
+    id: "tulang-jalur",
+    name: "Tulang ikan berlajur",
     roles: 3,
     use: "Carport & jalan masuk",
     cad: 5,
-    hints: ["±60%", "±25%", "±15%"],
+    hints: ["", "lajur V ke-1", "lajur V ke-2"],
     build: () => {
-      // Tulang ikan 90° 3 lajur (72 bata per satuan ±1,3 m), warna diacak murni: 43 / 18 / 11.
-      const u = herringbone(3);
-      const roles = shuffleRoles([43, 18, 11], 1312);
-      return { ...u, tiles: u.tiles.map((t, i) => ({ ...t, r: roles[i] })) };
+      // Tulang ikan 90° 4 lajur: lajur 1 aksen 1, lajur 3 aksen 2, sisanya dasar (pola V berselang).
+      const u = herringbone(4);
+      const lane = [1, 0, 2, 0];
+      return { ...u, tiles: u.tiles.map((t, i) => ({ ...t, r: lane[Math.floor(i / 32)] })) };
+    },
+  },  {
+    id: "kombi-ubin-bingkai",
+    name: "Kombinasi: ubin bingkai bata",
+    roles: 3,
+    use: "Teras, plaza & halaman depan",
+    cad: 5,
+    pieces: [PIECE_BATA, PIECE_UBIN21, PIECE_POTONG],
+    tebal: [6],
+    note: "Ubin 21×21 dibingkai satu baris bata; bata potong ½ di setiap persilangan.",
+    build: () => ({
+      w: 3 * Ta,
+      h: 3 * Ta,
+      tiles: [
+        { x: 0, y: 0, w: TA, h: TA, r: 1 },
+        { x: TA, y: 0, w: Ta, h: TA, r: 0 },
+        { x: 0, y: TA, w: TA, h: Ta, r: 0 },
+        { x: TA, y: TA, w: Ta, h: Ta, r: 2 },
+      ],
+    }),
+  },
+  {
+    id: "kombi-acak",
+    name: "Kombinasi: acak 3 ukuran",
+    roles: 3,
+    use: "Halaman, taman & area publik",
+    cad: 5,
+    pieces: [PIECE_BATA, PIECE_UBIN21, PIECE_POTONG],
+    tebal: [6],
+    note: "Bata, ubin 21×21, dan bata potong ½ disusun acak (random course).",
+    build: () => {
+      // 20 × 16 sel (½ bata) ≈ 2,1 × 1,7 m sebelum berulang.
+      const cells = randomCourse(20, 16, 20261214);
+      return { w: 20 * Ta, h: 16 * Ta, tiles: cells.map((c) => ({ x: c.x * Ta, y: c.y * Ta, w: c.w * Ta, h: c.h * Ta, r: c.kind })) };
     },
   },
+  {
+    id: "kombi-baris",
+    name: "Kombinasi: baris bata, ubin 21 & ubin 30",
+    roles: 3,
+    use: "Selasar, plaza & halaman luas",
+    cad: 5,
+    pieces: [PIECE_BATA, PIECE_UBIN21, PIECE_UBIN30],
+    tebal: [6],
+    note: "Berulang: 1 baris ubin 30, 2 baris bata, 1 baris ubin 21, 2 baris bata. 7 ubin 30 = 10 bata (±2 cm diserap nat).",
+    build: () => {
+      const W = 10 * TA;
+      const tiles: Tile[] = [];
+      let y = 0;
+      const bata = () => {
+        for (let k = 0; k < 2; k++, y += Ta) for (let c = 0; c < 10; c++) tiles.push({ x: c * TA + k * Ta, y, w: TA, h: Ta, r: 0 });
+      };
+      for (let c = 0; c < 7; c++) tiles.push({ x: (c * W) / 7, y, w: W / 7, h: U30, r: 2 });
+      y += U30;
+      bata();
+      for (let c = 0; c < 10; c++) tiles.push({ x: c * TA, y, w: TA, h: TA, r: 1 });
+      y += TA;
+      bata();
+      return { w: W, h: y, tiles };
+    },
+  },
+
 ];
 
 const HEX_NOTE = "Hexagon perlu dipotong di sisi tepi area, jadi cadangan disarankan 10%.";
@@ -845,7 +931,7 @@ export function decodeState(q: Query): CalcState {
     jenis,
     motif: m.id,
     warna,
-    tebal: P.tebal.includes(tebal) ? tebal : P.tebal[0],
+    tebal: (m.tebal ?? P.tebal).includes(tebal) ? tebal : (m.tebal ?? P.tebal)[0],
     mode: get("mode") === "luas" ? "luas" : "pl",
     p: cleanNum(get("p")),
     l: cleanNum(get("l")),
@@ -873,7 +959,7 @@ export function encodeState(st: CalcState) {
   q.set("jenis", st.jenis);
   q.set("motif", m.id);
   if (P.colors.length > 1) q.set("warna", effectiveColors(st).join(""));
-  if (st.tebal !== P.tebal[0]) q.set("tebal", String(st.tebal));
+  if (st.tebal !== tebalOptions(st.jenis, st.motif)[0]) q.set("tebal", String(st.tebal));
   if (st.mode === "luas") {
     q.set("mode", "luas");
     if (urlNum(st.luas)) q.set("luas", urlNum(st.luas));
@@ -905,9 +991,23 @@ export function effectiveColors(st: CalcState): ColorId[] {
   return Array.from({ length: m.roles }, (_, i) => (P.colors.includes(st.warna[i]) ? st.warna[i] : P.colors[0]));
 }
 
-export type Share = { c: ColorId; share: number };
-/** Bagian tiap warna dihitung dari isi satu satuan pola; peran dengan warna sama digabung. */
+export type Share = { c: ColorId; share: number; piece?: Piece };
+/**
+ * Bagian tiap warna dihitung dari isi satu satuan pola; peran dengan warna sama digabung.
+ * Pola kombinasi: bagian = LUAS tiap jenis keping (ukurannya berbeda), dan tiap keping tetap barisnya sendiri.
+ */
 export function autoShares(st: CalcState): Share[] {
+  const m = motifOf(st.jenis, st.motif);
+  if (m.pieces) {
+    const pieces = m.pieces;
+    const u = unitOf(st.jenis, m.id);
+    const area = [0, 0, 0];
+    for (const t of u.tiles) area[t.r] += t.w * t.h;
+    const sum = area.reduce((a, b) => a + b, 0);
+    return effectiveColors(st)
+      .map((c, role) => ({ c, share: area[role] / sum, piece: pieces[role] }))
+      .filter((x) => x.share > 0);
+  }
   const counts = roleCounts(unitOf(st.jenis, st.motif));
   const colors = effectiveColors(st);
   const total = counts.reduce((a, b) => a + b, 0);
@@ -927,7 +1027,7 @@ export function compute(st: CalcState) {
   const auto = autoShares(st);
   let shares = auto;
   let manualErr = "";
-  if (st.manual && auto.length > 1) {
+  if (st.manual && auto.length > 1 && !m.pieces) {
     const acc = auto.slice(1).map((x) => {
       const raw = st.persen[x.c];
       return { c: x.c, v: raw == null || raw.trim() === "" ? x.share * 100 : parseNum(raw) };
@@ -942,10 +1042,17 @@ export function compute(st: CalcState) {
   const ls = parseNum(st.luas);
   const area = st.mode === "pl" ? (pj > 0 && lb > 0 ? pj * lb : 0) : ls > 0 ? ls : 0;
   const keliling = st.mode === "pl" && pj > 0 && lb > 0 ? 2 * (pj + lb) : 0;
-  const exact = area * P.pcs * (1 + st.cad / 100);
-  const total = ceilSafe(exact);
-  const per = shares.map((x) => ({ ...x, pcs: ceilSafe(exact * x.share), m2: area * x.share }));
+  // Kombinasi: tiap keping memakai isi per m² kepingnya sendiri; total = jumlah pcs semua keping.
+  const exact = m.pieces
+    ? shares.reduce((a, x) => a + area * x.share * (x.piece?.pcsPerM2 ?? P.pcs) * (1 + st.cad / 100), 0)
+    : area * P.pcs * (1 + st.cad / 100);
+  const per = shares.map((x) => ({
+    ...x,
+    pcs: ceilSafe(m.pieces ? area * x.share * (x.piece?.pcsPerM2 ?? P.pcs) * (1 + st.cad / 100) : exact * x.share),
+    m2: area * x.share,
+  }));
   const sumPer = per.reduce((a, b) => a + b.pcs, 0);
+  const total = m.pieces ? sumPer : ceilSafe(exact);
   const kpN = parseNum(st.kp);
   const kAuto = !(kpN > 0);
   const kLen = st.k ? (kAuto ? keliling : kpN) : 0;
@@ -975,13 +1082,23 @@ export type Result = ReturnType<typeof compute>;
 export function detailLines(st: CalcState, r: Result): string[] {
   const { P, m } = r;
   const has = r.area > 0;
-  const lines = [`• Produk: ${P.name} ${P.size}, tebal ${st.tebal} cm`, `• Motif: ${m.name}`, `• Warna${st.manual && !r.manualErr && r.shares.length > 1 ? " (persentase manual)" : ""}:`];
-  for (const x of r.per) lines.push(`   – ${COLORS[x.c].name} (${fmtPct(x.share)})${has ? `: ${fmt(x.m2)} m² · ${fmt(x.pcs)} pcs` : ""}`);
+  const lines = m.pieces
+    ? [`• Produk: kombinasi ${m.pieces.map((p) => `${p.name} ${p.size}`).join(" + ")}, tebal ${st.tebal} cm`, `• Motif: ${m.name}`, `• Keping & warna:`]
+    : [`• Produk: ${P.name} ${P.size}, tebal ${st.tebal} cm`, `• Motif: ${m.name}`, `• Warna${st.manual && !r.manualErr && r.shares.length > 1 ? " (persentase manual)" : ""}:`];
+  for (const x of r.per)
+    lines.push(
+      `   – ${shareLabel(x)} (${fmtPct(x.share)})${has ? `: ${fmt(x.m2)} m² · ${fmt(x.pcs)} ${x.piece === PIECE_POTONG ? `keping (dari ${fmt(Math.ceil(x.pcs / 2))} bata)` : "pcs"}` : ""}`,
+    );
   if (!has) lines.push("• Ukuran area: belum diisi");
   else if (st.mode === "pl") lines.push(`• Ukuran area: ${fmt(r.pj)} × ${fmt(r.lb)} m = ${fmt(r.area)} m²`);
   else lines.push(`• Luas area: ${fmt(r.area)} m²`);
   lines.push(`• Cadangan: ${st.cad}%`);
-  if (has) lines.push(`• Total paving: ${fmt(r.area)} m² · ${fmt(r.total)} pcs (${fmt(P.pcs)} pcs/m², pcs termasuk cadangan ${st.cad}%)`);
+  if (has)
+    lines.push(
+      m.pieces
+        ? `• Total paving: ${fmt(r.area)} m² · ${fmt(r.total)} keping semua ukuran (pcs termasuk cadangan ${st.cad}%)`
+        : `• Total paving: ${fmt(r.area)} m² · ${fmt(r.total)} pcs (${fmt(P.pcs)} pcs/m², pcs termasuk cadangan ${st.cad}%)`,
+    );
   if (st.k) {
     if (r.kanstin.len > 0)
       lines.push(`• Kanstin ${st.ks} cm: ${fmt(r.kanstin.pcs)} pcs (${r.kanstin.auto ? "keliling " : "panjang "}${fmt(r.kanstin.len)} m)`);
@@ -1199,6 +1316,7 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
 
   useEffect(() => {
     if (calcMode === "dinamis") setDynVisited(true);
+    if (calcMode === "dinamis" && motifOf(st.jenis, st.motif).pieces) chooseMotif(PRODUCTS[st.jenis].motifs[0].id);
   }, [calcMode]);
 
   // Muat modul engine lahan dinamis hanya saat pengguna membuka tab Lahan Dinamis.
@@ -1281,7 +1399,8 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
     update((s) => {
       const P = PRODUCTS[id];
       const m = motifOf(id, s.motif);
-      return { ...s, jenis: id, motif: m.id, tebal: P.tebal.includes(s.tebal) ? s.tebal : P.tebal[0], cad: m.cad, manual: false, persen: {} };
+      const tl = tebalOptions(id, m.id);
+      return { ...s, jenis: id, motif: m.id, tebal: tl.includes(s.tebal) ? s.tebal : tl[0], cad: m.cad, manual: false, persen: {} };
     });
   const chooseMotif = (id: string) =>
     update((s) => {
@@ -1291,14 +1410,17 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
       for (let i = 1; i < m.roles; i++) {
         if (warna.slice(0, i).includes(warna[i])) warna[i] = COLOR_IDS.find((c) => !warna.slice(0, i).includes(c)) ?? warna[i];
       }
-      return { ...s, motif: m.id, warna, cad: m.cad, manual: false, persen: {} };
+      const tl = tebalOptions(s.jenis, m.id);
+      return { ...s, motif: m.id, warna, tebal: tl.includes(s.tebal) ? s.tebal : tl[0], cad: m.cad, manual: false, persen: {} };
     });
   /** Warna yang sudah dipakai peran lain ditukar, sehingga tiap peran tetap berbeda. */
   const chooseColor = (role: number, c: ColorId) =>
     update((s) => {
-      const roles = motifOf(s.jenis, s.motif).roles;
+      const mm = motifOf(s.jenis, s.motif);
+      const roles = mm.roles;
       const warna = [...s.warna];
-      const other = warna.findIndex((x, i) => i !== role && i < roles && x === c);
+      // Kombinasi: tiap keping boleh berwarna sama (mis. semua Abu Natural), jadi tidak ditukar.
+      const other = mm.pieces ? -1 : warna.findIndex((x, i) => i !== role && i < roles && x === c);
       if (other >= 0) warna[other] = warna[role];
       warna[role] = c;
       return { ...s, warna };
@@ -1316,13 +1438,14 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
   const r = useMemo(() => compute(st), [st]);
   const lines = useMemo(() => detailLines(st, r), [st, r]);
   const has = r.area > 0;
-  const dupColors = new Set(colors).size < colors.length;
+  const dupColors = !m.pieces && new Set(colors).size < colors.length;
+  const tebalList = tebalOptions(st.jenis, m.id);
   const [vw, vh] = P.view;
   const tiles3D = useMemo(
     () => (calcMode === "tetap" && view3d ? layoutTiles(unit3D, P.shape, vw, vh, m.rot ?? 0) : []),
     [calcMode, view3d, unit3D, P.shape, vw, vh, m.rot],
   );
-  const shareText = r.auto.map((x) => `${COLORS[x.c].name} ${fmtPct(x.share)}`).join(", ");
+  const shareText = r.auto.map((x) => `${shareLabel(x)} ${fmtPct(x.share)}`).join(", ");
   const previewLabel = `Pratinjau tampak atas motif ${m.name}, paving ${P.name} ${P.size}, ${shareText}. Potongan area ${fmt(vw / 100)} × ${fmt(vh / 100)} meter dengan skala sebenarnya.`;
 
   // Perhitungan mode Lahan Dinamis, dua tahap:
@@ -1505,7 +1628,10 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
   const activeTotal = calcMode === "dinamis" ? dynTotal : r.total;
   const activeHas = calcMode === "dinamis" ? dynHas : has;
   // Pembeli memesan per m²: tiap warna = luas × bagian warnanya (jumlahnya = luas); pcs hanya info tambahan.
-  const activePer = (calcMode === "dinamis" ? dynPerColor : r.per).map((x) => ({ ...x, m2: activeArea * x.share }));
+  const activePer = (calcMode === "dinamis" ? dynPerColor : r.per).map((x): { c: ColorId; share: number; pcs: number; m2: number; piece?: Piece } => ({
+    ...x,
+    m2: activeArea * x.share,
+  }));
 
   // Kebutuhan lapangan (T4): bagian lipat opsional. Tanpa kelas beban terpilih, tidak ada yang dihitung
   // dan pesan WhatsApp tetap seperti sebelumnya.
@@ -1696,29 +1822,41 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
                 ))}
               </div>
             </fieldset>
-            {P.tebal.length > 1 ? (
+            {tebalList.length > 1 ? (
               <Seg
                 name="pp-tebal"
                 legend="Tebal"
                 value={st.tebal}
-                options={P.tebal.map((t) => ({ v: t, label: `${t} cm`, note: t >= 8 ? "kendaraan berat" : "pejalan kaki & mobil" }))}
+                options={tebalList.map((t) => ({ v: t, label: `${t} cm`, note: t >= 8 ? "kendaraan berat" : "pejalan kaki & mobil" }))}
                 onChange={(v) => patch({ tebal: v })}
                 help="Tebal tidak mengubah jumlah pcs; dicantumkan di pesanan."
               />
             ) : (
               <p className={css.inlineNote}>
-                <b>Tebal:</b> {P.tebal[0]} cm <span className={css.rowSub}>Tebal 8 cm hanya untuk paving Bata dan Grass Block.</span>
+                <b>Tebal:</b> {tebalList[0]} cm{" "}
+                <span className={css.rowSub}>
+                  {m.pieces ? "Pola kombinasi dengan ubin tersedia tebal 6 cm." : "Tebal 8 cm hanya untuk paving Bata dan Grass Block."}
+                </span>
               </p>
             )}
           </section>
 
           {/* 2. Pola / motif */}
           <section id="pp-pola" className={`${css.card} ${css.oPola}`} aria-labelledby="pp-pola-h" data-pp-noprint>
-            <StepHead n={2} id="pp-pola-h" title="Pola & motif" sub={`${P.motifs.length} motif untuk ${P.name}. Gambar mengikuti warna pilihan Anda.`} />
+            <StepHead
+              n={2}
+              id="pp-pola-h"
+              title="Pola & motif"
+              sub={
+                calcMode === "dinamis" && P.motifs.some((x) => x.pieces)
+                  ? `Pola kombinasi (bata + ubin) tersedia di Kalkulator Lahan Tetap. Gambar mengikuti warna pilihan Anda.`
+                  : `${P.motifs.length} motif untuk ${P.name}. Gambar mengikuti warna pilihan Anda.`
+              }
+            />
             <fieldset className={css.fs}>
               <legend className="sr-only">Pilih motif {P.name}</legend>
               <div className={`${css.grid} ${css.gridMotif}`}>
-                {P.motifs.map((x) => (
+                {P.motifs.filter((x) => calcMode === "tetap" || !x.pieces).map((x) => (
                   <label key={x.id} className={css.opt}>
                     <input type="radio" name="pp-motif" value={x.id} checked={m.id === x.id} onChange={() => chooseMotif(x.id)} />
                     <span className={css.optBody}>
@@ -1728,7 +1866,7 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
                       <span className={css.optName}>{x.name}</span>
                       <span className={css.optMeta}>{x.use}</span>
                       <span className={css.tags}>
-                        <span>{x.roles === 1 ? "1 warna" : `${x.roles} warna`}</span>
+                        <span>{x.pieces ? `kombinasi ${x.pieces.length} keping` : x.roles === 1 ? "1 warna" : `${x.roles} warna`}</span>
                         {x.cad >= 10 && <span className={css.tagWarn}>cadangan {x.cad}%</span>}
                       </span>
                     </span>
@@ -1746,7 +1884,9 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
               id="pp-warna-h"
               title="Warna"
               sub={
-                m.roles === 1
+                m.pieces
+                  ? `Pola kombinasi ${m.pieces.length} jenis keping. Pilih warna tiap keping; boleh sama.`
+                  : m.roles === 1
                   ? "Motif ini satu warna."
                   : `Motif ini memakai ${m.roles} warna: dasar dan ${m.roles - 1} aksen. Memilih warna yang sudah dipakai akan menukar posisinya.`
               }
@@ -1755,7 +1895,7 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
               {colors.map((c, role) => (
                 <fieldset key={role} className={css.fs}>
                   <legend className={css.legend}>
-                    {ROLE_LABEL[role]}
+                    {m.pieces ? `${m.pieces[role].name} ${m.pieces[role].size}` : ROLE_LABEL[role]}
                     {m.hints?.[role] && <span className={css.legendHint}> · {m.hints[role]}</span>}
                   </legend>
                   <div className={css.chips}>
@@ -1776,21 +1916,21 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
             {dupColors && <p className={css.note}>Ada peran dengan warna yang sama; bagiannya digabung dalam hitungan.</p>}
 
             <div className={css.shareBox}>
-              <p className={css.shareTitle}>Komposisi warna {st.manual && !r.manualErr && r.shares.length > 1 ? "(manual)" : "dari motif"}</p>
+              <p className={css.shareTitle}>{m.pieces ? "Komposisi luas keping" : "Komposisi warna"} {st.manual && !r.manualErr && r.shares.length > 1 ? "(manual)" : "dari motif"}</p>
               <div className={css.bar} aria-hidden="true">
-                {r.shares.map((x) => (
-                  <span key={x.c} style={{ width: `${x.share * 100}%`, background: COLORS[x.c].hex }} />
+                {r.shares.map((x, i) => (
+                  <span key={i} style={{ width: `${x.share * 100}%`, background: COLORS[x.c].hex }} />
                 ))}
               </div>
               <ul className={css.legendList}>
-                {r.shares.map((x) => (
-                  <li key={x.c}>
+                {r.shares.map((x, i) => (
+                  <li key={i}>
                     <Swatch c={x.c} />
-                    {COLORS[x.c].name} <b className="tabular">{fmtPct(x.share)}</b>
+                    {shareLabel(x)} <b className="tabular">{fmtPct(x.share)}</b>
                   </li>
                 ))}
               </ul>
-              {r.auto.length > 1 && (
+              {r.auto.length > 1 && !m.pieces && (
                 <>
                   <label className="check">
                     <input type="checkbox" checked={st.manual} onChange={(e) => enableManual(e.target.checked)} />
@@ -2001,24 +2141,33 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
               ) : has ? (
                 <>
                   <span className={css.totalLabel}>
-                    Total {P.name} {P.size}
+                    {m.pieces ? `Total kombinasi ${m.pieces.map((p) => p.name).join(" + ")}` : `Total ${P.name} ${P.size}`}
                   </span>
                   <b className="tabular">
                     {fmt(r.area)} m² <span className={css.totalPcs}>≈ {fmt(r.total)} pcs</span>
                   </b>
                   <span className={css.formula}>
-                    Pcs: {fmt(r.area)} m² × {fmt(P.pcs)} pcs/m² × (1 + cadangan {st.cad}%) = {fmt(r.exact)} → dibulatkan ke atas
+                    {m.pieces
+                      ? `Pcs tiap keping: m² keping × isi per m² keping (${m.pieces.map((p) => `${p.name} ${fmt(p.pcsPerM2)}`).join(", ")}) × (1 + cadangan ${st.cad}%), dibulatkan ke atas lalu dijumlah`
+                      : `Pcs: ${fmt(r.area)} m² × ${fmt(P.pcs)} pcs/m² × (1 + cadangan ${st.cad}%) = ${fmt(r.exact)} → dibulatkan ke atas`}
                   </span>
-                  <span className="sr-only">{r.per.map((x) => `${COLORS[x.c].name} ${fmt(x.m2)} m², ${fmt(x.pcs)} pcs`).join("; ")}.</span>
+                  <span className="sr-only">{r.per.map((x) => `${shareLabel(x)} ${fmt(x.m2)} m², ${fmt(x.pcs)} pcs`).join("; ")}.</span>
                 </>
               ) : (
                 <>
                   <span className={css.totalLabel}>Belum ada ukuran area</span>
                   <b>– m²</b>
                   <span className={css.formula}>
-                    Isi ukuran di <a href="#pp-ukuran">langkah 4</a>. Kebutuhan per m²: {fmt(P.pcs)} pcs
-                    {r.per.length > 1 && (
-                      <> (tiap 1 m²: {r.per.map((x) => `${COLORS[x.c].name} ${fmt(x.share, 2)} m² · ${fmt(P.pcs * x.share, 1)} pcs`).join(" · ")})</>
+                    Isi ukuran di <a href="#pp-ukuran">langkah 4</a>.{" "}
+                    {m.pieces ? (
+                      <>Tiap 1 m²: {r.per.map((x) => `${shareLabel(x)} ${fmt(x.share, 2)} m² · ${fmt((x.piece?.pcsPerM2 ?? P.pcs) * x.share, 1)} pcs`).join(" · ")}</>
+                    ) : (
+                      <>
+                        Kebutuhan per m²: {fmt(P.pcs)} pcs
+                        {r.per.length > 1 && (
+                          <> (tiap 1 m²: {r.per.map((x) => `${COLORS[x.c].name} ${fmt(x.share, 2)} m² · ${fmt(P.pcs * x.share, 1)} pcs`).join(" · ")})</>
+                        )}
+                      </>
                     )}
                     .
                   </span>
@@ -2053,12 +2202,12 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
                   </li>
                 </>
               )}
-              {activePer.map((x) => (
-                <li key={x.c} className="rowitem">
+              {activePer.map((x, i) => (
+                <li key={i} className="rowitem">
                   <span className={css.rowName}>
                     <Swatch c={x.c} />
                     <span>
-                      {COLORS[x.c].name}
+                      {shareLabel(x)}
                       <small className={css.rowSub}>
                         {fmtPct(x.share)} {calcMode === "dinamis" ? "dari tata letak" : st.manual && !r.manualErr ? "(manual)" : "dari motif"}
                       </small>
@@ -2068,7 +2217,10 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
                     {activeHas ? (
                       <>
                         {fmt(x.m2)} m²
-                        <small className={css.rowSub}>≈ {fmt(x.pcs)} pcs</small>
+                        <small className={css.rowSub}>
+                          ≈ {fmt(x.pcs)} pcs
+                          {x.piece?.note ? ` (${x.piece.note}: ${fmt(Math.ceil(x.pcs / 2))} bata)` : ""}
+                        </small>
                       </>
                     ) : (
                       "–"
@@ -2297,10 +2449,10 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
               <b>{m.name}</b> · {P.name} {P.size} · tebal {st.tebal} cm
             </p>
             <ul className={css.legendList}>
-              {(activeHas ? activePer : r.auto.map((x) => ({ ...x, m2: 0 }))).map((x) => (
-                <li key={x.c}>
+              {(activeHas ? activePer : r.auto.map((x) => ({ ...x, m2: 0 }))).map((x, i) => (
+                <li key={i}>
                   <Swatch c={x.c} />
-                  {COLORS[x.c].name} <b className="tabular">{fmtPct(x.share)}</b>
+                  {shareLabel(x)} <b className="tabular">{fmtPct(x.share)}</b>
                   {activeHas && <span className="tabular">· {fmt(x.m2)} m²</span>}
                 </li>
               ))}
@@ -2316,7 +2468,7 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
                 {activeHas && <span className={css.quickPcs}> ≈ {fmt(activeTotal)} pcs</span>}
               </b>
               {activeHas && activePer.length > 1 && (
-                <span className={css.quickSub}>{activePer.map((x) => `${COLORS[x.c].name} ${fmt(x.m2)} m²`).join(" · ")}</span>
+                <span className={css.quickSub}>{activePer.map((x) => `${shareLabel(x)} ${fmt(x.m2)} m²`).join(" · ")}</span>
               )}
               {activeHas && <span className={`${css.quickSub} ${css.quickNote}`}>Pcs sudah termasuk cadangan {st.cad}%.</span>}
             </div>

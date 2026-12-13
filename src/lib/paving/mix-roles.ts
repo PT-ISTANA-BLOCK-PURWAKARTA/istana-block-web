@@ -56,16 +56,45 @@ export function clusterRoles(counts: readonly number[], nb: (i: number) => numbe
   return roles;
 }
 
-/** Acak murni berbenih tetap (Fisher-Yates) dengan jumlah pasti per peran, untuk campur acak tanpa pengelompokan. */
-export function shuffleRoles(counts: readonly number[], seed: number): number[] {
-  const out: number[] = [];
-  counts.forEach((c, role) => {
-    for (let i = 0; i < c; i++) out.push(role);
-  });
+/** Keping pola kombinasi acak pada kisi sel (satu sel = ½ bata): kind 0 = bata, 1 = ubin 21, 2 = bata potong ½. */
+export type CourseCell = { x: number; y: number; w: number; h: number; kind: 0 | 1 | 2 };
+
+/**
+ * "Random course" bata + ubin 21×21 + bata potong ½ pada satuan cols × rows sel, diisi baris demi baris dengan
+ * benih tetap (hasil selalu sama). Keping tidak keluar satuan, jadi satuan bisa diulang tanpa celah.
+ * Bobot pilihan: bata mendatar 4, ubin 3, bata tegak 2, potongan 1 (potongan juga pengisi sisa satu sel).
+ */
+export function randomCourse(cols: number, rows: number, seed: number): CourseCell[] {
   const r = rng(seed);
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
+  const used = Array.from({ length: rows }, () => new Array<boolean>(cols).fill(false));
+  const free = (x: number, y: number, w: number, h: number) => {
+    if (x + w > cols || y + h > rows) return false;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (used[y + j][x + i]) return false;
+    return true;
+  };
+  const out: CourseCell[] = [];
+  for (let y = 0; y < rows; y++)
+    for (let x = 0; x < cols; x++) {
+      if (used[y][x]) continue;
+      const opts: [number, number, 0 | 1 | 2, number][] = [
+        [2, 1, 0, 4],
+        [2, 2, 1, 3],
+        [1, 2, 0, 2],
+        [1, 1, 2, 1],
+      ];
+      const fit = opts.filter(([w, h]) => free(x, y, w, h));
+      let pick = r() * fit.reduce((a, o) => a + o[3], 0);
+      let o = fit[fit.length - 1];
+      for (const f of fit) {
+        pick -= f[3];
+        if (pick <= 0) {
+          o = f;
+          break;
+        }
+      }
+      const [w, h, kind] = o;
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) used[y + j][x + i] = true;
+      out.push({ x, y, w, h, kind });
+    }
   return out;
 }

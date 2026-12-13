@@ -62,8 +62,8 @@ describe("tebal 8 cm hanya untuk Bata & Grass Block", () => {
 
 describe("motif campur acak baru: m² per warna tetap tepat", () => {
   const cases = [
-    { jenis: "truepave", motif: "campur-acak", shares: [0.5, 0.3, 0.2] },
-    { jenis: "truepave", motif: "tulang-campur", shares: [43 / 72, 18 / 72, 11 / 72] },
+    { jenis: "truepave", motif: "taburan", shares: [136 / 160, 16 / 160, 8 / 160] },
+    { jenis: "truepave", motif: "tulang-jalur", shares: [0.5, 0.25, 0.25] },
     { jenis: "hexagon", motif: "kamuflase", shares: [115 / 256, 90 / 256, 51 / 256] },
   ] as const;
   for (const c of cases) {
@@ -85,6 +85,45 @@ describe("motif campur acak baru: m² per warna tetap tepat", () => {
     const r = compute(st);
     expect(r.per).toHaveLength(2);
     expect(r.per.reduce((a, b) => a + b.m2, 0)).toBeCloseTo(40, 9);
+  });
+});
+
+describe("pola kombinasi bata + ubin", () => {
+  const bata = PAVING_CATALOG.truepave.labelPcsPerM2;
+  const u21 = PAVING_CATALOG.fp21.labelPcsPerM2;
+  const u30 = PAVING_CATALOG.fp30.labelPcsPerM2;
+  it("ubin bingkai bata: luas 4/9 ubin, 4/9 bata, 1/9 potongan; pcs per keping dari isi per m² masing-masing", () => {
+    const st = { ...decodeState({ jenis: "truepave", motif: "kombi-ubin-bingkai", warna: "NNN" }), mode: "luas" as const, luas: "90", cad: 0 };
+    const r = compute(st);
+    expect(r.per).toHaveLength(3);
+    expect(r.per.map((x) => x.piece?.name)).toEqual(["Bata", "Ubin 21", "Bata potong ½"]);
+    expect(r.per[0].m2).toBeCloseTo(40, 6);
+    expect(r.per[1].m2).toBeCloseTo(40, 6);
+    expect(r.per[2].m2).toBeCloseTo(10, 6);
+    expect(r.per[0].pcs).toBe(Math.ceil(40 * bata - 1e-6));
+    expect(r.per[1].pcs).toBe(Math.ceil(40 * u21 - 1e-6));
+    expect(r.per[2].pcs).toBe(Math.ceil(10 * 2 * bata - 1e-6));
+    expect(r.total).toBe(r.per.reduce((a, b) => a + b.pcs, 0));
+    const txt = detailLines(st, r).join("\n");
+    expect(txt).toContain("Ubin 21 Abu Natural");
+    expect(txt).toContain("keping (dari");
+  });
+  it("acak 3 ukuran: tanpa celah/tumpang, luas dijumlah = satuan", () => {
+    const u = unitOf("truepave", "kombi-acak");
+    const sum = u.tiles.reduce((a, t) => a + t.w * t.h, 0);
+    expect(sum).toBeCloseTo(u.w * u.h, 6);
+    expect(new Set(u.tiles.map((t) => t.r))).toEqual(new Set([0, 1, 2]));
+  });
+  it("baris bata, ubin 21 & 30: tiga keping, isi per m² ubin 30 dipakai", () => {
+    const st = { ...decodeState({ jenis: "truepave", motif: "kombi-baris" }), mode: "luas" as const, luas: "100", cad: 0 };
+    const r = compute(st);
+    expect(r.per.map((x) => x.piece?.name)).toEqual(["Bata", "Ubin 21", "Ubin 30"]);
+    expect(r.per.reduce((a, b) => a + b.m2, 0)).toBeCloseTo(100, 6);
+    expect(r.per[2].pcs).toBe(Math.ceil(r.per[2].m2 * u30 - 1e-6));
+  });
+  it("kombinasi hanya tebal 6 cm; tautan tebal 8 dibuka 6", () => {
+    expect(decodeState({ jenis: "truepave", motif: "kombi-baris", tebal: "8" }).tebal).toBe(6);
+    expect(decodeState({ jenis: "truepave", motif: "bata", tebal: "8" }).tebal).toBe(8);
   });
 });
 
