@@ -216,11 +216,15 @@ export const GREFFEL_SIZES: GreffelSize[] = [
 
 export type KanstinSize = { v: string; len: number };
 
+/** Sama dengan daftar Spesifikasi produk di app kirim (13/12/2026); KS 20 = 40 × 10 × 20 (koreksi pemilik 01/12/2026). */
 export const KANSTIN_SIZES: KanstinSize[] = [
-  { v: "40 × 20 × 10", len: 40 },
-  { v: "40 × 25 × 12/15", len: 40 },
-  { v: "40 × 28 × 12/15", len: 40 },
-  { v: "60 × 30 × 18/22", len: 60 },
+  { v: "KS 20 · 40 × 10 × 20", len: 40 },
+  { v: "KS 21 · 60 × 14 × 21", len: 60 },
+  { v: "KS 25 · 40 × 25 × 12/15", len: 40 },
+  { v: "KS 28 · 40 × 28 × 12/15", len: 40 },
+  { v: "KS 30 · 60 × 14 × 30", len: 60 },
+  { v: "KS 30 Jumbo · 60 × 30 × 18/22", len: 60 },
+  { v: "Jumbo lama · 60 × 30 × 22/25", len: 60 },
 ];
 
 export type SampelSelection = {
@@ -244,7 +248,7 @@ export const DEFAULT_SELECTION: SampelSelection = {
   jenis: "tumbuk",
   gr: "20",
   jenis2: "cor",
-  kn: "40 × 20 × 10",
+  kn: "KS 20 · 40 × 10 × 20",
 };
 
 export type OptionKey = keyof SampelSelection;
@@ -523,11 +527,11 @@ export const SAMPEL_PRODUCTS: SampelProduct[] = [
     name: "Grass Block",
     size: "45 × 30 cm",
     pcs: PAVING_CATALOG.grass.labelPcsPerM2,
-    tebal: [6],
+    tebal: [6, 8],
     warna: ["N"],
     calcJenis: "grass",
     imgFile: "paving-grass-block-istana-block-tkdn-o.webp",
-    sub: "Paving berlubang untuk rumput, area tetap hijau dan menyerap air.",
+    sub: "Paving berlubang model 3-2-3 (8 lubang rumput), area tetap hijau dan menyerap air.",
     use: [
       "Carport & parkir yang tetap hijau",
       "Area resapan air hujan",

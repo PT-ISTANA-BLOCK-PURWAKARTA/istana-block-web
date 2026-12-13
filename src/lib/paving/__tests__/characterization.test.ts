@@ -562,7 +562,7 @@ describe("Legacy Characterization Tests", () => {
   });
 
   describe("Motifs and Units integrity", () => {
-    it("ensures all 23 motifs build valid units with non-zero dimensions and tiles", () => {
+    it("ensures all motifs build valid units with non-zero dimensions and tiles", () => {
       let totalMotifs = 0;
       for (const [prodId, prod] of Object.entries(PRODUCTS)) {
         for (const motif of prod.motifs) {
@@ -577,7 +577,7 @@ describe("Legacy Characterization Tests", () => {
           expect(totalRoleTiles).toBe(unit.tiles.length);
         }
       }
-      expect(totalMotifs).toBe(30); // 8 + 6 + 7 + 7 + 2 = 30 motifs across all 5 products
+      expect(totalMotifs).toBe(33); // 10 + 7 + 7 + 7 + 2 = 33 motifs across all 5 products
     });
   });
 });

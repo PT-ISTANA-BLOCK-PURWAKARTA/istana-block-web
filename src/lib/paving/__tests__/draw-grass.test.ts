@@ -37,7 +37,8 @@ describe("Grass Block: lubang di potongan tepi", () => {
       { x: 0, y: 0.3 },
     ];
     const all = grassHolePlacements(tile);
-    expect(holesInsidePolygon(all, tile)).toHaveLength(6);
+    // 8 lubang utuh; 2 lekuk tepi menempel di sisi keping (bukan lubang di dalam poligon).
+    expect(holesInsidePolygon(all, tile).length).toBeGreaterThanOrEqual(8);
     const cut = [
       { x: 0, y: 0 },
       { x: 0.2, y: 0 },
@@ -46,7 +47,7 @@ describe("Grass Block: lubang di potongan tepi", () => {
     ];
     const kept = holesInsidePolygon(all, cut);
     expect(kept.length).toBeGreaterThan(0);
-    expect(kept.length).toBeLessThan(6);
+    expect(kept.length).toBeLessThan(8);
     for (const h of kept) for (const p of corners(h)) expect(p.x).toBeLessThanOrEqual(0.2 + 1e-9);
   });
 
@@ -59,7 +60,7 @@ describe("Grass Block: lubang di potongan tepi", () => {
       let total = 0;
       for (const cut of cuts) {
         const holes = grassHolesForCut(cut.polygon, cfg);
-        expect(holes.length).toBeLessThanOrEqual(6);
+        expect(holes.length).toBeLessThanOrEqual(10);
         total += holes.length;
         expect(holesInsidePolygon(holes, cut.polygon)).toHaveLength(holes.length);
       }

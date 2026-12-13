@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { HD_CM } from "@/lib/paving/catalog";
+import { grassHoleRects, grassHoleSide } from "@/lib/paving/render/grass-holes";
 import type { ColorId, Placed, ProductId, Unit } from "./PatternCalculator";
 import css from "./PatternCalculator.module.css";
 
@@ -333,28 +334,36 @@ function createTileGeometry(shapeKind: "rect" | "hex" | "grass", w: number, h: n
     const hw = bw / 2;
     const hh = bh / 2;
 
+    // Model 3-2-3: kontur CCW dengan lekuk setengah lubang di tengah kedua sisi pendek, lalu 8 lubang persegi.
     const s = new THREE.Shape();
-    addRoundedRectContour(s, bw, bh, 0.45);
+    const n = grassHoleSide(bw, bh) / 2;
+    s.moveTo(-hw, -hh);
+    s.lineTo(hw, -hh);
+    s.lineTo(hw, -n);
+    s.lineTo(hw - n, -n);
+    s.lineTo(hw - n, n);
+    s.lineTo(hw, n);
+    s.lineTo(hw, hh);
+    s.lineTo(-hw, hh);
+    s.lineTo(-hw, n);
+    s.lineTo(-hw + n, n);
+    s.lineTo(-hw + n, -n);
+    s.lineTo(-hw, -n);
+    s.closePath();
 
-    const holeW = bw * 0.2;
-    const holeH = bh * 0.3;
-    const gx = (bw - 3 * holeW) / 4;
-    const gy = (bh - 2 * holeH) / 3;
-    for (let row = 0; row < 2; row++) {
-      for (let col = 0; col < 3; col++) {
-        const x0 = -hw + gx + col * (holeW + gx);
-        const y0 = -hh + gy + row * (holeH + gy);
-        const x1 = x0 + holeW;
-        const y1 = y0 + holeH;
-        // Arah jarum jam (berlawanan dengan kontur luar CCW) agar lubang & bevel konsisten
-        const hole = new THREE.Path();
-        hole.moveTo(x0, y0);
-        hole.lineTo(x0, y1);
-        hole.lineTo(x1, y1);
-        hole.lineTo(x1, y0);
-        hole.closePath();
-        s.holes.push(hole);
-      }
+    for (const o of grassHoleRects(bw, bh)) {
+      const x0 = -hw + o.x;
+      const y0 = -hh + o.y;
+      const x1 = x0 + o.w;
+      const y1 = y0 + o.h;
+      // Arah jarum jam (berlawanan dengan kontur luar CCW) agar lubang & bevel konsisten
+      const hole = new THREE.Path();
+      hole.moveTo(x0, y0);
+      hole.lineTo(x0, y1);
+      hole.lineTo(x1, y1);
+      hole.lineTo(x1, y0);
+      hole.closePath();
+      s.holes.push(hole);
     }
 
     const geo = new THREE.ExtrudeGeometry(s, {

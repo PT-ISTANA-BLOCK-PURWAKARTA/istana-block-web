@@ -159,7 +159,7 @@ export const PAVING_CATALOG: Record<ProductId, PavingProductSpec> = {
     moduleWidthM: GRASS_MOD_W_M,
     pcsPerM2: 1 / (GRASS_MOD_L_M * GRASS_MOD_W_M),
     labelPcsPerM2: 7.5,
-    tebalCm: [6],
+    tebalCm: [6, 8],
     colors: ["N"],
     viewCm: [360, 225],
     thumbCm: [180, 112.5],

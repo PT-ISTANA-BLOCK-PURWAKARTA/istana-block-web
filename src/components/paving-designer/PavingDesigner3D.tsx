@@ -501,7 +501,7 @@ export function PavingDesigner3D({
         }
       }
 
-      // 7a-2. Grass Block: lubang rumput 3 x 2 per keping utuh (satu InstancedMesh untuk semua lubang),
+      // 7a-2. Grass Block: 8 lubang rumput 3-2-3 + lekuk tepi per keping utuh (satu InstancedMesh untuk semua lubang),
       // mengikuti letak & rotasi keping hasil layout motif, sama dengan gambar 2D.
       if (productId === "grass" && (fullToRender.length > 0 || cutTiles.length > 0)) {
         const holes: ReturnType<typeof grassHolePlacements> = [];

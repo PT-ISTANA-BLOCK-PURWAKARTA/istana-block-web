@@ -24,6 +24,7 @@ import type {
   Unit,
 } from "./types";
 import { COLOR_IDS, TONES } from "./types";
+import { clusterRoles, shuffleRoles, staggerNeighbours as mixNeighbours } from "../mix-roles";
 
 export const TA = TA_CM;
 export const Ta = Ta_CM;
@@ -295,6 +296,34 @@ export const TRUEPAVE: Motif[] = [
     hints: ["pasangan mendatar", "pasangan tegak"],
     build: basketweave,
   },
+  {
+    id: "campur-acak",
+    name: "Campur acak (abstrak)",
+    roles: 3,
+    use: "Halaman, carport & area publik",
+    cad: 5,
+    hints: ["±50%", "±30%", "±20%"],
+    note: "Bata disusun biasa, warna dicampur acak berbercak seperti mengambil dari beberapa palet sekaligus. Pilih 2 warna saja dengan menyamakan salah satu aksen.",
+    build: () => {
+      // 16 baris × 10 bata = 160 blok: 80 / 48 / 32 (50% / 30% / 20%), bercak kecil.
+      const roles = clusterRoles([80, 48, 32], mixNeighbours(16, 10), 20261213, 1);
+      return runningBond(16, 10, (_r, _c, i) => roles[i]);
+    },
+  },
+  {
+    id: "tulang-campur",
+    name: "Tulang ikan campur acak",
+    roles: 3,
+    use: "Carport & jalan masuk",
+    cad: 5,
+    hints: ["±60%", "±25%", "±15%"],
+    build: () => {
+      // Tulang ikan 90° 3 lajur (72 bata per satuan ±1,3 m), warna diacak murni: 43 / 18 / 11.
+      const u = herringbone(3);
+      const roles = shuffleRoles([43, 18, 11], 1312);
+      return { ...u, tiles: u.tiles.map((t, i) => ({ ...t, r: roles[i] })) };
+    },
+  },
 ];
 
 export const HEX_NOTE = "Hexagon perlu dipotong di sisi tepi area, jadi cadangan disarankan 10%.";
@@ -349,6 +378,20 @@ export const HEXAGON: Motif[] = [
     build: () => {
       const roles = spreadRoles(shuffledRoles([86, 36, 22], 2026), staggerNeighbours(12, 12), 33);
       return hexes(12, 12, (_q, _r, i) => roles[i]);
+    },
+  },
+  {
+    id: "kamuflase",
+    name: "Kamuflase 3 warna",
+    roles: 3,
+    use: "Taman, plaza & area bermain",
+    cad: 10,
+    hints: ["±45%", "±35%", "±20%"],
+    note: "Warna membentuk bercak besar tak beraturan (kamuflase); dasar mengisi di antara dua warna aksen.",
+    build: () => {
+      // 16 × 16 = 256 hexagon: 115 / 90 / 51 (45% / 35% / 20%), dihaluskan 3 kali agar bercaknya besar.
+      const roles = clusterRoles([115, 90, 51], mixNeighbours(16, 16), 7319, 3);
+      return hexes(16, 16, (_q, _r, i) => roles[i]);
     },
   },
 ];

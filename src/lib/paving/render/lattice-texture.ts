@@ -7,7 +7,7 @@ import { HR_CM, PAVING_CATALOG } from "../catalog";
 import { TONES, mixHex, JOINT, GRASS } from "../legacy/types";
 import type { ProductId } from "../legacy/types";
 import { unitOf } from "../legacy/patterns";
-import { grassHoleRects } from "./grass-holes";
+import { grassOpenings } from "./grass-holes";
 
 /** Batas keping untuk menggambar per keping (InstancedMesh); di atasnya dipakai tekstur. */
 export const MAX_3D_BLOCKS = 10000;
@@ -30,7 +30,7 @@ export interface LatticeCell {
   wCm: number;
   hCm: number;
   tiles: LatticeTileDraw[];
-  /** Grass Block: tiap keping digambar dengan 3 x 2 lubang rumput. */
+  /** Grass Block: tiap keping digambar dengan 8 lubang 3-2-3 + lekuk tepi. */
   grass: boolean;
 }
 
@@ -115,7 +115,7 @@ export function drawLatticeCell(
           const x0 = t.x + ox + inset;
           const y0 = t.y + oy + inset;
           ctx.fillStyle = GRASS;
-          for (const hole of grassHoleRects(tw, th))
+          for (const hole of grassOpenings(tw, th))
             ctx.fillRect((x0 + hole.x) * ppmCm, H - (y0 + hole.y + hole.h) * ppmCm, hole.w * ppmCm, hole.h * ppmCm);
           ctx.fillStyle = fill;
         }

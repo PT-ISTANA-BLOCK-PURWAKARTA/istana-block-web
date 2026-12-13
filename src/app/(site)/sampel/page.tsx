@@ -200,8 +200,9 @@ export default async function SampelPage() {
           <article className="sampel-ssr-cat">
             <h3>4. Kanstin Jalan &amp; Stopper Ban</h3>
             <p>
-              Pengunci tepi paving, pembatas trotoar, dan penahan roda parkir berbahan beton pracetak padat. Tersedia Kanstin KS dalam
-              empat dimensi (40×20×10, 40×25×12/15, 40×28×12/15, dan 60×30×18/22 cm), Kanstin S profil lengkung 40×30×10/18 cm (2,5
+              Pengunci tepi paving, pembatas trotoar, dan penahan roda parkir berbahan beton pracetak padat. Tersedia Kanstin KS 20 (40×10×20), KS 21
+              (60×14×21), KS 25 (40×25×12/15), KS 28 (40×28×12/15), KS 30 (60×14×30), KS 30 Jumbo (60×30×18/22), dan Jumbo lama
+              (60×30×22/25 cm), Kanstin S profil lengkung 40×30×10/18 cm (2,5
               pcs/m), serta Kanstin Stopper Ban 60×16×7/16,5 cm untuk area parkir gedung, ruko, dan carport.
             </p>
             <ul className="sampel-ssr-links">

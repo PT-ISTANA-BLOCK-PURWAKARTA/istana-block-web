@@ -12,12 +12,15 @@ const ring = (x: number, y: number, w: number, h: number) => [
 ];
 
 describe("Grass Block 3D: lubang rumput & motif", () => {
-  it("grassHoleRects memberi 3 x 2 lubang di dalam keping, proporsi sama dengan 2D", () => {
+  it("grassHoleRects memberi 8 lubang persegi 3-2-3 di dalam keping (model yang dijual)", () => {
     const holes = grassHoleRects(45, 30);
-    expect(holes).toHaveLength(6);
+    expect(holes).toHaveLength(8);
+    const rows = new Map<number, number>();
+    for (const h of holes) rows.set(Math.round(h.y + h.h / 2), (rows.get(Math.round(h.y + h.h / 2)) ?? 0) + 1);
+    expect([...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, n]) => n)).toEqual([3, 2, 3]);
     for (const h of holes) {
-      expect(h.w).toBeCloseTo(9, 9);
-      expect(h.h).toBeCloseTo(9, 9);
+      expect(h.w).toBeCloseTo(6, 9);
+      expect(h.h).toBeCloseTo(6, 9);
       expect(h.x).toBeGreaterThan(0);
       expect(h.y).toBeGreaterThan(0);
       expect(h.x + h.w).toBeLessThan(45);
@@ -25,14 +28,14 @@ describe("Grass Block 3D: lubang rumput & motif", () => {
     }
   });
 
-  it("grassHolePlacements menaruh enam lubang di dalam keping dan mengikuti rotasi", () => {
+  it("grassHolePlacements menaruh 8 lubang + 2 lekuk di dalam keping dan mengikuti rotasi", () => {
     const flat = grassHolePlacements(ring(1, 2, 0.45, 0.3));
-    expect(flat).toHaveLength(6);
+    expect(flat).toHaveLength(10); // 8 lubang + 2 lekuk tepi
     expect(flat.every((h) => h.angle === 0)).toBe(true);
     expect(flat.every((h) => h.cx > 1 && h.cx < 1.45 && h.cy > 2 && h.cy < 2.3)).toBe(true);
     // keping tegak (sisi panjang searah y): sudut sisi panjang 90 derajat
     const upright = grassHolePlacements(ring(0, 0, 0.3, 0.45));
-    expect(upright).toHaveLength(6);
+    expect(upright).toHaveLength(10);
     expect(upright[0].angle).toBeCloseTo(Math.PI / 2, 9);
     expect(grassHolePlacements([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }])).toEqual([]);
   });
@@ -62,7 +65,7 @@ describe("Grass Block 3D: lubang rumput & motif", () => {
     expect(xByRow("sejajar").every((x) => Math.abs(x) < 1e-6)).toBe(true);
   });
 
-  it("tekstur lahan besar: sel Grass Block menggambar enam lubang hijau per keping, produk lain tidak", () => {
+  it("tekstur lahan besar: sel Grass Block menggambar 8 lubang + 2 lekuk hijau per keping, produk lain tidak", () => {
     const fills: string[] = [];
     const ctx = {
       set fillStyle(v: string) {
@@ -86,8 +89,8 @@ describe("Grass Block 3D: lubang rumput & motif", () => {
       rects++;
     };
     drawLatticeCell(ctx, grassCell, ["#b5b4af"], 4);
-    // 1 fillRect latar nat + 6 lubang x 9 salinan tetangga x jumlah keping
-    expect(rects).toBe(1 + 6 * 9 * grassCell.tiles.length);
+    // 1 fillRect latar nat + (8 lubang + 2 lekuk) x 9 salinan tetangga x jumlah keping
+    expect(rects).toBe(1 + 10 * 9 * grassCell.tiles.length);
     expect(fills).toContain(GRASS);
 
     const plain = latticeCell("truepave", "bata");

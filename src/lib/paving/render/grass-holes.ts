@@ -1,15 +1,16 @@
 /**
- * Lubang rumput Grass Block (3 x 2 per keping) untuk pratinjau 3D dan tekstur lahan besar.
- * Murni (tanpa three.js/DOM). Proporsi sama dengan gambar 2D PatternCalculator (grassPath):
- * lubang 20% x 30% sisi keping, jarak antar-lubang dan tepi dibagi rata.
+ * Lubang rumput Grass Block model 3-2-3 (satu-satunya model yang dijual): keping persegi panjang dengan
+ * 8 lubang persegi tersusun 3 (atas) - 2 (tengah) - 3 (bawah), dan tepi pendek berlekuk setengah lubang
+ * sejajar baris tengah (dua keping bersebelahan membentuk lubang utuh).
+ * Murni (tanpa three.js/DOM); dipakai gambar 2D (PatternCalculator), 3D, dan tekstur lahan besar.
  */
 
 import type { Unit } from "../legacy/types";
 
-export const GRASS_COLS = 3;
-export const GRASS_ROWS = 2;
-const HOLE_W_FRAC = 0.2;
-const HOLE_H_FRAC = 0.3;
+/** Jumlah lubang per baris (sepanjang sisi panjang keping), dari atas ke bawah. */
+export const GRASS_HOLE_ROWS = [3, 2, 3] as const;
+/** Sisi lubang persegi = 20% sisi pendek keping (±6 cm pada keping 45 × 30 cm). */
+const HOLE_FRAC = 0.2;
 
 export interface HoleRect {
   /** Sudut kiri-bawah lubang terhadap sudut kiri-bawah keping (satuan sama dengan w, h). */
@@ -19,17 +20,35 @@ export interface HoleRect {
   h: number;
 }
 
-/** Enam lubang rumput pada keping berukuran w x h (sisi panjang = w). */
+/** Sisi lubang persegi untuk keping w × h (sisi panjang = w). */
+export const grassHoleSide = (w: number, h: number) => Math.min(h * HOLE_FRAC, w * 0.15);
+
+/** Delapan lubang persegi 3-2-3 pada keping w × h (sisi panjang = w). Simetris atas-bawah & kiri-kanan. */
 export function grassHoleRects(w: number, h: number): HoleRect[] {
-  const hw = w * HOLE_W_FRAC;
-  const hh = h * HOLE_H_FRAC;
-  const gx = (w - GRASS_COLS * hw) / (GRASS_COLS + 1);
-  const gy = (h - GRASS_ROWS * hh) / (GRASS_ROWS + 1);
+  const s = grassHoleSide(w, h);
   const out: HoleRect[] = [];
-  for (let r = 0; r < GRASS_ROWS; r++)
-    for (let c = 0; c < GRASS_COLS; c++) out.push({ x: gx + c * (hw + gx), y: gy + r * (hh + gy), w: hw, h: hh });
+  GRASS_HOLE_ROWS.forEach((n, row) => {
+    const cy = (h * (2 * row + 1)) / 6;
+    for (let c = 0; c < n; c++) {
+      // Baris 3 lubang di 1/6, 3/6, 5/6 panjang; baris 2 lubang di 1/3 & 2/3 (berselang, sejalur dengan lekuk tepi).
+      const cx = n === 3 ? (w * (2 * c + 1)) / 6 : (w * (c + 1)) / 3;
+      out.push({ x: cx - s / 2, y: cy - s / 2, w: s, h: s });
+    }
+  });
   return out;
 }
+
+/** Lekuk setengah lubang di kedua sisi pendek, sejajar baris tengah. */
+export function grassNotchRects(w: number, h: number): HoleRect[] {
+  const s = grassHoleSide(w, h);
+  return [
+    { x: 0, y: h / 2 - s / 2, w: s / 2, h: s },
+    { x: w - s / 2, y: h / 2 - s / 2, w: s / 2, h: s },
+  ];
+}
+
+/** Semua bukaan rumput (8 lubang + 2 lekuk tepi), untuk tampilan yang menggambar keping sebagai persegi panjang. */
+export const grassOpenings = (w: number, h: number): HoleRect[] => [...grassHoleRects(w, h), ...grassNotchRects(w, h)];
 
 export interface HolePlacement {
   /** Pusat lubang pada bidang plan (meter). */
@@ -67,7 +86,7 @@ export function grassHolePlacements(ring: ReadonlyArray<{ x: number; y: number }
   const w = L - gapM;
   const h = W - gapM;
   const angle = Math.atan2(euy, eux);
-  return grassHoleRects(w, h).map((r) => {
+  return grassOpenings(w, h).map((r) => {
     // Posisi pusat lubang relatif terhadap pusat keping, pada sumbu lokal (u: sisi panjang, v: sisi pendek).
     const lu = r.x + r.w / 2 - w / 2;
     const lv = r.y + r.h / 2 - h / 2;
