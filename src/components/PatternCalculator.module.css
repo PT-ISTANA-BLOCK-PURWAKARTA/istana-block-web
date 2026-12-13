@@ -630,3 +630,15 @@
   .root, .printOnly b, .printOnly span { color: #000 !important; }
   .root :is(h2, h3, p, span:not(.no), small, b, li, a, strong, label) { color: #000 !important; }
 }
+
+/* ---------- Hasil per m² (pcs sebagai info tambahan) ---------- */
+.totalPcs { font: 600 clamp(16px, 4vw, 20px)/1.2 var(--font-isi); color: var(--teks); white-space: nowrap; }
+.rowQty { text-align: right; }
+.rowQty .rowSub { font-variant-numeric: tabular-nums; }
+.quickSub { display: block; font-size: 12.5px; color: #475569; font-variant-numeric: tabular-nums; line-height: 1.35; }
+.quickPcs { margin-left: 6px; font: 600 13px/1 var(--font-isi); color: #475569; letter-spacing: 0; white-space: nowrap; }
+@media (max-width: 999px) {
+  /* Kartu total ikut lengket di HP: tetap ringkas (m² + pcs satu baris, rincian warna kecil). */
+  .quickNote { display: none; }
+  .quickSub { font-size: 11.5px; }
+}

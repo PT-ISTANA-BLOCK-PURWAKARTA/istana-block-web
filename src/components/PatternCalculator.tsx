@@ -462,7 +462,7 @@ export const PRODUCTS: Record<ProductId, Product> = {
     name: "Hexagon",
     size: "20 × 20 cm",
     pcs: PAVING_CATALOG.hexagon.labelPcsPerM2,
-    tebal: [6, 8],
+    tebal: [6],
     shape: "hex",
     view: [240, 150],
     thumb: [150, 100],
@@ -475,7 +475,7 @@ export const PRODUCTS: Record<ProductId, Product> = {
     name: "Fullpave / Ubin 21",
     size: "21 × 21 cm",
     pcs: PAVING_CATALOG.fp21.labelPcsPerM2,
-    tebal: [6, 8],
+    tebal: [6],
     shape: "rect",
     view: [240, 150],
     thumb: [180, 120],
@@ -487,7 +487,7 @@ export const PRODUCTS: Record<ProductId, Product> = {
     name: "Fullpave 30",
     size: "30 × 30 cm",
     pcs: PAVING_CATALOG.fp30.labelPcsPerM2,
-    tebal: [6, 8],
+    tebal: [6],
     shape: "rect",
     view: [360, 225],
     thumb: [240, 160],
@@ -499,7 +499,7 @@ export const PRODUCTS: Record<ProductId, Product> = {
     name: "Grass Block",
     size: "45 × 30 cm",
     pcs: PAVING_CATALOG.grass.labelPcsPerM2,
-    tebal: [6, 8],
+    tebal: [6],
     shape: "grass",
     view: [360, 225],
     thumb: [240, 160],
@@ -902,7 +902,7 @@ export function compute(st: CalcState) {
   const keliling = st.mode === "pl" && pj > 0 && lb > 0 ? 2 * (pj + lb) : 0;
   const exact = area * P.pcs * (1 + st.cad / 100);
   const total = ceilSafe(exact);
-  const per = shares.map((x) => ({ ...x, pcs: ceilSafe(exact * x.share) }));
+  const per = shares.map((x) => ({ ...x, pcs: ceilSafe(exact * x.share), m2: area * x.share }));
   const sumPer = per.reduce((a, b) => a + b.pcs, 0);
   const kpN = parseNum(st.kp);
   const kAuto = !(kpN > 0);
@@ -934,12 +934,12 @@ export function detailLines(st: CalcState, r: Result): string[] {
   const { P, m } = r;
   const has = r.area > 0;
   const lines = [`• Produk: ${P.name} ${P.size}, tebal ${st.tebal} cm`, `• Motif: ${m.name}`, `• Warna${st.manual && !r.manualErr && r.shares.length > 1 ? " (persentase manual)" : ""}:`];
-  for (const x of r.per) lines.push(`   – ${COLORS[x.c].name} (${fmtPct(x.share)})${has ? `: ${fmt(x.pcs)} pcs` : ""}`);
+  for (const x of r.per) lines.push(`   – ${COLORS[x.c].name} (${fmtPct(x.share)})${has ? `: ${fmt(x.m2)} m² · ${fmt(x.pcs)} pcs` : ""}`);
   if (!has) lines.push("• Ukuran area: belum diisi");
   else if (st.mode === "pl") lines.push(`• Ukuran area: ${fmt(r.pj)} × ${fmt(r.lb)} m = ${fmt(r.area)} m²`);
   else lines.push(`• Luas area: ${fmt(r.area)} m²`);
   lines.push(`• Cadangan: ${st.cad}%`);
-  if (has) lines.push(`• Total paving: ${fmt(r.total)} pcs (${fmt(P.pcs)} pcs/m²)`);
+  if (has) lines.push(`• Total paving: ${fmt(r.area)} m² · ${fmt(r.total)} pcs (${fmt(P.pcs)} pcs/m², pcs termasuk cadangan ${st.cad}%)`);
   if (st.k) {
     if (r.kanstin.len > 0)
       lines.push(`• Kanstin ${st.ks} cm: ${fmt(r.kanstin.pcs)} pcs (${r.kanstin.auto ? "keliling " : "panjang "}${fmt(r.kanstin.len)} m)`);
@@ -1178,6 +1178,8 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
               ...s,
               jenis: decoded.cfg.productId,
               motif: decoded.cfg.motifId,
+              // Tebal 8 cm hanya untuk Bata; jenis lain kembali ke tebal yang tersedia.
+              tebal: PRODUCTS[decoded.cfg.productId].tebal.includes(s.tebal) ? s.tebal : PRODUCTS[decoded.cfg.productId].tebal[0],
               cad: CAD_OPTIONS.includes(decoded.cfg.reservePercent as (typeof CAD_OPTIONS)[number])
                 ? decoded.cfg.reservePercent
                 : s.cad,
@@ -1432,12 +1434,14 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
       `Blok utuh: ${fmt(dynEstimate.fullUnits)} pcs`,
       `Potongan tepi: ${fmt(dynEstimate.cutInstalledPieces)} keping (bahan potong ±${fmt(dynEstimate.estimatedStockUnitsForCuts)} pcs)`,
       `Cadangan: ${st.cad}% (${fmt(dynEstimate.reserveUnits)} pcs)`,
-      `Rekomendasi total: ${fmt(dynTotal)} pcs`,
+      `Rekomendasi total: ${fmt(dynArea)} m² · ${fmt(dynTotal)} pcs (pcs termasuk potongan & cadangan)`,
     ];
     if (dynPerColor.length > 1) {
-      out.push(`Komposisi warna: ${dynPerColor.map((x) => `${COLORS[x.c].name} ${fmt(x.pcs)} pcs (${fmtPct(x.share)})`).join(", ")}`);
+      out.push(
+        `Komposisi warna: ${dynPerColor.map((x) => `${COLORS[x.c].name} ${fmt(dynArea * x.share)} m² · ${fmt(x.pcs)} pcs (${fmtPct(x.share)})`).join(", ")}`,
+      );
     } else if (dynPerColor[0]) {
-      out.push(`Warna: ${COLORS[dynPerColor[0].c].name}`);
+      out.push(`Warna: ${COLORS[dynPerColor[0].c].name} ${fmt(dynArea)} m² · ${fmt(dynPerColor[0].pcs)} pcs`);
     }
     if (st.k && dynKanstin.len > 0) {
       out.push(`Kanstin ${st.ks} cm: ${fmt(dynKanstin.pcs)} pcs (${fmt(dynKanstin.len)} m)`);
@@ -1458,6 +1462,8 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
   const activeArea = calcMode === "dinamis" ? dynArea : r.area;
   const activeTotal = calcMode === "dinamis" ? dynTotal : r.total;
   const activeHas = calcMode === "dinamis" ? dynHas : has;
+  // Pembeli memesan per m²: tiap warna = luas × bagian warnanya (jumlahnya = luas); pcs hanya info tambahan.
+  const activePer = (calcMode === "dinamis" ? dynPerColor : r.per).map((x) => ({ ...x, m2: activeArea * x.share }));
 
   // Kebutuhan lapangan (T4): bagian lipat opsional. Tanpa kelas beban terpilih, tidak ada yang dihitung
   // dan pesan WhatsApp tetap seperti sebelumnya.
@@ -1567,7 +1573,7 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
       value: activeHas ? `${fmt(activeArea)} m²` : calcMode === "dinamis" ? "memuat..." : "belum diisi",
       done: activeHas,
     },
-    { id: "pp-hasil", label: "Hasil", value: activeHas ? `${fmt(activeTotal)} pcs` : "–", done: activeHas },
+    { id: "pp-hasil", label: "Hasil", value: activeHas ? `${fmt(activeArea)} m² · ${fmt(activeTotal)} pcs` : "–", done: activeHas },
   ];
 
   return (
@@ -1659,7 +1665,7 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
               />
             ) : (
               <p className={css.inlineNote}>
-                <b>Tebal:</b> {P.tebal[0]} cm
+                <b>Tebal:</b> {P.tebal[0]} cm <span className={css.rowSub}>Tebal 8 cm hanya tersedia untuk paving Bata.</span>
               </p>
             )}
           </section>
@@ -1935,7 +1941,9 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
                     <span className={css.totalLabel}>
                       Rekomendasi {P.name} {P.size} · lahan {fmt(dynArea)} m²
                     </span>
-                    <b className="tabular">{fmt(dynTotal)} pcs</b>
+                    <b className="tabular">
+                      {fmt(dynArea)} m² <span className={css.totalPcs}>≈ {fmt(dynTotal)} pcs</span>
+                    </b>
                     <span className={css.formula}>
                       {fmt(dynEstimate.fullUnits)} blok utuh + {fmt(dynEstimate.cutInstalledPieces)} potongan tepi (bahan ±
                       {fmt(dynEstimate.estimatedStockUnitsForCuts)} pcs) + cadangan {st.cad}%
@@ -1944,7 +1952,7 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
                 ) : (
                   <>
                     <span className={css.totalLabel}>Menyiapkan perhitungan lahan dinamis</span>
-                    <b>– pcs</b>
+                    <b>– m²</b>
                     <span className={css.formula}>Tentukan bentuk lahan di langkah 4 untuk menghitung potongan tepi dan rekomendasi material.</span>
                   </>
                 )
@@ -1953,19 +1961,24 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
                   <span className={css.totalLabel}>
                     Total {P.name} {P.size}
                   </span>
-                  <b className="tabular">{fmt(r.total)} pcs</b>
+                  <b className="tabular">
+                    {fmt(r.area)} m² <span className={css.totalPcs}>≈ {fmt(r.total)} pcs</span>
+                  </b>
                   <span className={css.formula}>
-                    {fmt(r.area)} m² × {fmt(P.pcs)} pcs/m² × (1 + {st.cad}%) = {fmt(r.exact)} → dibulatkan ke atas
+                    Pcs: {fmt(r.area)} m² × {fmt(P.pcs)} pcs/m² × (1 + cadangan {st.cad}%) = {fmt(r.exact)} → dibulatkan ke atas
                   </span>
-                  <span className="sr-only">{r.per.map((x) => `${COLORS[x.c].name} ${fmt(x.pcs)} pcs`).join(", ")}.</span>
+                  <span className="sr-only">{r.per.map((x) => `${COLORS[x.c].name} ${fmt(x.m2)} m², ${fmt(x.pcs)} pcs`).join("; ")}.</span>
                 </>
               ) : (
                 <>
                   <span className={css.totalLabel}>Belum ada ukuran area</span>
-                  <b>– pcs</b>
+                  <b>– m²</b>
                   <span className={css.formula}>
                     Isi ukuran di <a href="#pp-ukuran">langkah 4</a>. Kebutuhan per m²: {fmt(P.pcs)} pcs
-                    {r.per.length > 1 && <> ({r.per.map((x) => `${COLORS[x.c].name} ${fmt(P.pcs * x.share, 1)}`).join(" · ")})</>}.
+                    {r.per.length > 1 && (
+                      <> (tiap 1 m²: {r.per.map((x) => `${COLORS[x.c].name} ${fmt(x.share, 2)} m² · ${fmt(P.pcs * x.share, 1)} pcs`).join(" · ")})</>
+                    )}
+                    .
                   </span>
                 </>
               )}
@@ -1998,7 +2011,7 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
                   </li>
                 </>
               )}
-              {(calcMode === "dinamis" ? dynPerColor : r.per).map((x) => (
+              {activePer.map((x) => (
                 <li key={x.c} className="rowitem">
                   <span className={css.rowName}>
                     <Swatch c={x.c} />
@@ -2009,7 +2022,16 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
                       </small>
                     </span>
                   </span>
-                  <b className="tabular">{activeHas ? `${fmt(x.pcs)} pcs` : "–"}</b>
+                  <b className={`tabular ${css.rowQty}`}>
+                    {activeHas ? (
+                      <>
+                        {fmt(x.m2)} m²
+                        <small className={css.rowSub}>≈ {fmt(x.pcs)} pcs</small>
+                      </>
+                    ) : (
+                      "–"
+                    )}
+                  </b>
                 </li>
               ))}
               {st.k && (
@@ -2066,7 +2088,7 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
             </ul>
             {calcMode === "tetap" && has && r.per.length > 1 && r.sumPer > r.total && (
               <p className={css.help}>
-                Jumlah per warna dibulatkan ke atas masing-masing, jadi totalnya {fmt(r.sumPer)} pcs ({fmt(r.sumPer - r.total)} pcs lebih banyak dari total).
+                Pcs per warna dibulatkan ke atas masing-masing, jadi totalnya {fmt(r.sumPer)} pcs ({fmt(r.sumPer - r.total)} pcs lebih banyak dari total).
               </p>
             )}
 
@@ -2233,10 +2255,11 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
               <b>{m.name}</b> · {P.name} {P.size} · tebal {st.tebal} cm
             </p>
             <ul className={css.legendList}>
-              {r.auto.map((x) => (
+              {(activeHas ? activePer : r.auto.map((x) => ({ ...x, m2: 0 }))).map((x) => (
                 <li key={x.c}>
                   <Swatch c={x.c} />
                   {COLORS[x.c].name} <b className="tabular">{fmtPct(x.share)}</b>
+                  {activeHas && <span className="tabular">· {fmt(x.m2)} m²</span>}
                 </li>
               ))}
             </ul>
@@ -2244,11 +2267,16 @@ export function PatternCalculator({ whatsapp, initialQuery }: { whatsapp: string
           <div className={css.quick} data-pp-noprint>
             <div className={css.quickInfo}>
               <span className={css.quickLabel}>
-                {actionsBlocked ? "Menghitung ulang…" : activeHas ? `Total untuk ${fmt(activeArea)} m²` : "Estimasi Total"}
+                {actionsBlocked ? "Menghitung ulang…" : activeHas ? "Total kebutuhan paving" : "Estimasi Total"}
               </span>
               <b className={`tabular ${css.quickValue} ${actionsBlocked ? css.quickStale : ""}`}>
-                {activeHas ? `${fmt(activeTotal)} pcs` : "– pcs"}
+                {activeHas ? `${fmt(activeArea)} m²` : "– m²"}
+                {activeHas && <span className={css.quickPcs}> ≈ {fmt(activeTotal)} pcs</span>}
               </b>
+              {activeHas && activePer.length > 1 && (
+                <span className={css.quickSub}>{activePer.map((x) => `${COLORS[x.c].name} ${fmt(x.m2)} m²`).join(" · ")}</span>
+              )}
+              {activeHas && <span className={`${css.quickSub} ${css.quickNote}`}>Pcs sudah termasuk cadangan {st.cad}%.</span>}
             </div>
             <a href={activeHas ? "#pp-hasil" : "#pp-ukuran"} className={`btn btn-sm ${css.quickBtn}`}>
               {activeHas ? "Lihat rincian" : "Isi ukuran"}
