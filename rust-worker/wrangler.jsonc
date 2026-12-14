@@ -3,6 +3,13 @@
   "account_id": "a5dec0cac9600d717295b2b7699a3857",
   "main": "build/worker/shim.mjs",
   "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "istanablock.com/sopir", "zone_name": "istanablock.com" },
+    { "pattern": "istanablock.com/sopir/*", "zone_name": "istanablock.com" },
+    { "pattern": "istanablock.com/api/lacak/hp", "zone_name": "istanablock.com" },
+    { "pattern": "istanablock.com/manifest-sopir.webmanifest", "zone_name": "istanablock.com" }
+  ],
   "assets": {
     "directory": "static"
   },
