@@ -6,10 +6,11 @@ import { ActionButton } from "@/components/erp/ActionButton";
 import { getDb, getEnv } from "@/db";
 import { canUseBox, isMailOwner, requireMail } from "@/lib/mail/access";
 import type { MailAttachment } from "@/lib/mail/store";
-import { fileNameFor, isImage, isPreviewable } from "@/lib/mail/files";
+import { fileNameFor, isImage, isPdf, isPreviewable } from "@/lib/mail/files";
 import { deleteMailForever, markUnread, moveMail, toggleStar } from "../actions";
 import { ComposeForm } from "../ComposeForm";
 import { MailNav } from "../MailNav";
+import { PrintPdfButton } from "../PrintPdfButton";
 
 export const metadata = { title: "Baca email" };
 
@@ -68,6 +69,7 @@ export default async function BacaEmail({ params, searchParams }: { params: Prom
                     <span className="mail-att-name">📎 {fileNameFor(a.name, a.type)} <span className="muted small">{size(a.size)}</span></span>
                     <span className="mail-att-act">
                       {isPreviewable(a.type) && <Link href={`/internal/email/${id}?lampiran=${i}#pratinjau`} className="btn btn-ghost btn-sm">Pratinjau</Link>}
+                      {isPdf(a.type) && <PrintPdfButton src={`/internal/email/berkas/${id}/${i}?lihat=1`} />}
                       <a href={`/internal/email/berkas/${id}/${i}`} className="btn btn-ghost btn-sm">Unduh</a>
                     </span>
                   </li>
@@ -77,6 +79,7 @@ export default async function BacaEmail({ params, searchParams }: { params: Prom
                 <section id="pratinjau" className="mail-preview">
                   <div className="mail-preview-head"><b>Pratinjau: {fileNameFor(atts[Number(sp.lampiran)].name, atts[Number(sp.lampiran)].type)}</b>
                     <a href={`/internal/email/berkas/${id}/${sp.lampiran}?lihat=1`} target="_blank" rel="noopener" className="btn btn-ghost btn-sm">Buka di tab baru</a>
+                    {isPdf(atts[Number(sp.lampiran)].type) && <PrintPdfButton src={`/internal/email/berkas/${id}/${sp.lampiran}?lihat=1`} />}
                     <Link href={`/internal/email/${id}`} className="btn btn-ghost btn-sm">Tutup</Link></div>
                   {isImage(atts[Number(sp.lampiran)].type)
                     // eslint-disable-next-line @next/next/no-img-element

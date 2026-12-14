@@ -3,10 +3,11 @@
 // Alamat tanpa kotak surat (belum dibuat pemilik) tetap disimpan di kotak "lainnya" yang hanya terlihat pemilik.
 import PostalMime from "postal-mime";
 import { fileNameFor } from "./files";
+import { normCid } from "./inline";
 
 export const MAIL_DOMAIN = "istanablock.com";
 export const OTHER_BOX = "lainnya";
-export type MailAttachment = { name: string; type: string; size: number; key: string };
+export type MailAttachment = { name: string; type: string; size: number; key: string; cid?: string };
 
 type Env = { DB: D1Database; MEDIA: R2Bucket };
 type Incoming = { from: string; to: string; raw: ReadableStream; rawSize: number; setReject(reason: string): void };
@@ -40,7 +41,7 @@ export async function storeInbound(message: Incoming, env: Env) {
     const name = fileNameFor(clean(a.filename) || `lampiran-${i + 1}`, a.mimeType || "");
     const key = `${base}/${i}-${name.replace(/[^\w.\-]+/g, "_").slice(0, 80)}`;
     await env.MEDIA.put(key, content, { httpMetadata: { contentType: a.mimeType || "application/octet-stream" } });
-    attachments.push({ name, type: a.mimeType || "application/octet-stream", size: (content as ArrayBuffer).byteLength ?? 0, key });
+    attachments.push({ name, type: a.mimeType || "application/octet-stream", size: (content as ArrayBuffer).byteLength ?? 0, key, ...(a.contentId ? { cid: normCid(a.contentId) } : {}) });
   }
   if (mail.html) await env.MEDIA.put(`${base}/isi.html`, mail.html, { httpMetadata: { contentType: "text/html; charset=utf-8" } });
   const text = (mail.text ?? "").trim() || (mail.html ? htmlToText(mail.html) : "");

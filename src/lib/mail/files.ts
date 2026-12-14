@@ -22,3 +22,4 @@ const INLINE = /^(image\/(png|jpeg|jpg|gif|webp)|application\/pdf)$/i;
 /** Jenis yang boleh dibuka langsung (pratinjau) di peramban; lainnya selalu diunduh. */
 export const isPreviewable = (type: string) => INLINE.test((type || "").split(";")[0].trim());
 export const isImage = (type: string) => /^image\/(png|jpeg|jpg|gif|webp)$/i.test((type || "").split(";")[0].trim());
+export const isPdf = (type: string) => /^application\/pdf$/i.test((type || "").split(";")[0].trim());

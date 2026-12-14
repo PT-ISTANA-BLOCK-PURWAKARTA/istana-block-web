@@ -3,17 +3,25 @@ import { sql } from "drizzle-orm";
 import { getDb, getEnv } from "@/db";
 import { getCurrentAdmin } from "@/lib/auth";
 import { canUseBox, mailboxesFor } from "@/lib/mail/access";
+import { inlineCidImages } from "@/lib/mail/inline";
+import type { MailAttachment } from "@/lib/mail/store";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const me = await getCurrentAdmin();
   if (!me) return new Response("Tidak diizinkan", { status: 403 });
   const { id } = await params;
   const db = await getDb();
-  const m = await db.get<{ mailbox: string }>(sql`select mailbox from mail_messages where id = ${id}`);
+  const m = await db.get<{ mailbox: string; attachments: string; raw_key: string | null }>(sql`select mailbox, attachments, raw_key from mail_messages where id = ${id}`);
   if (!m || !canUseBox(await mailboxesFor(me), m.mailbox)) return new Response("Not found", { status: 404 });
-  const obj = await (await getEnv()).MEDIA.get(`mail/${id}/isi.html`);
+  const media = (await getEnv()).MEDIA;
+  const obj = await media.get(`mail/${id}/isi.html`);
   if (!obj) return new Response("Not found", { status: 404 });
-  return new Response(obj.body as ReadableStream, {
+  let html = await obj.text();
+  // Foto yang disisipkan di isi (cid:) ditampilkan dari lampiran tersimpan; bila gagal, isi tetap tampil seperti semula.
+  if (/cid:/i.test(html)) {
+    try { html = await inlineCidImages(html, JSON.parse(m.attachments || "[]") as MailAttachment[], m.raw_key, media); } catch (e) { console.error("email cid", id, e); }
+  }
+  return new Response(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",
       "content-security-policy": "sandbox; default-src 'none'; img-src * data: cid:; style-src 'unsafe-inline' *; font-src * data:",
