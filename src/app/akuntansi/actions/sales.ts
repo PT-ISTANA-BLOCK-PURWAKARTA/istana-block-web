@@ -44,6 +44,7 @@ export async function saveInvoice(_prev: FormState, form: FormData): Promise<For
     const existing = id ? await db.query.invoices.findFirst({ where: eq(schema.invoices.id, id) }) : undefined;
     if (id && !existing) throw new UserError("Faktur tidak ditemukan.");
     if (existing?.openingBatchId) throw new UserError("Faktur saldo awal Zahir tidak bisa diubah di sini. Batalkan batch impornya lalu impor ulang.");
+    if (existing?.extRef?.startsWith("ops:")) throw new UserError("Faktur ini dibuat otomatis dari Invoice — ubah lewat menu Invoice.");
     const fin = await getFinSettings(db);
     const date = requireDate(form.get("date"), "Tanggal faktur");
     assertOpen(date, fin.lockDate, "Faktur");
@@ -165,6 +166,7 @@ export async function deleteInvoice(id: string): Promise<FormState> {
     const inv = await db.query.invoices.findFirst({ where: eq(schema.invoices.id, id) });
     if (!inv) return { ok: "" };
     if (inv.openingBatchId) throw new UserError("Faktur saldo awal Zahir dihapus lewat Impor Saldo Awal Piutang → Batalkan impor.");
+    if (inv.extRef?.startsWith("ops:")) throw new UserError("Faktur ini dibuat otomatis dari Invoice — batalkan/hapus invoicenya lewat menu Invoice.");
     const fin = await getFinSettings(db);
     assertOpen(inv.date, fin.lockDate, "Faktur");
     const alloc = await db.select().from(schema.receiptAllocations).where(eq(schema.receiptAllocations.invoiceId, id)).limit(1);
@@ -200,6 +202,7 @@ export async function saveReceipt(_prev: FormState, form: FormData): Promise<For
     const id = String(form.get("id") ?? "");
     const existing = id ? await db.query.receipts.findFirst({ where: eq(schema.receipts.id, id) }) : undefined;
     if (id && !existing) throw new UserError("Penerimaan tidak ditemukan.");
+    if (id.startsWith("opsrcv_")) throw new UserError("Penerimaan ini dibuat otomatis dari pembayaran Invoice — ubah lewat menu Invoice.");
     if (id && (await db.all(sql`select 1 x from fin_giros where doc_id = ${id}`)).length) throw new UserError("Penerimaan ini dibuat dari menu Giro. Ubah/tolak lewat Kas & Bank → Giro.");
     const fin = await getFinSettings(db);
     const date = requireDate(form.get("date"));
@@ -280,6 +283,7 @@ export async function deleteReceipt(id: string): Promise<FormState> {
     const db = await getDb();
     const r = await db.query.receipts.findFirst({ where: eq(schema.receipts.id, id) });
     if (!r) return { ok: "" };
+    if (id.startsWith("opsrcv_")) throw new UserError("Penerimaan ini dibuat otomatis dari pembayaran Invoice — hapus/ubah pembayarannya lewat menu Invoice.");
     if ((await db.all(sql`select 1 x from fin_giros where doc_id = ${id}`)).length) throw new UserError("Penerimaan ini dibuat dari menu Giro. Tolak/batalkan lewat Kas & Bank → Giro.");
     const fin = await getFinSettings(db);
     assertOpen(r.date, fin.lockDate, "Penerimaan");
