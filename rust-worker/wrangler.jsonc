@@ -1,0 +1,30 @@
+{
+  "name": "istana-block-rust",
+  "account_id": "a5dec0cac9600d717295b2b7699a3857",
+  "main": "build/worker/shim.mjs",
+  "compatibility_date": "2026-09-01",
+  "limits": {
+    "cpu_ms": 30000
+  },
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "SITE_URL": "https://istanablock.com",
+    "APP_ENV": "development"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "istana-block-web-db",
+      "database_id": "2bd61157-3c54-4dfb-b06a-013499c67708",
+      "migrations_dir": "../drizzle"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "istana-block-media"
+    }
+  ]
+}
