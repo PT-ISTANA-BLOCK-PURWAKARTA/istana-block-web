@@ -2,6 +2,7 @@
 
 pub mod account;
 pub mod detail;
+pub mod kiriman;
 pub mod login;
 pub mod trips;
 
@@ -30,11 +31,40 @@ pub fn base_doc(title: &str, body: Markup) -> Markup {
                 link rel="preload" href="/sopir/_assets/fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin;
                 link rel="preload" href="/sopir/_assets/fonts/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin;
                 link rel="preload" href="/sopir/_assets/fonts/plus-jakarta-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin;
-                link rel="stylesheet" href="/sopir/_assets/sopir.css?v=3";
+                link rel="stylesheet" href="/sopir/_assets/sopir.css?v=4";
             }
             body {
                 (body)
-                script defer src="/sopir/_assets/sopir.js?v=3" {}
+                script defer src="/sopir/_assets/sopir.js?v=4" {}
+            }
+        }
+    }
+}
+
+pub fn kiriman_doc(title: &str, has_map: bool, body: Markup) -> Markup {
+    html! {
+        (DOCTYPE)
+        html lang="id" {
+            head {
+                meta charset="utf-8";
+                meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover";
+                meta name="robots" content="noindex, nofollow";
+                meta name="theme-color" content="#0E2A6B";
+                title { (title) " | Istana Block Purwakarta" }
+                link rel="preload" href="/sopir/_assets/fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin;
+                link rel="preload" href="/sopir/_assets/fonts/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin;
+                link rel="preload" href="/sopir/_assets/fonts/plus-jakarta-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin;
+                link rel="stylesheet" href="/sopir/_assets/sopir.css?v=4";
+                @if has_map {
+                    link rel="stylesheet" href="/kiriman/_assets/leaflet/leaflet.css";
+                }
+            }
+            body {
+                (body)
+                @if has_map {
+                    script defer src="/kiriman/_assets/leaflet/leaflet.js" {}
+                }
+                script defer src="/sopir/_assets/sopir.js?v=4" {}
             }
         }
     }

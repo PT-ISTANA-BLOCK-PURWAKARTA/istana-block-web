@@ -687,4 +687,48 @@
       });
     });
   }
+
+  // 10. TrackMap 1:1 untuk /kiriman/:token (Leaflet self-hosted, paritas TrackMap.tsx)
+  var mapEl = document.querySelector("[data-track-map]");
+  if (mapEl && window.L) {
+    var L = window.L;
+    var parseOptNum = function (attr) {
+      var v = mapEl.getAttribute(attr);
+      if (v === null || v === "") return null;
+      var n = Number(v);
+      return Number.isFinite(n) ? n : null;
+    };
+    var lat = parseOptNum("data-lat");
+    var lng = parseOptNum("data-lng");
+    var destLat = parseOptNum("data-dest-lat");
+    var destLng = parseOptNum("data-dest-lng");
+    var plate = (mapEl.getAttribute("data-plate") || "Truk").replace(/[<>&"]/g, "");
+
+    var m = L.map(mapEl, { zoomControl: true, attributionControl: true, scrollWheelZoom: false }).setView([-6.5569, 107.4431], 11);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(m);
+    var pts = [];
+    if (lat !== null && lng !== null) {
+      pts.push([lat, lng]);
+      var icon = L.divIcon({
+        className: "",
+        html: '<div class="truck-pin is-bergerak is-sel"><span class="dot"></span><b>' + plate + "</b></div>",
+        iconSize: [0, 0],
+      });
+      L.marker([lat, lng], { icon: icon, title: "Posisi terakhir " + plate }).addTo(m);
+    }
+    if (destLat !== null && destLng !== null) {
+      pts.push([destLat, destLng]);
+      L.circleMarker([destLat, destLng], {
+        radius: 8,
+        color: "#d63f12",
+        weight: 3,
+        fillColor: "#fff",
+        fillOpacity: 1,
+      })
+        .bindTooltip("Tujuan")
+        .addTo(m);
+    }
+    if (pts.length === 1) m.setView(pts[0], 14);
+    else if (pts.length > 1) m.fitBounds(L.latLngBounds(pts).pad(0.25));
+  }
 })();

@@ -10,7 +10,10 @@ pub mod templates;
 use serde_json::json;
 use worker::{event, Context, Env, Method, Request, Response, Result};
 
-use crate::routes::{account, assets, auth as auth_routes, json_status, media as media_routes, redirect_see_other, sopir, tracking};
+use crate::routes::{
+    account, assets, auth as auth_routes, json_status, kiriman, lokasi, media as media_routes,
+    redirect_see_other, sopir, tracking,
+};
 
 #[event(fetch)]
 pub async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
@@ -19,7 +22,7 @@ pub async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
 
     // 1. Health check & aset statis mandiri
     if method == Method::Get && path == "/health" {
-        return json_status(&json!({ "ok": true, "service": "istana-block-rust", "wave": 1 }), 200);
+        return json_status(&json!({ "ok": true, "service": "istana-block-rust", "wave": 2 }), 200);
     }
     if method == Method::Get && path == "/" {
         return redirect_see_other("/sopir", None);
@@ -34,12 +37,48 @@ pub async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         return assets::serve_manifest();
     }
 
-    // 2. Endpoint GPS HP sopir
+    // 2. Media R2 publik (/media/*) — Wave 2
+    if method == Method::Get {
+        if let Some(key) = path.strip_prefix("/media/") {
+            if !key.is_empty() {
+                return media_routes::get_public_media(req, env, key).await;
+            }
+        }
+    }
+
+    // 3. Halaman & foto lacak pengiriman publik (/kiriman/:token, /kiriman/:token/foto/:n) — Wave 2
+    if method == Method::Get {
+        if let Some(rest) = path.strip_prefix("/kiriman/") {
+            let segs: Vec<&str> = rest.split('/').filter(|s| !s.is_empty()).collect();
+            match segs.as_slice() {
+                [token] => return kiriman::get_kiriman_page(env, token).await,
+                [token, "foto", n] => return media_routes::get_kiriman_proof(env, token, n).await,
+                _ => {}
+            }
+        }
+    }
+
+    // 4. Endpoint GPS & lokasi (/api/lacak/*, /api/lokasi/expand)
     if method == Method::Post && path == "/api/lacak/hp" {
         return tracking::post_gps_fix(req, env).await;
     }
+    if method == Method::Get && path == "/api/lacak/posisi" {
+        return tracking::get_truck_positions(req, env).await;
+    }
+    if matches!(method, Method::Get | Method::Post) {
+        if path == "/api/lacak/gps" || path == "/api/lacak/gps/" {
+            return tracking::handle_gps_ingest(req, env, None).await;
+        }
+        if let Some(rest) = path.strip_prefix("/api/lacak/gps/") {
+            let first = rest.split('/').next().filter(|s| !s.is_empty());
+            return tracking::handle_gps_ingest(req, env, first).await;
+        }
+    }
+    if method == Method::Post && path == "/api/lokasi/expand" {
+        return lokasi::post_expand_location(req).await;
+    }
 
-    // 3. Foto bukti privat (baik via /sopir/bukti/* maupun /operasional/bukti/*)
+    // 5. Foto bukti privat (baik via /sopir/bukti/* maupun /operasional/bukti/*)
     if method == Method::Get {
         if let Some(key) = path.strip_prefix("/sopir/bukti/") {
             return media_routes::get_proof(req, env, key).await;

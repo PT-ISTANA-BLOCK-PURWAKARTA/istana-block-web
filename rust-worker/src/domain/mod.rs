@@ -1,4 +1,5 @@
 pub mod format;
+pub mod lokasi;
 pub mod prices;
 pub mod roles;
 pub mod status;

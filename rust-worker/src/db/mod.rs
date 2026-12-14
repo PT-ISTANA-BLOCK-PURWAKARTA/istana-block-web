@@ -2,6 +2,7 @@
 
 pub mod delivery;
 pub mod driver;
+pub mod kiriman;
 pub mod tracking;
 
 use worker::wasm_bindgen::JsValue;

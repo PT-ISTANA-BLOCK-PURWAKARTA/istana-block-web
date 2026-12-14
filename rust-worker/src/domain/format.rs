@@ -174,6 +174,56 @@ pub fn is_archive_id(id: &str) -> bool {
     id.starts_with("iops-")
 }
 
+/// Nomor WhatsApp format internasional (`08xx` → `628xx`), paritas `toWhatsAppNumber`.
+pub fn to_wa_number(phone: &str) -> String {
+    let digits: String = phone.chars().filter(|c| c.is_ascii_digit()).collect();
+    if let Some(rest) = digits.strip_prefix('0') {
+        format!("62{rest}")
+    } else {
+        digits
+    }
+}
+
+/// Format tanggal+jam singkat WIB (`"14 Des, 21.30"`), paritas `wib()` di `/kiriman/[token]/page.tsx`.
+pub fn wib_short_datetime(unix_secs: i64) -> String {
+    let local = unix_secs + WIB_OFFSET_SECS;
+    let days = local.div_euclid(86_400);
+    let sod = local.rem_euclid(86_400);
+    let (_, m, d) = civil_from_days(days);
+    let h = sod / 3600;
+    let min = (sod % 3600) / 60;
+    let mon = BULAN.get((m - 1) as usize).copied().unwrap_or("");
+    format!("{d} {mon}, {h:02}.{min:02}")
+}
+
+/// Waktu relatif gaya Indonesia (`baru saja`, `5 menit lalu`, `2 jam lalu`, `3 hari lalu`).
+pub fn ago_id(unix_secs: i64, now_secs: i64) -> String {
+    let s = (now_secs - unix_secs).max(0);
+    if s < 90 {
+        "baru saja".to_string()
+    } else if s < 3600 {
+        format!("{} menit lalu", ((s as f64) / 60.0).round() as i64)
+    } else if s < 86_400 {
+        format!("{} jam lalu", ((s as f64) / 3600.0).round() as i64)
+    } else {
+        format!("{} hari lalu", ((s as f64) / 86_400.0).round() as i64)
+    }
+}
+
+/// Awal hari WIB (`YYYY-MM-DD 00:00:00+07:00`) sebagai Unix detik.
+pub fn wib_day_start_unix(ymd: &str) -> Option<i64> {
+    let (y, m, d) = parse_ymd(ymd)?;
+    Some(days_from_civil(y, m, d) * 86_400 - WIB_OFFSET_SECS)
+}
+
+pub fn is_valid_date_ymd(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() == 10
+        && b[4] == b'-'
+        && b[7] == b'-'
+        && parse_ymd(s).is_some()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -184,9 +234,16 @@ mod tests {
         let unix = days_from_civil(2026, 12, 13) * 86_400 + 17 * 3600 + 30 * 60;
         assert_eq!(wib_date_from_unix(unix), "2026-12-14");
         assert_eq!(wib_time_from_unix(unix), "00.30");
+        assert_eq!(wib_short_datetime(unix), "14 Des, 00.30");
         assert_eq!(add_days("2026-12-31", 1), "2027-01-01");
         assert_eq!(add_days("2024-02-28", 1), "2024-02-29");
         assert_eq!(tgl("2026-12-14"), "14 Des 2026");
+        assert_eq!(to_wa_number("0813 8888 5141"), "6281388885141");
+        assert_eq!(ago_id(1000, 1050), "baru saja");
+        assert_eq!(ago_id(1000, 1300), "5 menit lalu");
+        assert_eq!(ago_id(1000, 8200), "2 jam lalu");
+        assert!(is_valid_date_ymd("2026-12-14"));
+        assert!(!is_valid_date_ymd("2026-13-01"));
     }
 
     #[test]

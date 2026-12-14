@@ -3,6 +3,8 @@
 pub mod account;
 pub mod assets;
 pub mod auth;
+pub mod kiriman;
+pub mod lokasi;
 pub mod media;
 pub mod sopir;
 pub mod tracking;

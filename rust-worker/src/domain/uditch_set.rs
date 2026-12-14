@@ -23,6 +23,13 @@ pub fn cover_name_of(uditch_name: &str, grade: &str) -> Option<String> {
     Some(format!("Tutup U-Ditch {width}×60 {grade}"))
 }
 
+/// Nama barang untuk dokumen tamu (`/kiriman/:token`): hapus keterangan mutu internal `(Grade B)`.
+pub fn customer_item_name(name: &str) -> String {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| Regex::new(r"(?i)\s*\(grade\s*b\)\s*").unwrap());
+    re.replace_all(name, " ").trim().to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -38,5 +45,7 @@ mod tests {
             cover_name_of("U-Ditch 40×60×120", "LD").as_deref(),
             Some("Tutup U-Ditch 40×60 LD")
         );
+        assert_eq!(customer_item_name("Paving Truepave 6cm (Grade B)"), "Paving Truepave 6cm");
+        assert_eq!(customer_item_name("U-Ditch 40×60×120"), "U-Ditch 40×60×120");
     }
 }
