@@ -20,15 +20,21 @@ pub fn base_doc(title: &str, body: Markup) -> Markup {
                 meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover";
                 meta name="robots" content="noindex, nofollow";
                 meta name="theme-color" content="#0E2A6B";
+                meta name="apple-mobile-web-app-capable" content="yes";
+                meta name="apple-mobile-web-app-title" content="Sopir IB";
+                meta name="apple-mobile-web-app-status-bar-style" content="black-translucent";
+                link rel="manifest" href="/manifest-sopir.webmanifest";
+                link rel="icon" href="/icon-192.png";
+                link rel="apple-touch-icon" href="/icon-192.png";
                 title { (title) " | Istana Block Purwakarta" }
                 link rel="preload" href="/sopir/_assets/fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin;
                 link rel="preload" href="/sopir/_assets/fonts/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin;
                 link rel="preload" href="/sopir/_assets/fonts/plus-jakarta-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin;
-                link rel="stylesheet" href="/sopir/_assets/sopir.css?v=2";
+                link rel="stylesheet" href="/sopir/_assets/sopir.css?v=3";
             }
             body {
                 (body)
-                script defer src="/sopir/_assets/sopir.js?v=2" {}
+                script defer src="/sopir/_assets/sopir.js?v=3" {}
             }
         }
     }
@@ -70,6 +76,7 @@ pub fn driver_layout(me: &CurrentUser, title: &str, content: Markup) -> Markup {
                     }
                 }
                 main class="driver-main" id="konten" {
+                    div data-install-app data-scope="/sopir" data-label="Pasang aplikasi Sopir" data-compact="1" {}
                     (content)
                 }
             }
@@ -151,4 +158,46 @@ pub fn icon_mail_tab() -> Markup {
 
 pub fn icon_info() -> Markup {
     icon_svg("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01", 16)
+}
+
+pub fn icon_camera() -> Markup {
+    PreEscaped(
+        r#"<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4zM12 16.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>"#
+            .to_string(),
+    )
+}
+
+/// Paritas 1:1 dengan `src/components/ui/PasswordInput.tsx`.
+pub fn password_input(
+    id: &str,
+    name: &str,
+    autocomplete: &str,
+    minlength: Option<&str>,
+    required: bool,
+) -> Markup {
+    html! {
+        div class="pw-wrap" {
+            input
+                id=(id)
+                name=(name)
+                type="password"
+                autocomplete=(autocomplete)
+                autocapitalize="none"
+                autocorrect="off"
+                spellcheck="false"
+                minlength=[minlength]
+                required[required];
+            button
+                type="button"
+                class="pw-eye"
+                data-toggle-eye=(id)
+                aria-pressed="false"
+                aria-label="Lihat password"
+                title="Lihat password" {
+                (PreEscaped(
+                    r#"<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>"#
+                ))
+            }
+        }
+    }
 }

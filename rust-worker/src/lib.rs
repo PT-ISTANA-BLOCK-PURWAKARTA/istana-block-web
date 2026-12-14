@@ -30,6 +30,9 @@ pub async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     if method == Method::Get && path == "/sopir/_assets/sopir.js" {
         return assets::serve_js();
     }
+    if method == Method::Get && path == "/manifest-sopir.webmanifest" {
+        return assets::serve_manifest();
+    }
 
     // 2. Endpoint GPS HP sopir
     if method == Method::Post && path == "/api/lacak/hp" {

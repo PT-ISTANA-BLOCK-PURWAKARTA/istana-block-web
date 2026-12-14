@@ -4,7 +4,7 @@ use maud::{html, Markup};
 
 use crate::auth::CurrentUser;
 use crate::domain::roles::Via;
-use crate::templates::{alert_banner, driver_layout};
+use crate::templates::{alert_banner, driver_layout, password_input};
 
 pub fn render_account(me: &CurrentUser, ok: Option<&str>, err: Option<&str>) -> Markup {
     driver_layout(
@@ -29,11 +29,7 @@ pub fn render_account(me: &CurrentUser, ok: Option<&str>, err: Option<&str>) -> 
                     }
                 }
 
-                section class="form-section" data-push-toggle {
-                    h2 { "Notifikasi perangkat" }
-                    p class="small muted" { "Aktifkan agar tugas baru dan perubahan muatan langsung muncul di HP ini." }
-                    p class="small muted" data-push-status { "Memeriksa dukungan notifikasi…" }
-                }
+                div data-push-toggle data-description="Aktifkan agar tugas baru dan perubahan muatan langsung muncul di HP ini." {}
 
                 @if me.via == Via::Pin {
                     form method="post" action="/sopir/akun/pin" class="form-section" data-submit-lock {
@@ -62,16 +58,16 @@ pub fn render_account(me: &CurrentUser, ok: Option<&str>, err: Option<&str>) -> 
                         h2 { "Ganti password" }
                         div class="field" {
                             label for="pw-cur" { "Password saat ini" }
-                            input id="pw-cur" name="current" type="password" autocomplete="current-password" required;
+                            (password_input("pw-cur", "current", "current-password", None, true))
                         }
                         div class="form-grid" {
                             div class="field" {
                                 label for="pw-new" { "Password baru" }
-                                input id="pw-new" name="next" type="password" autocomplete="new-password" minlength="6" required;
+                                (password_input("pw-new", "next", "new-password", Some("6"), true))
                             }
                             div class="field" {
                                 label for="pw-conf" { "Ulangi password baru" }
-                                input id="pw-conf" name="confirm" type="password" autocomplete="new-password" minlength="6" required;
+                                (password_input("pw-conf", "confirm", "new-password", Some("6"), true))
                             }
                         }
                         div {

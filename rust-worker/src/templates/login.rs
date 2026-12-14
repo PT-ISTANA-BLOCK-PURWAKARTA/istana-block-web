@@ -2,7 +2,7 @@
 
 use maud::{html, Markup};
 
-use crate::templates::{base_doc, icon_back, icon_info, icon_mail_tab, icon_phone_tab, icon_route_lg};
+use crate::templates::{base_doc, icon_back, icon_info, icon_mail_tab, icon_phone_tab, icon_route_lg, password_input};
 
 pub struct LoginPageData<'a> {
     pub next: &'a str,
@@ -80,10 +80,7 @@ pub fn render_login(d: &LoginPageData<'_>) -> Markup {
                         }
                         div class="field" {
                             label for="password" { "Password" }
-                            div class="pin-wrap" {
-                                input id="password" name="password" type="password" autocomplete="current-password" required;
-                                button type="button" class="pin-toggle" data-toggle-secret="password" aria-pressed="false" { "Lihat" }
-                            }
+                            (password_input("password", "password", "current-password", None, true))
                         }
                         button type="submit" class="btn btn-blue" data-pending="Memeriksa…" { "Masuk" }
                         p class="small muted login-help" {

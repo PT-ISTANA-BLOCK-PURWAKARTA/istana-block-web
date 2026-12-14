@@ -6,7 +6,7 @@ use crate::auth::CurrentUser;
 use crate::db::driver::DriverTrip;
 use crate::domain::format::{format_qty, nav_url, phone_in, tgl, wib_time_from_unix};
 use crate::domain::status::{driver_base, driver_next, driver_step_label, is_on_road, MAX_DELIVERY_PROOFS};
-use crate::templates::{alert_banner, driver_layout, icon_back, icon_phone, icon_route, status_badge, steps_bar};
+use crate::templates::{alert_banner, driver_layout, icon_back, icon_camera, icon_phone, icon_route, status_badge, steps_bar};
 
 fn step_form(id: &str, to: &str, label: &str, hint: Option<&str>, primary: bool) -> Markup {
     let btn_cls = if primary {
@@ -27,13 +27,54 @@ fn step_form(id: &str, to: &str, label: &str, hint: Option<&str>, primary: bool)
 
 fn proof_gallery(number: &str, keys: &[String]) -> Markup {
     html! {
-        div class="dl-proofs" {
+        div class="dl-proofs" data-lightbox-gallery {
             @for (i, k) in keys.iter().enumerate() {
                 @let url = format!("/sopir/bukti/{k}");
-                a href=(url) target="_blank" rel="noopener" title=(format!("Foto bukti {number} ({})", i + 1)) {
-                    img src=(url) alt=(format!("Foto bukti {}", i + 1)) loading="lazy";
+                @let alt = format!("Foto bukti {}", i + 1);
+                @let cap = format!("Foto bukti {number} ({})", i + 1);
+                button
+                    type="button"
+                    class="ib-thumb-btn"
+                    data-lb-src=(url)
+                    data-lb-alt=(alt)
+                    data-lb-caption=(cap)
+                    aria-label=(format!("{alt} — klik untuk perbesar")) {
+                    img src=(url) alt=(alt) loading="lazy" decoding="async";
                 }
             }
+        }
+    }
+}
+
+/// Paritas 1:1 dengan `src/components/ops/ProofInput.tsx`.
+fn proof_input(id: &str, required: bool, label: &str, help: &str, preview_id: &str) -> Markup {
+    html! {
+        div class="field" data-proof-field {
+            label for=(id) {
+                (label) " "
+                @if !help.is_empty() {
+                    span class="help" { (help) }
+                }
+            }
+            div class="ui-file" {
+                input
+                    id=(id)
+                    name="proof"
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    data-proof-input
+                    data-proof-preview=(preview_id)
+                    required[required];
+                label for=(id) class="ui-file-btn" {
+                    (icon_camera())
+                    " "
+                    span data-proof-btn-text { "Ambil foto" }
+                }
+                span class="ui-file-name" data-proof-name { "Belum ada foto" }
+            }
+            span class="help is-hidden" data-proof-busy { "Mengecilkan foto…" }
+            img id=(preview_id) class="proof-preview is-hidden" alt="Pratinjau foto bukti";
         }
     }
 }
@@ -133,15 +174,15 @@ pub fn render_detail(
             }
 
             @if on_road {
-                section class="loc-share" data-loc-share {
+                div class="loc-share" data-loc-share {
                     label class="loc-toggle" {
-                        input type="checkbox" checked;
+                        input type="checkbox" role="switch";
                         span {
-                            b { "Bagikan lokasi ke kantor" }
-                            small { "Aktif otomatis selama surat jalan dalam perjalanan agar kantor bisa memantau posisi armada." }
+                            b { "Bagikan lokasi saya" }
+                            small { "Kantor bisa melihat posisi truk selama mengantar. Biarkan halaman ini terbuka." }
                         }
                     }
-                    p class="small loc-msg" data-loc-msg { "Menyiapkan GPS…" }
+                    p class="small loc-msg is-hidden" role="status" data-loc-msg {}
                 }
             }
 
@@ -174,16 +215,18 @@ pub fn render_detail(
                         (step_form(&t.id, "berangkat", "Berangkat", Some("Tekan saat truk mulai jalan. Lokasi HP dibagikan otomatis ke kantor."), true))
                     } @else if n == "tiba" {
                         (step_form(&t.id, "tiba", "Sudah tiba di lokasi", Some("Tekan saat truk sampai di tujuan."), true))
-                        @if upload_count < MAX_DELIVERY_PROOFS {
-                            form method="post" action=(format!("/sopir/{}/foto", t.id)) enctype="multipart/form-data" class="driver-action" data-submit-lock {
-                                h2 { "Foto saat tiba" }
-                                p class="small muted" { "Opsional · barang di lokasi (" (upload_count) "/" (MAX_DELIVERY_PROOFS) " foto)" }
-                                div class="field" {
-                                    label for="dr-arrive-proof" { "Pilih atau ambil foto" }
-                                    input id="dr-arrive-proof" name="proof" type="file" accept="image/*" capture="environment" data-proof-input data-proof-preview="prev-arrive" required;
-                                    img id="prev-arrive" class="proof-preview is-hidden" alt="Pratinjau foto";
-                                }
-                                button type="submit" class="btn btn-ghost btn-block" data-pending="Mengunggah…" { "Unggah foto bukti" }
+                        @if upload_count >= MAX_DELIVERY_PROOFS {
+                            p class="small muted" { "Foto bukti sudah penuh (" (upload_count) "/" (MAX_DELIVERY_PROOFS) ")." }
+                        } @else {
+                            form method="post" action=(format!("/sopir/{}/foto", t.id)) enctype="multipart/form-data" class="dl-upload" data-submit-lock {
+                                (proof_input(
+                                    &format!("up-{}", t.id),
+                                    true,
+                                    "Foto saat tiba",
+                                    "opsional · barang di lokasi",
+                                    "prev-arrive",
+                                ))
+                                button type="submit" class="btn btn-ghost btn-sm" data-pending="Mengunggah…" { "Unggah foto" }
                             }
                         }
                     } @else if n == "terkirim" {
@@ -194,20 +237,13 @@ pub fn render_detail(
                                 label for="dr-recv" { "Nama penerima di lokasi" }
                                 input id="dr-recv" name="receivedBy" required placeholder="mis. Pak Udin (mandor)" autocomplete="off";
                             }
-                            div class="field" {
-                                label for="dr-proof" {
-                                    @if t.proof_keys.is_empty() { "Foto bukti" } @else { "Foto bukti tambahan" }
-                                }
-                                p class="small muted" {
-                                    @if t.proof_keys.is_empty() {
-                                        "Surat jalan yang sudah ditandatangani, atau barang di lokasi"
-                                    } @else {
-                                        "Sudah ada " (t.proof_keys.len()) " foto · opsional"
-                                    }
-                                }
-                                input id="dr-proof" name="proof" type="file" accept="image/*" capture="environment" data-proof-input data-proof-preview="prev-deliver" required[t.proof_keys.is_empty()];
-                                img id="prev-deliver" class="proof-preview is-hidden" alt="Pratinjau foto";
-                            }
+                            @let proof_lbl = if t.proof_keys.is_empty() { "Foto bukti" } else { "Foto bukti tambahan" };
+                            @let proof_help = if t.proof_keys.is_empty() {
+                                "surat jalan yang sudah ditandatangani, atau barang di lokasi".to_string()
+                            } else {
+                                format!("sudah ada {} foto · opsional", t.proof_keys.len())
+                            };
+                            (proof_input("dr-proof", t.proof_keys.is_empty(), proof_lbl, &proof_help, "prev-deliver"))
                             button type="submit" class="btn btn-primary btn-block" data-pending="Mengunggah…" { "Tandai terkirim" }
                         }
                     }

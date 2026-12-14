@@ -132,6 +132,7 @@ p { margin: 0; }
 /* ---------- Formulir dasar (globals.css — dipakai di /sopir/masuk) ---------- */
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .field label, .field .label { font-size: 15px; font-weight: 600; color: var(--tinta); }
+.field .help { font-size: 13px; color: var(--redup); font-weight: 400; }
 .field input:not([type="checkbox"]):not([type="file"]):not([type="radio"]),
 .field select,
 .field textarea {
@@ -279,11 +280,72 @@ p { margin: 0; }
 .loc-toggle small { color: var(--p-muted); font-size: 13.5px; line-height: 1.4; }
 .loc-msg { margin-top: 8px; color: var(--p-ink-2); }
 
-/* Galeri bukti */
+/* Custom file button (ProofInput.tsx + ui.css) */
+.ui-file { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ui-file input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.ui-file-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--p-line-strong, #cdd3df); border-radius: 10px; background: #fff; font-weight: 600; font-size: 14.5px; color: var(--biru-tua); cursor: pointer; }
+.ui-file-btn:hover { border-color: var(--biru); background: var(--p-hover, #fafbfc); }
+.ui-file input[type="file"]:focus-visible + .ui-file-btn { outline: 2px solid var(--biru); outline-offset: 2px; }
+.ui-file-name { font-size: 14px; color: var(--p-muted, var(--redup)); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* PasswordInput eye toggle (ui.css) */
+.pw-wrap { position: relative; width: 100%; }
+.pw-wrap > input { width: 100%; padding-right: 46px !important; }
+.pw-eye { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); display: grid; place-items: center; width: 38px; height: 34px; border: 0; border-radius: 7px; background: transparent; color: #8b93a3; cursor: pointer; }
+.pw-eye:hover, .pw-eye[aria-pressed="true"] { color: var(--biru); background: rgba(37, 65, 134, .07); }
+.pw-eye:focus-visible { outline: 2px solid var(--biru); outline-offset: 0; }
+
+/* Galeri bukti & uploader (delivery.css + panel.css) */
 .dl-proofs { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
-.dl-proofs a { display: block; border-radius: 10px; overflow: hidden; border: 1px solid var(--p-line); background: var(--latar); aspect-ratio: 4 / 3; }
-.dl-proofs img { width: 100%; height: 100%; object-fit: cover; }
-.proof-preview { max-width: 180px; max-height: 140px; border-radius: 10px; border: 1px solid var(--p-line); object-fit: cover; margin-top: 6px; }
+.dl-proofs a, .dl-proofs button { display: block; border-radius: 10px; overflow: hidden; border: 1px solid var(--p-line); background: var(--latar); aspect-ratio: 4 / 3; padding: 0; width: 100%; cursor: zoom-in; }
+.dl-proofs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dl-upload { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.proof-preview { margin-top: 8px; max-width: 220px; max-height: 220px; object-fit: cover; border-radius: 10px; border: 1px solid var(--p-line); }
+
+/* Lightbox modal (globals.css baris 791-828) */
+:where(.ib-thumb-btn, .ib-zoom-btn) { border: 0; padding: 0; background: transparent; font: inherit; color: inherit; cursor: zoom-in; }
+html:has(.ib-lightbox[open]) { overflow: hidden; }
+.ib-lightbox {
+  border: 0; padding: 0; margin: auto; max-width: min(94vw, 1120px); max-height: 92svh;
+  width: fit-content; height: fit-content; background: transparent; color: #fff; overflow: visible;
+}
+.ib-lightbox::backdrop { background: rgba(8, 15, 34, .86); backdrop-filter: blur(6px); }
+.ib-lightbox-stage { display: flex; flex-direction: column; align-items: center; gap: 10px; max-height: 92svh; }
+.ib-lightbox-top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px; }
+.ib-lightbox-count { padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, .14); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ib-lightbox-close {
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .28);
+  background: rgba(14, 26, 54, .82); color: #fff; font-size: 26px; line-height: 1; cursor: pointer;
+  display: grid; place-items: center; transition: background-color .15s ease;
+}
+.ib-lightbox-close:hover { background: var(--oranye-cta); border-color: var(--oranye-cta); }
+.ib-lightbox-frame { position: relative; display: flex; align-items: center; justify-content: center; }
+.ib-lightbox-frame img {
+  max-width: min(92vw, 1080px); max-height: calc(92svh - 110px); width: auto; height: auto;
+  object-fit: contain; border-radius: 16px; background: #0b1326; box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+}
+.ib-lightbox-nav {
+  position: absolute; top: 50%; transform: translateY(-50%); width: 46px; height: 46px;
+  border-radius: 50%; border: 1px solid rgba(255, 255, 255, .28); background: rgba(14, 26, 54, .78);
+  color: #fff; font-size: 28px; line-height: 1; cursor: pointer; display: grid; place-items: center;
+  transition: background-color .15s ease, transform .15s ease;
+}
+.ib-lightbox-nav:hover { background: var(--biru); }
+.ib-lightbox-nav.is-prev { left: 10px; }
+.ib-lightbox-nav.is-next { right: 10px; }
+.ib-lightbox-cap {
+  margin: 0; padding: 8px 16px; border-radius: 999px; background: rgba(14, 26, 54, .84);
+  color: #f4f7ff; font-size: 13.5px; line-height: 1.4; text-align: center; max-width: min(88vw, 720px);
+}
+
+/* PWA install bar (InstallApp.tsx) */
+.pwa-install-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0; }
+.pwa-install-btn { background: #fff; color: #0e2a6b; border: 0; border-radius: 999px; padding: 8px 14px; font: 700 14px/1 var(--font-isi); cursor: pointer; min-height: 44px; box-shadow: 0 1px 3px rgba(14, 42, 107, .12); }
+.pwa-install-help { font-size: 14px; line-height: 1.4; color: var(--tinta); }
+
+@media (max-width: 600px) {
+  .ib-lightbox-nav { width: 40px; height: 40px; font-size: 24px; }
+}
 
 @media (max-width: 640px) {
   .form-grid { grid-template-columns: 1fr; }
