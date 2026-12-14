@@ -4,6 +4,8 @@ import { InvoiceSubTabs } from "@/components/erp/InvoiceSubTabs";
 import Link from "next/link";
 import { and, desc, eq, gte, like, lt, notInArray, or } from "drizzle-orm";
 import { PageHead } from "@/components/erp/ui";
+import { ActionButton } from "@/components/erp/ActionButton";
+import { resyncInvoiceLedger } from "@/app/akuntansi/actions/documents";
 import { getDb, schema } from "@/db";
 import { TanggalInput } from "@/components/erp/TanggalInput";
 import { dateBounds, dateRange } from "@/lib/erp/dateFilter";
@@ -36,8 +38,9 @@ export default async function DaftarInvoice({ searchParams }: { searchParams: Pr
   const sum = rows.filter((r) => r.status !== "batal").reduce((a, r) => ({ grand: a.grand + r.t.grandTotal, paid: a.paid + (r.paidAmount ?? 0) }), { grand: 0, paid: 0 });
   return (
     <>
-      <PageHead title="Invoice Penjualan" sub="Nomor otomatis melanjutkan IN-IB-0001256 · bisa diisi dari surat penawaran · cetak Utama + Copy">
+      <PageHead title="Invoice Penjualan" sub="Nomor otomatis melanjutkan IN-IB-0001256 · bisa diisi dari surat penawaran · cetak Utama + Copy · invoice IN-IB sejak 1/12/2026 otomatis masuk buku besar (faktur & penerimaan)">
         <Link href="/akuntansi/dokumen/invoice/baru" className="btn btn-blue btn-sm">+ Invoice baru</Link>
+        <ActionButton action={resyncInvoiceLedger} label="Bukukan ulang (sejak 1/12)" confirmText="Samakan buku besar dengan semua invoice IN-IB sejak 1 Desember 2026? Faktur & penerimaan otomatis dibuat ulang." className="btn btn-ghost btn-sm" />
       </PageHead>
       <InvoiceSubTabs active="invoice" />
       <form className="filter-bar" method="get">

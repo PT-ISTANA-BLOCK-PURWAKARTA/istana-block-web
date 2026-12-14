@@ -23,6 +23,13 @@ import { LAST_MANUAL_QUOTATION_SEQ as LAST_MANUAL_SEQ, quotationNumber } from "@
 import { EIB_BANK, invoiceNumber, invoiceTotals, issuerOf, lineAmount, LAST_MANUAL_INVOICE_SEQ, paymentsOf, type InvoiceLine, type InvoicePayment } from "@/lib/erp/salesInvoice";
 import { parseSetName } from "@/lib/erp/uditchSet";
 import { syncUditchIncome } from "@/lib/ops/uditchIncome";
+import { LEDGER_START, syncAllInvoiceLedger, syncInvoiceLedger } from "@/lib/erp/invoiceLedger";
+
+/** Pembukuan invoice: U-Ditch / IBN → buku kas Lina / Kas IBN; IN-IB → buku besar IB (mulai 1/12/2026, lihat invoiceLedger.ts). */
+async function syncBooks(db: Awaited<ReturnType<typeof getDb>>, id: string, issuer: string, byId: number | null) {
+  if (issuer === "ud" || issuer === "ibn") await syncUditchIncome(db, id);
+  else if (issuer === "ib") await syncInvoiceLedger(db, id, byId);
+}
 
 /* ---------------- Surat penawaran ---------------- */
 const wibMidnight = (day: string) => new Date(`${day}T00:00:00+07:00`);
@@ -179,7 +186,7 @@ export async function saveSalesInvoice(_prev: FormState, form: FormData): Promis
     }
     if (id) {
       await db.update(schema.salesInvoices).set({ ...values, ...(custom ? { number: custom } : {}) }).where(eq(schema.salesInvoices.id, id));
-      if (issuer === "ud" || issuer === "ibn") await syncUditchIncome(db, id);
+      await syncBooks(db, id, issuer, me.id);
       await logActivity(me, { action: "keuangan.invoice.ubah", label: "Mengubah invoice", summary: custom ?? id });
       return { id };
     }
@@ -188,6 +195,7 @@ export async function saveSalesInvoice(_prev: FormState, form: FormData): Promis
     const newId = crypto.randomUUID();
     const number = custom ?? invoiceNumber(seq, issuer);
     await db.insert(schema.salesInvoices).values({ id: newId, issuer, seq: custom ? 0 : seq, number, shipments: [], status: "draft", ...values, createdBy: me.id, createdByName: me.name });
+    await syncBooks(db, newId, issuer, me.id);
     await logActivity(me, { action: "keuangan.invoice.buat", label: "Membuat invoice", summary: number });
     return { id: newId };
   });
@@ -214,7 +222,7 @@ export async function setSalesInvoiceStatus(id: string, status: string): Promise
         : {};
     await db.update(schema.salesInvoices).set({ status, ...payment, updatedAt: new Date() }).where(eq(schema.salesInvoices.id, id));
     // U-Ditch: pendapatan ikut status (lunas → masuk saldo Lina, batal / kembali draft → dihapus).
-    if (issuer === "ud" || issuer === "ibn") await syncUditchIncome(db, id);
+    await syncBooks(db, id, issuer, me.id);
     await logActivity(me, { action: "keuangan.invoice.status", label: "Mengubah status invoice", summary: `${inv.number} → ${status}` });
     return { ok: "Status diubah." };
   });
@@ -249,7 +257,7 @@ export async function quickInvoiceStatus(id: string, status: string, pay?: { dat
       status: "lunas", paidAmount: Math.max(amount, beforeSum), paidAt: wibMidnight(pay.date), paymentMethod: method, payments,
       paymentNote: "Ditandai lunas dari daftar", paidByName: me.name, updatedAt: new Date(),
     }).where(eq(schema.salesInvoices.id, id));
-    if (issuer === "ud" || issuer === "ibn") await syncUditchIncome(db, id);
+    await syncBooks(db, id, issuer, me.id);
     await logActivity(me, { action: "keuangan.invoice.bayar", label: "Menandai invoice lunas", summary: `${inv.number} · Rp ${amount.toLocaleString("id-ID")} · ${pay.date}` });
     return { ok: `${inv.number} ditandai Lunas.` };
   });
@@ -288,7 +296,7 @@ export async function recordSalesInvoicePayment(_prev: FormState, form: FormData
       paymentNote: last?.note ?? null, paidByName: last ? me.name : null, status, updatedAt: new Date(),
     }).where(eq(schema.salesInvoices.id, id));
     // U-Ditch: pembayaran masuk Operational U-Ditch (M03) → saldo TF Lina / Cash Lina bertambah.
-    if (issuer === "ud" || issuer === "ibn") await syncUditchIncome(db, id);
+    await syncBooks(db, id, issuer, me.id);
     await logActivity(me, { action: "keuangan.invoice.bayar", label: "Mencatat pembayaran invoice", summary: `${inv.number} · Rp ${amount.toLocaleString("id-ID")}` });
     return { ok: true };
   });
@@ -328,7 +336,7 @@ export async function deleteSalesInvoice(id: string): Promise<{ ok?: string; err
       else await refreshOrderStatus(db, d.orderId);
     }
     await db.delete(schema.salesInvoices).where(eq(schema.salesInvoices.id, id));
-    if (issuer === "ud" || issuer === "ibn") await syncUditchIncome(db, id);
+    await syncBooks(db, id, issuer, me.id);
     await logActivity(me, { action: "keuangan.invoice.hapus", label: "Menghapus invoice", summary: inv.number });
     return { ok: "deleted" };
   });
@@ -455,4 +463,18 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
   }
   revalidatePath(`/akuntansi/dokumen/invoice/${invoiceId}`);
   redirect(`/akuntansi/dokumen/surat-jalan/${res.id}?ok=1`);
+}
+
+/** Bukukan ulang semua invoice IN-IB mulai 1/12/2026 ke buku besar (setelah salin dari app kirim / bila perlu disamakan). */
+export async function resyncInvoiceLedger(): Promise<{ ok?: string; error?: string }> {
+  const me = await requireModuleWrite("keuangan");
+  const res = await guard(async () => {
+    const db = await getDb();
+    const n = await syncAllInvoiceLedger(db, me.id);
+    const c = await db.get<{ n: number; t: number }>(sql`select count(*) n, coalesce(sum(total), 0) t from fin_invoices where id like opsinv_%`);
+    await logActivity(me, { action: "keuangan.invoice.bukukan", label: "Membukukan ulang invoice", summary: `${n} invoice diperiksa, ${c?.n ?? 0} dibukukan` });
+    return { ok: `${n} invoice IN-IB diperiksa · ${c?.n ?? 0} invoice sejak ${LEDGER_START.split("-").reverse().join("/")} dibukukan (total Rp${Number(c?.t ?? 0).toLocaleString("id-ID")}).` };
+  });
+  revalidatePath("/akuntansi/dokumen/invoice");
+  return res;
 }

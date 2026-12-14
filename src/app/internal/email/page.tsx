@@ -6,6 +6,7 @@ import { isMailOwner, requireMail } from "@/lib/mail/access";
 import { ActionButton } from "@/components/erp/ActionButton";
 import { toggleStar } from "./actions";
 import { FOLDERS, MailNav, type Folder } from "./MailNav";
+import { RefreshButton } from "./RefreshButton";
 
 export const metadata = { title: "Kotak masuk" };
 
@@ -52,6 +53,7 @@ export default async function Kotak({ searchParams }: { searchParams: Promise<{ 
             <input type="hidden" name="folder" value={folder} />
             <input name="q" defaultValue={q} placeholder="Cari pengirim, subjek, isi…" aria-label="Cari email" />
             <button className="btn btn-ghost btn-sm">Cari</button>
+            <RefreshButton />
           </form>
         </header>
         {sp.ok === "terkirim" && <p className="alert alert-ok">Email terkirim.</p>}
