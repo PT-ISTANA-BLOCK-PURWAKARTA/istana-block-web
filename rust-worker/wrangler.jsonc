@@ -8,7 +8,13 @@
     { "pattern": "istanablock.com/sopir", "zone_name": "istanablock.com" },
     { "pattern": "istanablock.com/sopir/*", "zone_name": "istanablock.com" },
     { "pattern": "istanablock.com/api/lacak/hp", "zone_name": "istanablock.com" },
-    { "pattern": "istanablock.com/manifest-sopir.webmanifest", "zone_name": "istanablock.com" }
+    { "pattern": "istanablock.com/manifest-sopir.webmanifest", "zone_name": "istanablock.com" },
+    { "pattern": "istanablock.com/media/*", "zone_name": "istanablock.com" },
+    { "pattern": "istanablock.com/kiriman/*", "zone_name": "istanablock.com" },
+    { "pattern": "istanablock.com/api/lacak/gps", "zone_name": "istanablock.com" },
+    { "pattern": "istanablock.com/api/lacak/gps/*", "zone_name": "istanablock.com" },
+    { "pattern": "istanablock.com/api/lacak/posisi", "zone_name": "istanablock.com" },
+    { "pattern": "istanablock.com/api/lokasi/expand", "zone_name": "istanablock.com" }
   ],
   "assets": {
     "directory": "static"
