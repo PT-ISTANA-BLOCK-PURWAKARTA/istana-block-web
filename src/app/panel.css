@@ -1810,3 +1810,33 @@ table.signs6 img { max-height: 44px; max-width: 100%; display: block; margin: 0 
 .kot-trips { list-style: none; margin: 0; padding: 0; font-size: 12px; display: grid; gap: 2px; }
 .kot-foot { display: flex; gap: 8px; align-items: center; border-top: 1px solid #f1f5f9; padding: 8px 14px; }
 .kot-foot input { flex: 1; min-width: 0; }
+
+/* ------------------------------------------------------------------------------------------------
+ * Filter lebih segar & sorotan fokus cyan-biru (permintaan pemilik 14/12/2026; sebelumnya garis oranye).
+ * Bidang cari/pilihan yang langsung di .filter-bar (tanpa .field) kini seragam dengan kotak tanggal.
+ * ------------------------------------------------------------------------------------------------ */
+.admin { --fokus: #0ea5e9; --fokus-ring: rgba(14, 165, 233, .22); }
+.admin .filter-bar { gap: 10px; padding: 14px 16px; background: linear-gradient(180deg, #fff 0%, #f7fbff 100%); box-shadow: 0 1px 3px rgba(14, 42, 107, .06); align-items: center; }
+.admin .filter-bar > input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+.admin .filter-bar > select {
+  min-height: 40px; padding: 6px 12px; border: 1px solid var(--p-line-strong); border-radius: 10px; background-color: #fff;
+  font: inherit; font-size: 14.5px; color: var(--tinta); transition: border-color .15s, box-shadow .15s;
+}
+.admin .filter-bar > input[name="q"]:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]) {
+  flex: 1 1 260px; min-width: 240px; padding-left: 36px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6478' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center / 16px;
+}
+.admin .filter-bar > select {
+  appearance: none; -webkit-appearance: none; padding-right: 34px; cursor: pointer;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6478' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center / 14px;
+}
+.admin .filter-bar > input:hover:not(:focus), .admin .filter-bar > select:hover:not(:focus), .admin .filter-bar .tgl-input:hover:not(:focus-within) { border-color: #9fc3e6; }
+.admin .filter-bar .tgl-input { min-height: 40px; border-radius: 10px; transition: border-color .15s, box-shadow .15s; }
+.admin .filter-bar .btn { min-height: 40px; border-radius: 10px; }
+
+/* Fokus: cincin cyan lembut, bukan garis oranye. */
+.admin :is(a, button, summary, [tabindex]):focus-visible { outline: 2px solid var(--fokus) !important; outline-offset: 2px; }
+.admin :is(input, select, textarea):focus { outline: none !important; border-color: var(--fokus) !important; box-shadow: 0 0 0 3px var(--fokus-ring) !important; }
+.admin .tgl-input:focus-within { outline: none !important; border-color: var(--fokus) !important; box-shadow: 0 0 0 3px var(--fokus-ring) !important; }
+.admin .tgl-input input:focus { box-shadow: none !important; border-color: transparent !important; }
+.admin .zk-cell:focus { outline: 2px solid var(--fokus) !important; box-shadow: none !important; }
