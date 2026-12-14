@@ -22,8 +22,8 @@ export const isMirrorReceipt = (id: string) => id.startsWith("opsrcv_");
 /** Cara bayar → kode akun kas/bank (usulan standar disetujui pemilik 14/12/2026). */
 const METHOD_ACCOUNT: [RegExp, string][] = [
   [/istana block/i, "120-10"], // Bank BCA PT. Istana Block Purwakarta
-  [/hamad/i, "120-20"], // Bank BCA (Kas Besar)
-  [/abdulah|abdullah/i, "120-30"], // Bank BCA (Kas Kecil)
+  [/muhamad|abdull?ah/i, "120-30"], // Bank BCA (Kas Kecil) — dicek sebelum "hamad" (Muhamad mengandung "hamad")
+  [/hamad salim|hilabi/i, "120-20"], // Bank BCA (Kas Besar)
   [/tunai|cash/i, "110-20"], // Kas Kecil
 ];
 const DEFAULT_ACCOUNT = "110-20";
