@@ -11,7 +11,7 @@
   },
   "vars": {
     "SITE_URL": "https://istanablock.com",
-    "APP_ENV": "development"
+    "APP_ENV": "production"
   },
   "d1_databases": [
     {
