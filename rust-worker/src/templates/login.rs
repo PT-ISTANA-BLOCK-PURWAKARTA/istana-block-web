@@ -1,8 +1,8 @@
-//! Halaman `/sopir/masuk` (paritas dengan `LoginScreen` + `OpsLogin`).
+//! Halaman `/sopir/masuk` (paritas pixel-per-pixel dengan `LoginScreen` + `OpsLogin` + `SubmitButton`).
 
 use maud::{html, Markup};
 
-use crate::templates::{base_doc, icon_back, icon_info, icon_mail, icon_phone, icon_route};
+use crate::templates::{base_doc, icon_back, icon_info, icon_mail_tab, icon_phone_tab, icon_route_lg};
 
 pub struct LoginPageData<'a> {
     pub next: &'a str,
@@ -24,7 +24,7 @@ pub fn render_login(d: &LoginPageData<'_>) -> Markup {
                         (icon_back()) " Pilih aplikasi lain"
                     }
                     div class="login-app" {
-                        span class="app-mark" aria-hidden="true" { (icon_route()) }
+                        span class="app-mark app-sopir" aria-hidden="true" { (icon_route_lg()) }
                         div {
                             span class="login-kicker" { "Istana Block" }
                             h1 { "Sopir" }
@@ -42,10 +42,10 @@ pub fn render_login(d: &LoginPageData<'_>) -> Markup {
 
                     div class="login-tabs" role="tablist" aria-label="Cara masuk" data-login-tabs {
                         button type="button" role="tab" data-tab="pin" aria-selected=(if !is_email { "true" } else { "false" }) {
-                            (icon_phone()) " Nomor HP & PIN"
+                            (icon_phone_tab()) " Nomor HP & PIN"
                         }
                         button type="button" role="tab" data-tab="email" aria-selected=(if is_email { "true" } else { "false" }) {
-                            (icon_mail()) " Email / Username"
+                            (icon_mail_tab()) " Email / Username"
                         }
                     }
 
@@ -64,7 +64,7 @@ pub fn render_login(d: &LoginPageData<'_>) -> Markup {
                                 button type="button" class="pin-toggle" data-toggle-secret="pin" aria-pressed="false" { "Lihat" }
                             }
                         }
-                        button type="submit" class="btn btn-primary btn-block" data-pending="Memeriksa…" { "Masuk" }
+                        button type="submit" class="btn btn-blue" data-pending="Memeriksa…" { "Masuk" }
                         p class="small muted login-help" {
                             (icon_info()) " Lupa PIN atau nomor berganti? Minta admin kantor mengatur ulang PIN Anda."
                         }
@@ -85,7 +85,7 @@ pub fn render_login(d: &LoginPageData<'_>) -> Markup {
                                 button type="button" class="pin-toggle" data-toggle-secret="password" aria-pressed="false" { "Lihat" }
                             }
                         }
-                        button type="submit" class="btn btn-primary btn-block" data-pending="Memeriksa…" { "Masuk" }
+                        button type="submit" class="btn btn-blue" data-pending="Memeriksa…" { "Masuk" }
                         p class="small muted login-help" {
                             "Untuk pemilik dan admin kantor yang punya akun email atau username."
                         }

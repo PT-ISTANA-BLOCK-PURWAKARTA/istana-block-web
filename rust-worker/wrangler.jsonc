@@ -3,6 +3,9 @@
   "account_id": "a5dec0cac9600d717295b2b7699a3857",
   "main": "build/worker/shim.mjs",
   "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "static"
+  },
   "limits": {
     "cpu_ms": 30000
   },

@@ -25,7 +25,7 @@ pub fn render_account(me: &CurrentUser, ok: Option<&str>, err: Option<&str>) -> 
                         input id="pf-name" name="name" value=(me.name) minlength="2" maxlength="80" required;
                     }
                     div {
-                        button type="submit" class="btn btn-primary" data-pending="Menyimpan…" { "Simpan nama" }
+                        button type="submit" class="btn btn-blue" data-pending="Menyimpan…" { "Simpan nama" }
                     }
                 }
 
@@ -54,7 +54,7 @@ pub fn render_account(me: &CurrentUser, ok: Option<&str>, err: Option<&str>) -> 
                             }
                         }
                         div {
-                            button type="submit" class="btn btn-primary" data-pending="Menyimpan…" { "Ganti PIN" }
+                            button type="submit" class="btn btn-blue" data-pending="Menyimpan…" { "Ganti PIN" }
                         }
                     }
                 } @else {
@@ -75,7 +75,7 @@ pub fn render_account(me: &CurrentUser, ok: Option<&str>, err: Option<&str>) -> 
                             }
                         }
                         div {
-                            button type="submit" class="btn btn-primary" data-pending="Menyimpan…" { "Ganti password" }
+                            button type="submit" class="btn btn-blue" data-pending="Menyimpan…" { "Ganti password" }
                         }
                     }
                 }
