@@ -2,6 +2,7 @@
 
 // Form Surat Penawaran (sama seperti app lama): barang/pekerjaan + ukuran + volume opsional, harga manual,
 // catatan bebas dengan contoh Material / U-Ditch / Proyek, rekening, penanda tangan (TTD otomatis), U.p. PIC.
+import { serviceOptions } from "@/lib/erp/services";
 import { useState } from "react";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { SubmitButton } from "@/components/admin/SubmitButton";
@@ -72,7 +73,7 @@ export function QuotationForm({ initial, signers, products, nextNumber }: { init
       </div>
 
       <h3 className="form-sub">Barang / pekerjaan</h3>
-      <datalist id="q-products">{products.map((p) => <option key={p} value={p} />)}</datalist>
+      <datalist id="q-products">{[...products, ...serviceOptions(products).map((j) => j.name)].map((p) => <option key={p} value={p} />)}</datalist>
       <div className="admin-table">
         <table>
           <thead><tr><th style={{ width: 28 }}>No</th><th>Jenis barang / pekerjaan</th><th>Ukuran</th><th>Keterangan</th><th style={{ width: 90 }}>Volume</th><th style={{ width: 80 }}>Satuan</th><th style={{ width: 130 }}>Harga (Rp)</th><th className="num">Jumlah</th><th /></tr></thead>

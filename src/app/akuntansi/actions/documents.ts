@@ -24,6 +24,7 @@ import { EIB_BANK, invoiceNumber, invoiceTotals, issuerOf, lineAmount, LAST_MANU
 import { parseSetName } from "@/lib/erp/uditchSet";
 import { syncUditchIncome } from "@/lib/ops/uditchIncome";
 import { LEDGER_START, syncAllInvoiceLedger, syncInvoiceLedger } from "@/lib/erp/invoiceLedger";
+import { isServiceName } from "@/lib/erp/services";
 
 /** Pembukuan invoice: U-Ditch / IBN → buku kas Lina / Kas IBN; IN-IB → buku besar IB (mulai 1/12/2026, lihat invoiceLedger.ts). */
 async function syncBooks(db: Awaited<ReturnType<typeof getDb>>, id: string, issuer: string, byId: number | null) {
@@ -398,7 +399,7 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
       // Baris jasa (mis. Jasa pemasangan kanstin) bukan barang kirim: tidak masuk PO / surat jalan.
       const lines = items.flatMap((it, idx) => {
         const item = byId.get(want.get(idx)?.itemId ?? "");
-        if (!item && /^jasa\b/i.test(it.name.trim())) return [];
+        if (!item && isServiceName(it.name)) return [];
         if (!item) throw new UserError(`Pilih barang stok untuk "${it.name}".`);
         return [{ id: crypto.randomUUID(), orderId, itemId: item.id, description: [it.name, it.keterangan].filter(Boolean).join(" — ").slice(0, 300), qty: Number(it.quantity) || 0, unit: it.unit || item.unit, price: netPrice(it), sort: idx }];
       });

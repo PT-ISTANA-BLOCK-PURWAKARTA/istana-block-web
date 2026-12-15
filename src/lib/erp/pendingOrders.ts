@@ -8,7 +8,7 @@ import { invoiceTotals, discountOf, type InvoiceLine } from "@/lib/erp/salesInvo
 
 type Shipment = { deliveryId?: string; deliveryNumber?: string; poNumber?: string; date?: string; items?: { index: number; quantity: number }[] };
 
-const isService = (name: string) => /^jasa\b|ongkir|ongkos/i.test(name.trim());
+const isService = (name: string) => /^jasa\b|ongkir|ongkos/i.test(name.trim()); // sama dengan isServiceName (lib/erp/services)
 
 export async function listPendingOrders(db: DB) {
   // Permintaan pemilik 09/12: invoice yang sudah punya surat jalan / penugasan dianggap selesai. Selain surat jalan dari invoice,

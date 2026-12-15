@@ -11,10 +11,9 @@ import type { Signer } from "@/lib/erp/quotation";
 import { invoiceTotals, lineAmount, PAYMENT_METHODS, type InvoiceFormValue } from "@/lib/erp/salesInvoice";
 import { isGradeVariant, parseSetName, setName } from "@/lib/erp/uditchSet";
 import { Select, type SelectOption } from "@/components/ui/Select";
+import { serviceOptions } from "@/lib/erp/services";
 
 const MANUAL = "__manual__";
-/** Jasa (bukan barang stok) yang bisa dipilih langsung (07/12/2026). */
-const SERVICES = [{ name: "Jasa pemasangan kanstin", unit: "m" }, { name: "Jasa pemasangan paving", unit: "m²" }];
 const SERVICE_PREFIX = "__jasa__:";
 /** Paving tanpa mutu di namanya = mutu baku K-350 (ditampilkan di pilihan). */
 const gradeLabel = (name: string) => /^paving\b/i.test(name) && !/k\s*-?\s*\d{3}/i.test(name) ? `${name} · K-350` : name;
@@ -51,6 +50,8 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
   // atau "Bukan dari stok barang" lalu ketik nama sendiri. Grade B / Reject dipilih saat surat jalan, bukan di invoice.
   const [manual, setManual] = useState<Set<number>>(() => new Set(f.items.map((it, i) => (it.name.trim() && !stockBy.has(it.name.trim().toLowerCase()) && !parseSetName(it.name) ? i : -1)).filter((i) => i >= 0)));
   const sellable = (stockItems ?? []).filter((s) => !isGradeVariant(s.name));
+  // Jasa pemasangan per produk + ongkos kirim / bongkar (sama dengan app kirim, 15/12/2026).
+  const SERVICES = serviceOptions(sellable.map((s) => s.name));
   const pickOptions: SelectOption[] = [
     ...sellable.map((s) => ({ value: s.name, label: gradeLabel(s.name), hint: `stok ${s.stock.toLocaleString("id-ID")} ${s.unit}`, group: "Barang stok" })),
     ...sellable.filter((s) => /^u-?ditch\s+\d/i.test(s.name)).flatMap((s) => (["LD", "HD"] as const).map((g) => ({ value: setName(s.name, g), label: setName(s.name, g), group: "Set U-Ditch (1 U-Ditch + 2 Cover)" }))),
