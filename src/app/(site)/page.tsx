@@ -187,7 +187,7 @@ export default async function Home() {
       <section className="wrap duo" id="proyek">
         <div className="panel" style={{ flex: "1 1 560px", padding: 14, flexDirection: "row", flexWrap: "wrap", gap: 24 }}>
           <figure className="hexlong figure-fill" style={{ flex: "1 1 220px", margin: 0, minHeight: 260, background: "var(--beton)" }}>
-            <img src="/img/galeri/galeri-10.webp" alt="Halaman luas berpaving hexagon merah dan abu-abu di depan bangunan berpilar hijau" width={600} height={400} loading="lazy" />
+            <img src="/img/galeri/galeri-13.webp" alt="Area parkir luas berpaving abu-abu pola tulang ikan dengan marka kuning" width={600} height={400} loading="lazy" />
           </figure>
           <div className="stack" style={{ flex: "1 1 280px", minWidth: 0, gap: 16, padding: "22px 22px 22px 0" }}>
             <h2>{s.project_title}</h2>
