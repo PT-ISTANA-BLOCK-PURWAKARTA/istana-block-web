@@ -11,8 +11,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!me) return new Response("Tidak diizinkan", { status: 403 });
   const { id } = await params;
   const db = await getDb();
-  const m = await db.get<{ mailbox: string; attachments: string; raw_key: string | null }>(sql`select mailbox, attachments, raw_key from mail_messages where id = ${id}`);
+  const m = await db.get<{ mailbox: string; attachments: string; raw_key: string | null; folder: string }>(sql`select mailbox, attachments, raw_key, folder from mail_messages where id = ${id}`);
   if (!m || !canUseBox(await mailboxesFor(me), m.mailbox)) return new Response("Not found", { status: 404 });
+  if (m.folder === "spam") return new Response("Tampilan HTML email spam dikunci", { status: 403 });
   const media = (await getEnv()).MEDIA;
   const obj = await media.get(`mail/${id}/isi.html`);
   if (!obj) return new Response("Not found", { status: 404 });

@@ -87,16 +87,18 @@ export async function sendMail(_prev: FormState, form: FormData): Promise<FormSt
 }
 
 /** Pindah folder: masuk ↔ arsip ↔ sampah. */
-export async function moveMail(id: string, folder: "masuk" | "arsip" | "sampah") {
+export async function moveMail(id: string, folder: "masuk" | "arsip" | "sampah" | "spam") {
   const { boxes } = await requireMail();
   const db = await getDb();
   const m = await db.get<{ mailbox: string; sent_by: number | null }>(sql`select mailbox, sent_by from mail_messages where id = ${id}`);
   if (!m || !canUseBox(boxes, m.mailbox)) return { error: "Email tidak ditemukan." };
   // Email yang kita kirim kembali ke Terkirim bila "dikembalikan".
   const target = folder === "masuk" && m.sent_by != null ? "terkirim" : folder;
-  await db.run(sql`update mail_messages set folder = ${target} where id = ${id}`);
+  // Tandai spam manual → alasan diisi; "Bukan spam" (dikembalikan) → alasan dihapus.
+  if (folder === "spam") await db.run(sql`update mail_messages set folder = 'spam', spam_reason = coalesce(spam_reason, 'Ditandai spam secara manual') where id = ${id}`);
+  else await db.run(sql`update mail_messages set folder = ${target}${folder === "masuk" ? sql`, spam_reason = null` : sql``} where id = ${id}`);
   revalidatePath(PATH);
-  return { ok: folder === "sampah" ? "Dipindah ke Sampah." : folder === "arsip" ? "Diarsipkan." : "Dikembalikan." };
+  return { ok: folder === "sampah" ? "Dipindah ke Sampah." : folder === "arsip" ? "Diarsipkan." : folder === "spam" ? "Dipindah ke Spam." : "Dikembalikan ke Kotak masuk." };
 }
 
 /** Tandai / hapus tanda (bintang) satu email. */

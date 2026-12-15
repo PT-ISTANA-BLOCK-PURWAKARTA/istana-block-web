@@ -13,8 +13,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!me) return new Response("Tidak diizinkan", { status: 403 });
   const { id, n } = await params;
   const db = await getDb();
-  const m = await db.get<{ mailbox: string; attachments: string }>(sql`select mailbox, attachments from mail_messages where id = ${id}`);
+  const m = await db.get<{ mailbox: string; attachments: string; folder: string }>(sql`select mailbox, attachments, folder from mail_messages where id = ${id}`);
   if (!m || !canUseBox(await mailboxesFor(me), m.mailbox)) return new Response("Not found", { status: 404 });
+  // Lampiran email spam dikunci (15/12/2026); tandai "Bukan spam" dulu bila memang aman.
+  if (m.folder === "spam") return new Response("Lampiran email spam dikunci", { status: 403 });
   const att = (JSON.parse(m.attachments || "[]") as MailAttachment[])[Number(n)];
   if (!att) return new Response("Not found", { status: 404 });
   const obj = await (await getEnv()).MEDIA.get(att.key);

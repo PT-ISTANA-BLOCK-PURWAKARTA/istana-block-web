@@ -4,6 +4,7 @@
 import PostalMime from "postal-mime";
 import { fileNameFor } from "./files";
 import { normCid } from "./inline";
+import { SPAM_MIN, spamCheck } from "./spam";
 
 export const MAIL_DOMAIN = "istanablock.com";
 export const OTHER_BOX = "lainnya";
@@ -46,13 +47,17 @@ export async function storeInbound(message: Incoming, env: Env) {
   if (mail.html) await env.MEDIA.put(`${base}/isi.html`, mail.html, { httpMetadata: { contentType: "text/html; charset=utf-8" } });
   const text = (mail.text ?? "").trim() || (mail.html ? htmlToText(mail.html) : "");
   const refs = (mail.headers ?? []).find((h) => h.key === "references")?.value ?? "";
+  // Penyaring spam / penipuan (15/12/2026): email mencurigakan langsung masuk folder Spam dengan alasannya.
+  const authResults = (mail.headers ?? []).filter((h) => /authentication-results/i.test(h.key)).map((h) => h.value).join("\n");
+  const spam = spamCheck({ fromAddr: addr(mail.from) || message.from.toLowerCase(), fromName: clean(mail.from?.name), subject: clean(mail.subject), text, html: mail.html ?? "", attachmentNames: attachments.map((a) => a.name), authResults });
+  const isSpam = spam.score >= SPAM_MIN;
   await env.DB.prepare(
-    `insert into mail_messages (id, mailbox, folder, message_id, in_reply_to, refs, from_addr, from_name, to_addrs, cc_addrs, subject, text_body, has_html, snippet, attachments, raw_key, size)
-     values (?, ?, 'masuk', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `insert into mail_messages (id, mailbox, folder, message_id, in_reply_to, refs, from_addr, from_name, to_addrs, cc_addrs, subject, text_body, has_html, snippet, attachments, raw_key, size, spam_reason)
+     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
-    id, box?.address ?? OTHER_BOX, mail.messageId ?? null, mail.inReplyTo ?? null, refs,
+    id, box?.address ?? OTHER_BOX, isSpam ? "spam" : "masuk", mail.messageId ?? null, mail.inReplyTo ?? null, refs,
     addr(mail.from) || message.from.toLowerCase(), clean(mail.from?.name), list(mail.to) || rcpt, list(mail.cc),
     clean(mail.subject).slice(0, 500), text.slice(0, 200_000), mail.html ? 1 : 0, clean(text).slice(0, 180),
-    JSON.stringify(attachments), `${base}/asli.eml`, message.rawSize,
+    JSON.stringify(attachments), `${base}/asli.eml`, message.rawSize, isSpam ? spam.reasons.join(" · ") : null,
   ).run();
 }

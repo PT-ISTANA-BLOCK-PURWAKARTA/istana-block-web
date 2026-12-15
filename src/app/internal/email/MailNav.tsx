@@ -7,6 +7,7 @@ export const FOLDERS = [
   ["terkirim", "Terkirim"],
   ["ditandai", "★ Ditandai"],
   ["arsip", "Arsip"],
+  ["spam", "⚠️ Spam"],
   ["sampah", "Sampah"],
 ] as const;
 export type Folder = (typeof FOLDERS)[number][0];
