@@ -731,4 +731,259 @@
     if (pts.length === 1) m.setView(pts[0], 14);
     else if (pts.length > 1) m.fitBounds(L.latLngBounds(pts).pad(0.25));
   }
+
+  // 11. Portal /internal/pengguna: toggle jenis akun (Lapangan vs Kantor), DriverSelect, Confirm, Copy Secret, UserSignature
+  var newUserForm = document.querySelector("[data-new-user-form]");
+  if (newUserForm) {
+    var radios = newUserForm.querySelectorAll("input[data-new-user-kind]");
+    var syncKind = function (kind) {
+      newUserForm.querySelectorAll("[data-kind-opt]").forEach(function (lbl) {
+        lbl.classList.toggle("is-on", lbl.getAttribute("data-kind-opt") === kind);
+      });
+      newUserForm.querySelectorAll("[data-kind-panel]").forEach(function (panel) {
+        var active = panel.getAttribute("data-kind-panel") === kind;
+        panel.classList.toggle("is-hidden", !active);
+        panel.querySelectorAll("input, select").forEach(function (inp) {
+          inp.disabled = !active;
+        });
+      });
+      var nameInp = newUserForm.querySelector("[data-nu-name]");
+      if (nameInp) {
+        nameInp.placeholder = kind === "lapangan" ? "mis. Yayan (gudang)" : "mis. Rina (keuangan)";
+      }
+      newUserForm.querySelectorAll("[data-role-item]").forEach(function (lbl) {
+        var isOffice = lbl.getAttribute("data-role-item") === "office";
+        var hide = kind === "lapangan" && isOffice;
+        lbl.classList.toggle("is-hidden", hide);
+        var cb = lbl.querySelector("input[type='checkbox']");
+        if (cb) {
+          cb.disabled = hide;
+          cb.checked = false;
+        }
+      });
+      var drvWrap = newUserForm.querySelector("[data-driver-select-wrap]");
+      if (drvWrap) {
+        drvWrap.classList.add("is-hidden");
+        var sel = drvWrap.querySelector("select");
+        if (sel) {
+          sel.disabled = true;
+          sel.required = false;
+        }
+      }
+    };
+    radios.forEach(function (r) {
+      r.addEventListener("change", function () {
+        if (r.checked) syncKind(r.value);
+      });
+    });
+  }
+
+  document.querySelectorAll("form[data-role-form]").forEach(function (form) {
+    var sopirCb = form.querySelector('input[data-role-cb="sopir"]');
+    var drvWrap = form.querySelector("[data-driver-select-wrap]");
+    if (!sopirCb || !drvWrap) return;
+    var sel = drvWrap.querySelector("select");
+    var syncDrv = function () {
+      var show = sopirCb.checked && !sopirCb.disabled;
+      drvWrap.classList.toggle("is-hidden", !show);
+      if (sel) {
+        sel.disabled = !show;
+        sel.required = show;
+      }
+    };
+    sopirCb.addEventListener("change", syncDrv);
+    syncDrv();
+  });
+
+  document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+    form.addEventListener("submit", function (e) {
+      var msg = form.getAttribute("data-confirm");
+      if (msg && !window.confirm(msg)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true);
+  });
+
+  document.querySelectorAll("button[data-copy-secret]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var val = btn.getAttribute("data-copy-secret") || "";
+      if (!val || !navigator.clipboard) return;
+      navigator.clipboard.writeText(val).then(function () {
+        var orig = btn.textContent;
+        btn.textContent = "Tersalin ✓";
+        setTimeout(function () {
+          btn.textContent = orig;
+        }, 2000);
+      }).catch(function () {});
+    });
+  });
+
+  // UserSignature 1:1 (foto hapus latar putih + kanvas gambar pointer)
+  var cleanSignaturePhoto = function (file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var scale = Math.min(1, 900 / Math.max(img.width, img.height));
+          var w = Math.round(img.width * scale);
+          var h = Math.round(img.height * scale);
+          var c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          var ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          var d = ctx.getImageData(0, 0, w, h);
+          var x0 = w, y0 = h, x1 = 0, y1 = 0;
+          for (var y = 0; y < h; y++) {
+            for (var x = 0; x < w; x++) {
+              var i = (y * w + x) * 4;
+              var lum = 0.299 * d.data[i] + 0.587 * d.data[i + 1] + 0.114 * d.data[i + 2];
+              var a = lum > 200 ? 0 : lum > 150 ? Math.round(((200 - lum) / 50) * 255) : 255;
+              d.data[i + 3] = Math.min(d.data[i + 3], a);
+              if (a > 40) {
+                if (x < x0) x0 = x;
+                if (y < y0) y0 = y;
+                if (x > x1) x1 = x;
+                if (y > y1) y1 = y;
+              }
+            }
+          }
+          ctx.putImageData(d, 0, 0);
+          if (x1 <= x0 || y1 <= y0) {
+            reject(new Error("Tidak ada goresan tanda tangan di foto."));
+            return;
+          }
+          var pad = 6;
+          var cx = Math.max(0, x0 - pad);
+          var cy = Math.max(0, y0 - pad);
+          var cw = Math.min(w, x1 + pad) - cx;
+          var ch = Math.min(h, y1 + pad) - cy;
+          var out = document.createElement("canvas");
+          out.width = cw;
+          out.height = ch;
+          out.getContext("2d").drawImage(c, cx, cy, cw, ch, 0, 0, cw, ch);
+          resolve(out.toDataURL("image/png"));
+        } catch (err) {
+          reject(err);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error("Foto tidak bisa dibaca."));
+      };
+      img.src = url;
+    });
+  };
+
+  document.querySelectorAll("[data-sig-widget]").forEach(function (widget) {
+    var modeBtns = widget.querySelectorAll("button[data-sig-mode]");
+    var fotoPanel = widget.querySelector('[data-sig-panel="foto"]');
+    var drawPanel = widget.querySelector('[data-sig-panel="gambar"]');
+    var dataInp = widget.querySelector("[data-sig-data]");
+    var fileInp = widget.querySelector("[data-sig-file]");
+    var canvas = widget.querySelector("[data-sig-canvas]");
+    var preview = widget.querySelector("[data-sig-preview]");
+    var errEl = widget.querySelector("[data-sig-err]");
+    var clearBtn = widget.querySelector("[data-sig-clear]");
+    var drawing = false;
+    var canvasReady = false;
+
+    var initCanvas = function () {
+      if (!canvas) return;
+      var ratio = window.devicePixelRatio || 1;
+      var cw = canvas.clientWidth || 320;
+      var ch = canvas.clientHeight || 140;
+      canvas.width = cw * ratio;
+      canvas.height = ch * ratio;
+      var ctx = canvas.getContext("2d");
+      ctx.scale(ratio, ratio);
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#0b2a6f";
+      canvasReady = true;
+    };
+
+    var setErr = function (text) {
+      if (!errEl) return;
+      errEl.textContent = text || "";
+      errEl.classList.toggle("is-hidden", !text);
+    };
+
+    modeBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var m = btn.getAttribute("data-sig-mode");
+        modeBtns.forEach(function (b) {
+          b.classList.toggle("is-on", b === btn);
+        });
+        if (fotoPanel) fotoPanel.classList.toggle("is-hidden", m !== "foto");
+        if (drawPanel) drawPanel.classList.toggle("is-hidden", m !== "gambar");
+        if (clearBtn) clearBtn.classList.toggle("is-hidden", m !== "gambar");
+        if (preview) preview.classList.add("is-hidden");
+        if (dataInp) dataInp.value = "";
+        setErr("");
+        if (m === "gambar") initCanvas();
+      });
+    });
+
+    if (fileInp) {
+      fileInp.addEventListener("change", function () {
+        setErr("");
+        if (dataInp) dataInp.value = "";
+        if (preview) preview.classList.add("is-hidden");
+        var f = fileInp.files && fileInp.files[0];
+        if (!f) return;
+        cleanSignaturePhoto(f)
+          .then(function (png) {
+            if (dataInp) dataInp.value = png;
+            if (preview) {
+              preview.src = png;
+              preview.classList.remove("is-hidden");
+            }
+          })
+          .catch(function (err) {
+            setErr((err && err.message) || "Foto tidak bisa dibaca.");
+          });
+      });
+    }
+
+    if (canvas) {
+      var getPt = function (e) {
+        var r = canvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      };
+      canvas.addEventListener("pointerdown", function (e) {
+        if (!canvasReady) initCanvas();
+        canvas.setPointerCapture(e.pointerId);
+        drawing = true;
+        var ctx = canvas.getContext("2d");
+        var p = getPt(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      });
+      canvas.addEventListener("pointermove", function (e) {
+        if (!drawing) return;
+        var ctx = canvas.getContext("2d");
+        var p = getPt(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      });
+      canvas.addEventListener("pointerup", function () {
+        if (!drawing) return;
+        drawing = false;
+        if (dataInp) dataInp.value = canvas.toDataURL("image/png");
+      });
+    }
+
+    if (clearBtn && canvas) {
+      clearBtn.addEventListener("click", function () {
+        canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+        if (dataInp) dataInp.value = "";
+      });
+    }
+  });
 })();

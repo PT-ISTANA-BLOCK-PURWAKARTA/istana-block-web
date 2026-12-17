@@ -3,6 +3,7 @@
 pub mod account;
 pub mod assets;
 pub mod auth;
+pub mod internal;
 pub mod kiriman;
 pub mod lokasi;
 pub mod media;
@@ -109,6 +110,17 @@ pub fn form_str(form: &FormData, key: &str) -> String {
         Some(FormEntry::Field(s)) => s,
         _ => String::new(),
     }
+}
+
+pub fn form_all_str(form: &FormData, key: &str) -> Vec<String> {
+    form.get_all(key)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|e| match e {
+            FormEntry::Field(s) => Some(s),
+            _ => None,
+        })
+        .collect()
 }
 
 pub async fn form_file(form: &FormData, key: &str) -> Result<Option<UploadedFile>> {

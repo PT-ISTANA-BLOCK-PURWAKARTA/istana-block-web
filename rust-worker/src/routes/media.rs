@@ -9,7 +9,7 @@ use crate::db::driver::driver_owns_proof;
 use crate::db::kiriman::tracking_proof_key;
 use crate::domain::roles::{can, can_open, ModuleKey};
 use crate::domain::tracking::{is_valid_media_key, is_valid_tracking_token};
-use crate::media::{get_proof_object, valid_proof_path};
+use crate::media::{get_proof_object, valid_proof_path, valid_signature_path};
 
 pub async fn get_proof(req: Request, env: Env, raw_key: &str) -> Result<Response> {
     let db = env.d1("DB")?;
@@ -160,6 +160,55 @@ pub async fn get_kiriman_proof(env: Env, token: &str, raw_n: &str) -> Result<Res
     headers.set("etag", &obj.http_etag())?;
     headers.set("cache-control", "private, max-age=300")?;
     headers.set("x-robots-tag", "noindex, nofollow")?;
+    headers.set("x-content-type-options", "nosniff")?;
+    Ok(Response::from_bytes(bytes)?.with_headers(headers))
+}
+
+/// Sajian privat gambar tanda tangan (`GET /internal/ttd/*`), terbuka untuk semua akun internal yang sudah masuk.
+/// Paritas 1:1 dengan `src/app/internal/ttd/[...key]/route.ts`.
+pub async fn get_signature(req: Request, env: Env, raw_key: &str) -> Result<Response> {
+    let db = env.d1("DB")?;
+    if get_current_user(&req, &env, &db).await.is_none() {
+        return Response::error("Tidak diizinkan", 403);
+    }
+    let path = raw_key
+        .split('/')
+        .map(|seg| percent_decode_str(seg).decode_utf8_lossy().into_owned())
+        .collect::<Vec<_>>()
+        .join("/");
+    if !valid_signature_path(&path) {
+        return Response::error("Not found", 404);
+    }
+
+    let bucket = env.bucket("MEDIA")?;
+    let obj = match get_proof_object(&bucket, &path).await {
+        Ok(Some(o)) => o,
+        Ok(None) => return Response::error("Not found", 404),
+        Err(e) => return Response::error(e, 500),
+    };
+    let etag = obj.http_etag();
+    if let Ok(Some(inm)) = req.headers().get("if-none-match") {
+        if inm.trim() == etag || inm.trim().trim_matches('"') == etag.trim_matches('"') {
+            let headers = Headers::new();
+            headers.set("etag", &etag)?;
+            headers.set("cache-control", "private, max-age=3600")?;
+            headers.set("x-content-type-options", "nosniff")?;
+            return Ok(Response::empty()?.with_status(304).with_headers(headers));
+        }
+    }
+
+    let Some(body) = obj.body() else {
+        return Response::error("Not found", 404);
+    };
+    let bytes = body.bytes().await?;
+    let headers = Headers::new();
+    let ct = obj
+        .http_metadata()
+        .content_type
+        .unwrap_or_else(|| "image/png".to_string());
+    headers.set("content-type", &ct)?;
+    headers.set("etag", &etag)?;
+    headers.set("cache-control", "private, max-age=3600")?;
     headers.set("x-content-type-options", "nosniff")?;
     Ok(Response::from_bytes(bytes)?.with_headers(headers))
 }

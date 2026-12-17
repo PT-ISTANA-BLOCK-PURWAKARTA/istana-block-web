@@ -7,6 +7,10 @@ use regex::Regex;
 
 const WIB_OFFSET_SECS: i64 = 7 * 3600;
 const BULAN: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const BULAN_PANJANG: [&str; 12] = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+];
 
 /// Konversi jumlah hari sejak 1970-01-01 ke (tahun, bulan 1..=12, hari 1..=31) — algoritma Howard Hinnant.
 pub fn civil_from_days(z: i64) -> (i64, u32, u32) {
@@ -222,6 +226,27 @@ pub fn is_valid_date_ymd(s: &str) -> bool {
         && b[4] == b'-'
         && b[7] == b'-'
         && parse_ymd(s).is_some()
+}
+
+/// Format tanggal panjang UTC (`14 Desember 2026`), paritas `tanggal()` di `src/lib/format.ts`.
+pub fn tanggal_panjang(unix_secs: i64) -> String {
+    let days = unix_secs.div_euclid(86_400);
+    let (y, m, d) = civil_from_days(days);
+    let mon = BULAN_PANJANG.get((m - 1) as usize).copied().unwrap_or("");
+    format!("{d} {mon} {y}")
+}
+
+/// URL gambar tanda tangan privat (`/internal/ttd/...`), paritas `signatureUrl()`.
+pub fn signature_url(key: Option<&str>) -> Option<String> {
+    let k = key?.trim();
+    if k.is_empty() {
+        return None;
+    }
+    if k.starts_with('/') || k.starts_with("http") {
+        Some(k.to_string())
+    } else {
+        Some(format!("/internal/ttd/{k}"))
+    }
 }
 
 #[cfg(test)]

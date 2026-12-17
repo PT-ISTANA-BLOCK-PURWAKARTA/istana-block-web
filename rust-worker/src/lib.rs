@@ -11,8 +11,8 @@ use serde_json::json;
 use worker::{event, Context, Env, Method, Request, Response, Result};
 
 use crate::routes::{
-    account, assets, auth as auth_routes, json_status, kiriman, lokasi, media as media_routes,
-    redirect_see_other, sopir, tracking,
+    account, assets, auth as auth_routes, internal, json_status, kiriman, lokasi,
+    media as media_routes, redirect_see_other, sopir, tracking,
 };
 
 #[event(fetch)]
@@ -22,7 +22,7 @@ pub async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
 
     // 1. Health check & aset statis mandiri
     if method == Method::Get && path == "/health" {
-        return json_status(&json!({ "ok": true, "service": "istana-block-rust", "wave": 2 }), 200);
+        return json_status(&json!({ "ok": true, "service": "istana-block-rust", "wave": 3 }), 200);
     }
     if method == Method::Get && path == "/" {
         return redirect_see_other("/sopir", None);
@@ -35,6 +35,9 @@ pub async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     }
     if method == Method::Get && path == "/manifest-sopir.webmanifest" {
         return assets::serve_manifest();
+    }
+    if method == Method::Get && path == "/manifest-internal.webmanifest" {
+        return assets::serve_internal_manifest();
     }
 
     // 2. Media R2 publik (/media/*) — Wave 2
@@ -78,7 +81,55 @@ pub async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         return lokasi::post_expand_location(req).await;
     }
 
-    // 5. Foto bukti privat (baik via /sopir/bukti/* maupun /operasional/bukti/*)
+    // 5. Portal Internal & Identitas Terpusat (/internal, /internal/ganti-password, /internal/pengguna/*, /internal/ttd/*) — Wave 3
+    if method == Method::Get {
+        if let Some(key) = path.strip_prefix("/internal/ttd/") {
+            if !key.is_empty() {
+                return media_routes::get_signature(req, env, key).await;
+            }
+        }
+    }
+    match (method.clone(), path.as_str()) {
+        (Method::Get, "/internal") | (Method::Get, "/internal/") => {
+            return internal::get_portal(req, env).await;
+        }
+        (Method::Post, "/internal/keluar") => return internal::post_logout(req).await,
+        (Method::Get, "/internal/ganti-password") => {
+            return internal::get_ganti_password(req, env).await;
+        }
+        (Method::Post, "/internal/ganti-password") => {
+            return internal::post_ganti_password(req, env).await;
+        }
+        (Method::Get, "/internal/pengguna") | (Method::Get, "/internal/pengguna/") => {
+            return internal::get_pengguna(req, env).await;
+        }
+        (Method::Post, "/internal/pengguna/buat") => {
+            return internal::post_create_user(req, env).await;
+        }
+        _ => {}
+    }
+    if method == Method::Post {
+        if let Some(rest) = path.strip_prefix("/internal/pengguna/") {
+            let segs: Vec<&str> = rest.split('/').filter(|s| !s.is_empty()).collect();
+            if let [raw_id, action] = segs.as_slice() {
+                if let Ok(id) = raw_id.parse::<i64>() {
+                    return match *action {
+                        "login" => internal::post_update_login(req, env, id).await,
+                        "jabatan" => internal::post_update_titles(req, env, id).await,
+                        "peran" => internal::post_update_roles(req, env, id).await,
+                        "reset-password" => internal::post_reset_password(req, env, id).await,
+                        "pin" => internal::post_set_pin(req, env, id).await,
+                        "cabut-pin" => internal::post_remove_pin(req, env, id).await,
+                        "ttd" => internal::post_set_signature(req, env, id).await,
+                        "hapus" => internal::post_delete_user(req, env, id).await,
+                        _ => Response::error("Halaman tidak ditemukan", 404),
+                    };
+                }
+            }
+        }
+    }
+
+    // 6. Foto bukti privat (baik via /sopir/bukti/* maupun /operasional/bukti/*)
     if method == Method::Get {
         if let Some(key) = path.strip_prefix("/sopir/bukti/") {
             return media_routes::get_proof(req, env, key).await;

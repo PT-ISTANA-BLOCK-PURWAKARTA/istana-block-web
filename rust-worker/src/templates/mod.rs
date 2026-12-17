@@ -2,6 +2,7 @@
 
 pub mod account;
 pub mod detail;
+pub mod internal;
 pub mod kiriman;
 pub mod login;
 pub mod trips;
@@ -31,11 +32,40 @@ pub fn base_doc(title: &str, body: Markup) -> Markup {
                 link rel="preload" href="/sopir/_assets/fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin;
                 link rel="preload" href="/sopir/_assets/fonts/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin;
                 link rel="preload" href="/sopir/_assets/fonts/plus-jakarta-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin;
-                link rel="stylesheet" href="/sopir/_assets/sopir.css?v=4";
+                link rel="stylesheet" href="/sopir/_assets/sopir.css?v=5";
             }
             body {
                 (body)
-                script defer src="/sopir/_assets/sopir.js?v=4" {}
+                script defer src="/sopir/_assets/sopir.js?v=5" {}
+            }
+        }
+    }
+}
+
+pub fn internal_doc(title: &str, body: Markup) -> Markup {
+    html! {
+        (DOCTYPE)
+        html lang="id" {
+            head {
+                meta charset="utf-8";
+                meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover";
+                meta name="robots" content="noindex, nofollow";
+                meta name="theme-color" content="#0E2A6B";
+                meta name="apple-mobile-web-app-capable" content="yes";
+                meta name="apple-mobile-web-app-title" content="IB Internal";
+                meta name="apple-mobile-web-app-status-bar-style" content="black-translucent";
+                link rel="manifest" href="/manifest-internal.webmanifest";
+                link rel="icon" href="/icon-192.png";
+                link rel="apple-touch-icon" href="/icon-192.png";
+                title { (title) " | Istana Block Purwakarta" }
+                link rel="preload" href="/sopir/_assets/fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin;
+                link rel="preload" href="/sopir/_assets/fonts/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin;
+                link rel="preload" href="/sopir/_assets/fonts/plus-jakarta-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin;
+                link rel="stylesheet" href="/sopir/_assets/sopir.css?v=5";
+            }
+            body {
+                (body)
+                script defer src="/sopir/_assets/sopir.js?v=5" {}
             }
         }
     }
@@ -54,7 +84,7 @@ pub fn kiriman_doc(title: &str, has_map: bool, body: Markup) -> Markup {
                 link rel="preload" href="/sopir/_assets/fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin;
                 link rel="preload" href="/sopir/_assets/fonts/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin;
                 link rel="preload" href="/sopir/_assets/fonts/plus-jakarta-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin;
-                link rel="stylesheet" href="/sopir/_assets/sopir.css?v=4";
+                link rel="stylesheet" href="/sopir/_assets/sopir.css?v=5";
                 @if has_map {
                     link rel="stylesheet" href="/kiriman/_assets/leaflet/leaflet.css";
                 }
@@ -64,7 +94,7 @@ pub fn kiriman_doc(title: &str, has_map: bool, body: Markup) -> Markup {
                 @if has_map {
                     script defer src="/kiriman/_assets/leaflet/leaflet.js" {}
                 }
-                script defer src="/sopir/_assets/sopir.js?v=4" {}
+                script defer src="/sopir/_assets/sopir.js?v=5" {}
             }
         }
     }
@@ -188,6 +218,45 @@ pub fn icon_mail_tab() -> Markup {
 
 pub fn icon_info() -> Markup {
     icon_svg("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01", 16)
+}
+
+pub fn icon_logout_sm() -> Markup {
+    icon_svg("M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l4-4-4-4M14 12H4", 16)
+}
+
+pub fn icon_back_md() -> Markup {
+    icon_svg("M15 5l-7 7 7 7", 18)
+}
+
+pub fn icon_check() -> Markup {
+    icon_svg("M5 12.5l4.5 4.5L19 7.5", 16)
+}
+
+pub fn icon_lock() -> Markup {
+    icon_svg("M6 10.5h12V20H6zM8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7M12 14.5v2", 16)
+}
+
+pub fn icon_mail_sm() -> Markup {
+    icon_svg("M3.5 6h17v12h-17zM4 6.5l8 6 8-6", 16)
+}
+
+pub fn icon_chevron() -> Markup {
+    icon_svg("M9 5l7 7-7 7", 18)
+}
+
+pub fn icon_users() -> Markup {
+    icon_svg("M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c1.8.7 3 2.5 3 5.2", 18)
+}
+
+pub fn icon_portal_app(key: crate::domain::roles::ModuleKey) -> Markup {
+    use crate::domain::roles::ModuleKey;
+    match key {
+        ModuleKey::Sopir => icon_svg("M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h7.5a3 3 0 0 0 0-6h-7a3 3 0 0 1 0-6H16", 30),
+        ModuleKey::Web => icon_svg("M3.5 5h17v14h-17zM3.5 9h17M6.5 7h.01M9 7h.01M7 12.5h5M7 15.5h8", 30),
+        ModuleKey::Operasional => icon_svg("M2.5 6h11v10h-11zM13.5 9.5h4l3 3.5V16h-7M6.5 18.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM17 18.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z", 30),
+        ModuleKey::Keuangan => icon_svg("M5 3.5h14v17H5zM9 3.5v17M12 8h4.5M12 12h4.5M12 16h3", 30),
+        ModuleKey::Anak => icon_svg("M4 16V11l2-5h12l2 5v5zM4 16v2.5M20 16v2.5M7.5 13h.01M16.5 13h.01M4 11h16", 30),
+    }
 }
 
 pub fn icon_camera() -> Markup {

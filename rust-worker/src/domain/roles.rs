@@ -260,6 +260,101 @@ pub fn is_valid_login_id(raw: &str) -> bool {
     if v.contains('@') { is_valid_email(&v) } else { is_valid_username(&v) }
 }
 
+pub const TEMP_PASSWORD_CHARS: &[u8] = b"acdefhjkmnprtuvwxy34678";
+pub const TEMP_PASSWORD_LENGTH: usize = 12;
+
+pub fn role_short(role: &str) -> &'static str {
+    match role {
+        "owner" => "Super admin",
+        "web" => "Situs",
+        "keuangan" => "Keuangan",
+        "operasional" => "Operasional",
+        "gudang" => "Gudang",
+        "sopir" => "Sopir",
+        "qc" => "QC",
+        "mandor" => "Mandor",
+        "satpam" => "Satpam",
+        "manajer_qc" => "Manajer QC",
+        "pimpinan" => "Pimpinan",
+        "ekspedisi" => "PIC Kendaraan",
+        "absensi" => "Absensi",
+        "qcbeton" => "QC Beton",
+        "tutup_buku" => "Tutup Buku",
+        "uditch" => "U-Ditch",
+        _ => "Lainnya",
+    }
+}
+
+pub fn role_label(role: &str) -> &'static str {
+    match role {
+        "owner" => "Super admin: semua aplikasi dan kelola pengguna",
+        "web" => "Situs: produk, harga, artikel, halaman",
+        "keuangan" => "Keuangan: faktur, penerimaan, pembelian, kas, laporan (tanpa Anak Perusahaan & Situs)",
+        "operasional" => "Operasional: pesanan (PO), jadwal kirim, surat jalan, pelanggan, armada, lacak truk",
+        "gudang" => "Gudang: stok, hasil produksi, penyesuaian, muat & berangkatkan truk",
+        "sopir" => "Sopir: tugas antar miliknya, konfirmasi terkirim dengan foto, bagikan lokasi",
+        "qc" => "QC: mix desain, catatan harian, uji kuat tekan, uji lumpur pasir, nilai mutu bahan, hasil produksi paving",
+        "mandor" => "Mandor: hasil produksi precast, tandai sudah dimuat, absen piket",
+        "satpam" => "Satpam: catat barang masuk, uji lumpur pasir, tandai sudah dimuat, absen piket",
+        "manajer_qc" => "Manajer QC: ACC catatan & uji kuat tekan (tanda tangan Diperiksa), template mix desain",
+        "pimpinan" => "Pimpinan: melihat semua (operasional, keuangan, anak perusahaan, situs) tanpa mengubah; boleh input orderan & penawaran, tanda tangan dokumen",
+        "ekspedisi" => "PIC Kendaraan (Ekspedisi): hanya area Ekspedisi di Anak Perusahaan — biaya armada, invoice angkutan, Dana & Piutang Cepi, kasbon sopir",
+        "absensi" => "Absensi: PIC absensi pekerja, lihat hasil produksi & stok",
+        "qcbeton" => "QC Beton: mix desain & uji mutu beton, waktu terbuang, hasil produksi precast, stok opname, kalender, form ISO",
+        "tutup_buku" => "Tutup Buku: menutup & membuka kembali periode akuntansi (beri hanya ke beberapa orang; gabungkan dengan peran Keuangan)",
+        "uditch" => "U-Ditch (Lina): hanya area Proyek U-Ditch di Anak Perusahaan — Operational U-Ditch, Invoice U-Ditch, Surat Jalan IBN; terpisah dari keuangan IB",
+        _ => "",
+    }
+}
+
+pub fn role_title(roles: &[String]) -> &'static str {
+    if roles.iter().any(|r| r == "owner") {
+        return "Super admin";
+    }
+    if roles.iter().any(|r| r == "pimpinan") {
+        return "Pimpinan";
+    }
+    if roles.iter().any(|r| r == "keuangan") {
+        return "Keuangan";
+    }
+    if roles.iter().any(|r| r == "ekspedisi") {
+        return "PIC Kendaraan (Ekspedisi)";
+    }
+    if roles.iter().any(|r| r == "uditch") {
+        return "PIC U-Ditch & IBN";
+    }
+    roles.first().map(|r| role_short(r)).unwrap_or("")
+}
+
+pub fn job_title_of(roles: &[String], job_title: &str) -> String {
+    let trimmed = job_title.trim();
+    if !trimmed.is_empty() {
+        trimmed.to_string()
+    } else {
+        role_title(roles).to_string()
+    }
+}
+
+/// Password sementara acak (12 karakter tanpa karakter ambigu, rejection sampling bebas bias).
+pub fn generate_temp_password(len: usize) -> String {
+    let n = TEMP_PASSWORD_CHARS.len();
+    let limit = 256 - (256 % n);
+    let mut out = String::with_capacity(len);
+    let mut buf = [0u8; 32];
+    while out.len() < len {
+        let _ = getrandom::getrandom(&mut buf);
+        for b in buf {
+            if (b as usize) < limit {
+                out.push(TEMP_PASSWORD_CHARS[(b as usize) % n] as char);
+                if out.len() >= len {
+                    break;
+                }
+            }
+        }
+    }
+    out
+}
+
 pub fn escape_like(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     for ch in value.chars() {
@@ -320,5 +415,15 @@ mod tests {
         assert_eq!(safe_next(Some("https://evil.com"), &sopir), None);
         assert_eq!(safe_next(Some("//evil.com"), &sopir), None);
         assert_eq!(safe_next(Some("/akuntansi"), &sopir), None);
+    }
+
+    #[test]
+    fn test_temp_password_and_titles() {
+        let pw = generate_temp_password(TEMP_PASSWORD_LENGTH);
+        assert_eq!(pw.len(), 12);
+        assert!(pw.bytes().all(|b| TEMP_PASSWORD_CHARS.contains(&b)));
+        assert_eq!(job_title_of(&["owner".to_string()], ""), "Super admin");
+        assert_eq!(job_title_of(&["web".to_string()], "IT & CS"), "IT & CS");
+        assert_eq!(role_short("uditch"), "U-Ditch");
     }
 }
