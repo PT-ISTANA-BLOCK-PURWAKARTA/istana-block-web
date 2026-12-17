@@ -14,7 +14,14 @@
     { "pattern": "istanablock.com/api/lacak/gps", "zone_name": "istanablock.com" },
     { "pattern": "istanablock.com/api/lacak/gps/*", "zone_name": "istanablock.com" },
     { "pattern": "istanablock.com/api/lacak/posisi", "zone_name": "istanablock.com" },
-    { "pattern": "istanablock.com/api/lokasi/expand", "zone_name": "istanablock.com" }
+    { "pattern": "istanablock.com/api/lokasi/expand", "zone_name": "istanablock.com" },
+    { "pattern": "istanablock.com/internal", "zone_name": "istanablock.com" },
+    { "pattern": "istanablock.com/internal/keluar", "zone_name": "istanablock.com" },
+    { "pattern": "istanablock.com/internal/ganti-password", "zone_name": "istanablock.com" },
+    { "pattern": "istanablock.com/internal/pengguna", "zone_name": "istanablock.com" },
+    { "pattern": "istanablock.com/internal/pengguna/*", "zone_name": "istanablock.com" },
+    { "pattern": "istanablock.com/internal/ttd/*", "zone_name": "istanablock.com" },
+    { "pattern": "istanablock.com/manifest-internal.webmanifest", "zone_name": "istanablock.com" }
   ],
   "assets": {
     "directory": "static"
