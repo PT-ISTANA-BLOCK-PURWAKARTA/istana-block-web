@@ -1840,3 +1840,7 @@ table.signs6 img { max-height: 44px; max-width: 100%; display: block; margin: 0 
 .admin .tgl-input:focus-within { outline: none !important; border-color: var(--fokus) !important; box-shadow: 0 0 0 3px var(--fokus-ring) !important; }
 .admin .tgl-input input:focus { box-shadow: none !important; border-color: transparent !important; }
 .admin .zk-cell:focus { outline: 2px solid var(--fokus) !important; box-shadow: none !important; }
+.mail-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+.mail-links .btn { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
+.mail-link-host { font-size: 11px; font-weight: 400; opacity: .75; }
+.mail-body a { color: var(--p-accent, #254186); text-decoration: underline; word-break: break-all; }

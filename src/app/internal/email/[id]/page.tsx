@@ -6,6 +6,7 @@ import { ActionButton } from "@/components/erp/ActionButton";
 import { getDb, getEnv } from "@/db";
 import { canUseBox, isMailOwner, requireMail } from "@/lib/mail/access";
 import type { MailAttachment } from "@/lib/mail/store";
+import { extractLinks, linkify } from "@/lib/mail/links";
 import { fileNameFor, isImage, isPdf, isPreviewable } from "@/lib/mail/files";
 import { deleteMailForever, markUnread, moveMail, toggleStar } from "../actions";
 import { ComposeForm } from "../ComposeForm";
@@ -32,6 +33,7 @@ export default async function BacaEmail({ params, searchParams }: { params: Prom
   const sent = m.folder === "terkirim" || m.sent_by_name != null;
   // Email spam: tampilan HTML, pratinjau & unduh lampiran dikunci (hanya teks) supaya tautan / file berbahaya tidak terbuka.
   const spam = m.folder === "spam";
+  const links = spam ? [] : extractLinks(m.text_body || "");
   const quoted = `\n\n\nPada ${new Date(m.received_at * 1000).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}, ${m.from_name || m.from_addr} menulis:\n${m.text_body.split("\n").slice(0, 60).map((l) => `> ${l}`).join("\n")}`;
   return (
     <div className="mail-wrap">
@@ -64,8 +66,21 @@ export default async function BacaEmail({ params, searchParams }: { params: Prom
             </div>
           )}
           {m.has_html && sp.html && !spam
-            ? <iframe src={`/internal/email/isi/${id}`} sandbox="" title="Isi email (HTML)" className="mail-html" />
-            : <div className="mail-body">{m.text_body || <i className="muted">(email kosong)</i>}</div>}
+            ? <iframe src={`/internal/email/isi/${id}`} sandbox="allow-popups allow-popups-to-escape-sandbox" title="Isi email (HTML)" className="mail-html" />
+            : (
+              <>
+                {!spam && links.length > 0 && (
+                  <div className="mail-links">
+                    {links.map((l) => (
+                      <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer nofollow" className="btn btn-sm" title={l.url}>
+                        {l.label} ↗{l.label !== l.host && <span className="mail-link-host">{l.host}</span>}
+                      </a>
+                    ))}
+                  </div>
+                )}
+                <div className="mail-body">{m.text_body ? (spam ? m.text_body : linkify(m.text_body)) : <i className="muted">(email kosong)</i>}</div>
+              </>
+            )}
           {atts.length > 0 && spam && <p className="small" style={{ color: "#7b1d1d" }}>📎 {atts.length} lampiran dikunci karena email ini spam: {atts.map((a) => fileNameFor(a.name, a.type)).join(", ")}</p>}
           {atts.length > 0 && !spam && (
             <>

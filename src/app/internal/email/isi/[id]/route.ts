@@ -22,10 +22,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (/cid:/i.test(html)) {
     try { html = await inlineCidImages(html, JSON.parse(m.attachments || "[]") as MailAttachment[], m.raw_key, media); } catch (e) { console.error("email cid", id, e); }
   }
+  // Tautan dibuka di tab baru (bingkai tetap tanpa skrip).
+  const base = '<base target="_blank">';
+  html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => h + base) : base + html;
   return new Response(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "content-security-policy": "sandbox; default-src 'none'; img-src * data: cid:; style-src 'unsafe-inline' *; font-src * data:",
+      "content-security-policy": "sandbox allow-popups allow-popups-to-escape-sandbox; default-src 'none'; img-src * data: cid:; style-src 'unsafe-inline' *; font-src * data:",
       "x-content-type-options": "nosniff",
       "cache-control": "private, max-age=600",
       "referrer-policy": "no-referrer",
