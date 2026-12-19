@@ -187,7 +187,7 @@ export function IsoRecordForm({ code, mode, recordId, sourceKey, from, number, i
       {mode === "lengkapi" && (
         <div className="flag flag-info" style={{ flexDirection: "column", gap: 2 }}>
           {context.map((c) => <span key={c.key}><span className="muted">{c.label}:</span> {cellText(c, initial[c.key])}</span>)}
-          {code === "F-IB-01" && <span className="small">Tipe pelanggan &amp; pembayaran berlaku untuk semua PO pelanggan ini. Mengosongkan semua kolom menghapus isian pelengkap.</span>}
+          {code === "F-IB-01" && <span className="small">Pembayaran berlaku untuk semua PO pelanggan ini. Mengosongkan semua kolom menghapus isian pelengkap.</span>}
         </div>
       )}
       <div className="form-grid">
