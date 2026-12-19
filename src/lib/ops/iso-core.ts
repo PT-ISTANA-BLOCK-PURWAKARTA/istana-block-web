@@ -232,9 +232,7 @@ async function customerRows(db: OpsDb, range: DayRange, page: Page): Promise<App
         .join(", ");
       return appRow(form, `order:${row.id}`, {
         tanggal: row.date,
-        tipe: customer.tipe ?? null,
         nama: row.company || row.name,
-        proyek: order.proyek ?? (row.project || null),
         alamat: row.address || null,
         produk: produk || null,
         bayar: customer.bayar ?? payChoice(row.paymentStatus),

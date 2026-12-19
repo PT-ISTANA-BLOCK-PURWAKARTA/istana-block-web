@@ -197,10 +197,10 @@ export async function saveIsoSupplement(db: DB, me: CurrentUser, input: { code: 
   if (form.code === "F-IB-01") {
     const [order] = await db.select({ contactId: schema.orders.contactId, date: schema.orders.date }).from(schema.orders).where(eq(schema.orders.id, id)).limit(1);
     if (!order) throw new UserError("PO tidak ditemukan.");
-    // Tipe & pembayaran berlaku untuk pelanggan (semua PO-nya); nama proyek & keterangan per PO.
+    // Pembayaran berlaku untuk pelanggan (semua PO-nya); keterangan per PO. Tipe pelanggan & nama proyek dihapus (pemilik 19/12/2026).
     await runBatch(db, await supplementOps(db, form.code, [
-      { sourceKey: `customer:${order.contactId}`, recordDate: order.date, data: { tipe: values.tipe ?? null, bayar: values.bayar ?? null } },
-      { sourceKey: `order:${id}`, recordDate: order.date, data: { proyek: values.proyek ?? null, keterangan: values.keterangan ?? null } },
+      { sourceKey: `customer:${order.contactId}`, recordDate: order.date, data: { bayar: values.bayar ?? null } },
+      { sourceKey: `order:${id}`, recordDate: order.date, data: { keterangan: values.keterangan ?? null } },
     ], who));
     return;
   }

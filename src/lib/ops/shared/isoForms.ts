@@ -26,7 +26,6 @@ export type IsoCode = (typeof ISO_CODES)[number];
 // ---------------------------------------------------------------------------
 
 export const LISTS = {
-  tipePelanggan: ["Proyek", "Material/Toko", "Retail"],
   bayar: ["Cash", "Tempo"],
   lini: ["Paving Block", "Precast", "Genteng Beton", "Buis Beton", "Lainnya"],
   sesuai3: ["Sesuai", "Tidak Sesuai", "Perlu Perbaikan"],
@@ -222,12 +221,10 @@ export const ISO_FORMS: IsoForm[] = [
     code: "F-IB-01", title: "DATA PELANGGAN (PROYEK, MATERIAL, RETAIL)", short: "Data pelanggan", fileName: "F-IB-01 Data Pelanggan.xlsx",
     clause: "8.2", procedure: "PM-IB-08.02, 08.03", replaces: "Form Data Pelanggan - 3 sheet (Proyek, Material, Retail)",
     dateKey: "tanggal", numberLabel: "No", inputRoles: OFFICE,
-    app: { page: "/", pageLabel: "Ringkasan (PO)", note: "Satu baris per PO. Tipe pelanggan & pembayaran cukup diisi sekali per pelanggan — PO berikutnya mengikuti otomatis." },
+    app: { page: "/", pageLabel: "Ringkasan (PO)", note: "Satu baris per PO. Pembayaran cukup diisi sekali per pelanggan — PO berikutnya mengikuti otomatis." },
     columns: [
       { key: "tanggal", label: "Tanggal", type: "date", required: true },
-      { key: "tipe", label: "Tipe Pelanggan", type: "select", options: LISTS.tipePelanggan, supplement: true },
       { key: "nama", label: "Nama Perusahaan / Toko / Customer", type: "text", required: true, width: 28 },
-      { key: "proyek", label: "Nama Proyek (khusus Proyek)", type: "text", supplement: true, width: 26 },
       { key: "alamat", label: "Alamat / Lokasi", type: "text", width: 30 },
       { key: "produk", label: "Jenis Produk", type: "text", width: 26 },
       { key: "bayar", label: "Pembayaran", type: "select", options: LISTS.bayar, supplement: true },
