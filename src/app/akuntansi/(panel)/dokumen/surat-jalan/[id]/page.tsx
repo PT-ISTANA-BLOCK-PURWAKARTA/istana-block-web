@@ -9,6 +9,7 @@ import { getDb, schema } from "@/db";
 import { requireModule } from "@/lib/auth";
 import { deliveryItems, isPosted } from "@/lib/erp/ops";
 import { formatQty } from "@/lib/erp/util";
+import { deliveryModeOf } from "@/lib/erp/deliveryMode";
 
 export const metadata = { title: "Surat Jalan" };
 export const dynamic = "force-dynamic";
@@ -30,6 +31,14 @@ export default async function SuratJalanDetail({ params, searchParams }: { param
     db.get<{ id: string; number: string }>(sql`select id, number from ops_sales_invoices where order_id = ${d.orderId} limit 1`),
   ]);
   const posted = isPosted(d.status, d.departedAt);
+  // Pesan setelah "Buat PO & sopir" (ok=baru, dulu ok=1) atau Ubah surat jalan (ok=ubah) — 19/12/2026.
+  const mode = deliveryModeOf(d.note);
+  const okText = !sp.ok ? null
+    : sp.ok === "ubah" ? "Perubahan surat jalan tersimpan — tugas sopir ikut berubah."
+    : mode === "ambil" ? "PO & surat jalan dibuat — diambil tamu, langsung selesai. Stok sudah berkurang."
+    : mode === "sewa" ? "PO & surat jalan dibuat — kita sewa mobil, langsung selesai. Stok sudah berkurang."
+    : driver ? `PO, surat jalan & tugas sopir dibuat — ${driver.name} sudah diberi tahu di aplikasi Sopir. Stok sudah berkurang.`
+    : "PO & surat jalan dibuat, stok sudah berkurang. Tugaskan sopir di bawah ini (atau nanti dari Operasional).";
   // Dari surat jalan langsung tugaskan sopir & armada (jadi tugas di aplikasi Sopir), selama belum berangkat.
   const canAssign = d.status === "dijadwalkan" || d.status === "dimuat";
   const [vehicles, drivers] = canAssign ? await Promise.all([
@@ -44,13 +53,13 @@ export default async function SuratJalanDetail({ params, searchParams }: { param
         {d.status !== "batal" && <Link href={`/akuntansi/dokumen/surat-jalan/${d.id}/ubah`} className="btn btn-ghost btn-sm">Ubah</Link>}
         {inv && <Link href={`/akuntansi/dokumen/invoice/${inv.id}`} className="btn btn-ghost btn-sm">Invoice {inv.number}</Link>}
       </PageHead>
-      {sp.ok && <p className="alert alert-ok">Surat jalan dibuat dan stok sudah berkurang. Tugaskan sopir di bawah ini (atau dari Operasional).</p>}
+      {okText && <p className="alert alert-ok">{okText}</p>}
       {canAssign && <section className="form-section"><h2 className="form-sub">Tugaskan sopir & armada</h2><AssignForm id={d.id} vehicleId={d.vehicleId} driverId={d.driverId} vehicles={vehicles} drivers={drivers} /></section>}
       <dl className="kv">
         <dt>PO pengiriman</dt><dd>{order?.number ?? "-"}{order?.customerRef ? ` · PO pelanggan ${order.customerRef}` : ""}</dd>
         <dt>Alamat kirim</dt><dd className="pre">{order?.address || "-"}{order?.mapsUrl && <> · <a href={order.mapsUrl} target="_blank" rel="noreferrer">peta</a></>}</dd>
         {order?.siteContact && <><dt>Kontak lokasi</dt><dd>{order.siteContact}</dd></>}
-        <dt>Sopir / armada</dt><dd>{driver ? `${driver.name}${vehicle ? ` · ${vehicle.plate}` : ""}` : <span className="muted">Belum ditugaskan</span>}</dd>
+        <dt>Sopir / armada</dt><dd>{mode === "ambil" ? `Diambil tamu${d.receivedBy ? ` · ${d.receivedBy}` : ""}` : mode === "sewa" ? "Kita sewa mobil (lihat catatan & riwayat)" : driver ? `${driver.name}${vehicle ? ` · ${vehicle.plate}` : ""}` : <span className="muted">Belum ditugaskan</span>}</dd>
         <dt>Stok keluar</dt><dd>{d.status === "batal" ? "Batal — stok dikembalikan" : `Sudah dikurangi saat surat jalan dibuat${posted ? " · truk sudah berangkat" : ""}`}</dd>
         {d.note && <><dt>Catatan</dt><dd className="pre">{d.note}</dd></>}
       </dl>

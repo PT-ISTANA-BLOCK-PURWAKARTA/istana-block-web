@@ -1,4 +1,4 @@
-// Buat Surat Jalan U-Ditch (SJ-UD/…) dari Invoice U-Ditch. Penugasan sopir & armada tetap di Operasional;
+// Buat PO & sopir U-Ditch (SJ-UD/…) dari Invoice U-Ditch — sopir boleh langsung dipilih, diambil tamu / sewa mobil langsung selesai (19/12/2026);
 // stok U-Ditch keluar dari gudang saat truk berangkat, tanpa jurnal HPP di buku IB.
 import { asc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
@@ -10,8 +10,10 @@ import { orderProgress } from "@/lib/erp/orders";
 import type { InvoiceLine } from "@/lib/erp/salesInvoice";
 import { parseSetName } from "@/lib/erp/uditchSet";
 import { today } from "@/lib/erp/util";
+import { isServiceName } from "@/lib/erp/services";
+import { assignOptions } from "@/lib/ops/assignOptions";
 
-export const metadata = { title: "Surat jalan U-Ditch" };
+export const metadata = { title: "Buat PO & sopir U-Ditch" };
 export const dynamic = "force-dynamic";
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -35,20 +37,25 @@ export default async function KirimUditch({ params }: { params: Promise<{ id: st
     const n = norm(name);
     return (catalog.find((c) => norm(c.name) === n) ?? catalog.find((c) => n.includes(norm(c.name)) && norm(c.name).length > 3) ?? catalog.find((c) => norm(c.name).includes(n) && n.length > 3))?.id ?? "";
   };
-  const rows: DeliveryRow[] = items.map((it, index) => {
+  // Baris jasa / ongkos (mis. jasa bongkar, ongkos kirim) tidak ikut dimuat — tidak ditampilkan (19/12/2026, sama dengan app kirim).
+  const rows: DeliveryRow[] = items.flatMap((it, index) => {
+    if (isServiceName(it.name)) return [];
     const ol = lines.find((l) => l.sort === index);
     const p = ol ? prog.find((x) => x.id === ol.id) : undefined;
-    return { index, name: it.name, unit: it.unit, quantity: Number(it.quantity) || 0, scheduled: p?.scheduled ?? 0, itemId: ol?.itemId ?? guess(it.name), fixedItem: ol ? (catalog.find((c) => c.id === ol.itemId)?.name ?? p?.name ?? "-") : null };
+    return [{ index, name: it.name, unit: it.unit, quantity: Number(it.quantity) || 0, scheduled: p?.scheduled ?? 0, itemId: ol?.itemId ?? guess(it.name), fixedItem: ol ? (catalog.find((c) => c.id === ol.itemId)?.name ?? p?.name ?? "-") : null }];
   });
+  const { drivers, vehicles } = await assignOptions(db);
   return (
-    <ZahirPage title="Buat Surat Jalan U-Ditch" sub={`${inv.customerName} · ${inv.number}${live ? ` · PO pengiriman ${live.number}` : ""}`} hub={`/anak-usaha/invoice-uditch/${inv.id}`}>
-      <p className="small muted">Nomor SJ-UD/… otomatis. Setelah disimpan, surat jalan masuk ke Operasional untuk <b>penugasan sopir &amp; armada</b>. Stok U-Ditch keluar dari gudang saat truk berangkat, tanpa jurnal di buku IB.</p>
+    <ZahirPage title="Buat PO & sopir U-Ditch" sub={`${inv.customerName} · ${inv.number}${live ? ` · PO pengiriman ${live.number}` : ""}`} hub={`/anak-usaha/invoice-uditch/${inv.id}`}>
+      <p className="small muted">Nomor SJ-UD/… otomatis. Sekali simpan: <b>PO, surat jalan &amp; tugas sopir</b> jadi — sopir boleh dipilih sekarang atau nanti di Operasional. Stok U-Ditch keluar dari gudang saat truk berangkat, tanpa jurnal di buku IB.</p>
       <DeliveryFromInvoiceForm
         invoiceId={inv.id}
         rows={rows}
         items={catalog.map((c) => ({ value: c.id, label: `${c.code ? `${c.code} · ` : ""}${c.name}${c.unit ? ` (${c.unit})` : ""}` }))}
         unpaid={!(inv.paidAmount ?? 0) && inv.status !== "dp" && inv.status !== "lunas"}
         defaults={{ date: today(), address: live?.address || inv.customerAddress || "", mapsUrl: live?.mapsUrl ?? "", siteContact: live?.siteContact || inv.customerPhone || "" }}
+        drivers={drivers}
+        vehicles={vehicles}
       />
     </ZahirPage>
   );

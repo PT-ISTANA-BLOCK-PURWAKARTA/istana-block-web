@@ -18,13 +18,14 @@ import { logActivity } from "@/lib/ops/activity";
 import { notificationOp } from "@/lib/ops/notify";
 import { findCustomerByPhone, normPhone } from "@/lib/ops/orders";
 import { hidePrices } from "@/lib/ops/shared/prices";
-import { isDate, parseQty } from "@/lib/erp/util";
+import { isDate, parseQty, parseRupiah } from "@/lib/erp/util";
 import { LAST_MANUAL_QUOTATION_SEQ as LAST_MANUAL_SEQ, quotationNumber } from "@/lib/erp/quotation";
 import { EIB_BANK, invoiceNumber, invoiceTotals, issuerOf, lineAmount, LAST_MANUAL_INVOICE_SEQ, paymentsOf, type InvoiceLine, type InvoicePayment } from "@/lib/erp/salesInvoice";
 import { parseSetName } from "@/lib/erp/uditchSet";
 import { syncUditchIncome } from "@/lib/ops/uditchIncome";
 import { LEDGER_START, syncAllInvoiceLedger, syncInvoiceLedger } from "@/lib/erp/invoiceLedger";
 import { isServiceName } from "@/lib/erp/services";
+import { parseDeliveryMode, PICKUP_TAG, RENTAL_TAG } from "@/lib/erp/deliveryMode";
 
 /** Pembukuan invoice: U-Ditch / IBN → buku kas Lina / Kas IBN; IN-IB → buku besar IB (mulai 1/12/2026, lihat invoiceLedger.ts). */
 async function syncBooks(db: Awaited<ReturnType<typeof getDb>>, id: string, issuer: string, byId: number | null) {
@@ -367,14 +368,32 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
     const ud = inv.issuer === "ud";
     const items = inv.items as unknown as InvoiceLine[];
     const date = requireDate(form.get("date"), "Tanggal surat jalan");
-    // Diambil tamu: surat jalan untuk barang yang diambil sendiri di pabrik — langsung selesai, tanpa tugas sopir.
-    const pickup = String(form.get("mode") ?? "") === "ambil";
+    // "Buat PO & sopir" (sama dengan app kirim, 19/12/2026) — PO + surat jalan + tugas sopir sekaligus:
+    // - kirim: dikirim sopir kita; sopir & kendaraan boleh langsung dipilih (atau ditugaskan nanti);
+    // - ambil: diambil tamu di pabrik; sewa: kita sewa mobil — keduanya tanpa tugas sopir, surat jalan langsung selesai.
+    const mode = parseDeliveryMode(form.get("mode"));
+    const pickup = mode === "ambil", rental = mode === "sewa", noDriver = pickup || rental;
     const address = pickup ? (String(form.get("address") ?? "").trim() || "Diambil tamu di pabrik").slice(0, 500) : String(form.get("address") ?? "").trim().slice(0, 500);
-    if (!pickup && address.length < 5) throw new UserError("Isi alamat kirim (minimal 5 huruf) untuk sopir.");
+    if (!pickup && address.length < 5) throw new UserError(rental ? "Isi alamat kirim (minimal 5 huruf)." : "Isi alamat kirim (minimal 5 huruf) untuk sopir.");
     const mapsUrl = String(form.get("mapsUrl") ?? "").trim().slice(0, 500);
     if (mapsUrl && !/^https?:\/\//i.test(mapsUrl)) throw new UserError("Tautan peta harus diawali https://");
     const siteContact = String(form.get("siteContact") ?? "").trim().slice(0, 120);
     const note = (hidePrices(String(form.get("note") ?? "").trim().slice(0, 1000)) ?? "");
+    // Sopir & kendaraan kita (hanya "kirim"): harus ada dan aktif.
+    const driverId = noDriver ? null : String(form.get("driverId") ?? "") || null;
+    const vehicleId = noDriver ? null : String(form.get("vehicleId") ?? "") || null;
+    const driver = driverId ? await db.query.drivers.findFirst({ where: eq(schema.drivers.id, driverId) }) : undefined;
+    if (driverId && !driver) throw new UserError("Sopir tidak ditemukan.");
+    if (driver && !driver.active) throw new UserError(`Sopir ${driver.name} sedang tidak tersedia (nonaktif). Pilih sopir lain.`);
+    const vehicle = vehicleId ? await db.query.vehicles.findFirst({ where: eq(schema.vehicles.id, vehicleId) }) : undefined;
+    if (vehicleId && !vehicle) throw new UserError("Kendaraan tidak ditemukan.");
+    if (vehicle && !vehicle.active) throw new UserError(`Kendaraan ${vehicle.plate} sedang tidak aktif.`);
+    // Diambil tamu / sewa mobil: nama sopir & plat (boleh kosong) tertulis di surat jalan; asal sewa & biaya sewa hanya di riwayat (tidak tercetak).
+    const extDriver = rental ? String(form.get("extDriver") ?? "").trim().slice(0, 80) : "";
+    const extPlate = noDriver ? String(form.get("extPlate") ?? "").trim().toUpperCase().slice(0, 20) : "";
+    const rentalVendor = rental ? String(form.get("rentalVendor") ?? "").trim().slice(0, 120) : "";
+    const rentalCost = rental ? Math.max(0, parseRupiah(form.get("rentalCost"))) : 0;
+    const deliveryNote = noDriver ? [pickup ? PICKUP_TAG : RENTAL_TAG, extDriver ? `sopir ${extDriver}` : null, extPlate ? `plat ${extPlate}` : null, note].filter(Boolean).join(" · ") : note;
     const paid = inv.paidAmount ?? 0;
     const { grandTotal, subtotal, total } = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
     // Harga per satuan di PO/SJ = harga setelah diskon barang & bagian diskon keseluruhan.
@@ -396,10 +415,11 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
       const catalog = await db.select().from(schema.items).where(eq(schema.items.active, true));
       const byId = new Map(catalog.map((i) => [i.id, i]));
       const orderId = crypto.randomUUID();
-      // Baris jasa (mis. Jasa pemasangan kanstin) bukan barang kirim: tidak masuk PO / surat jalan.
+      // Baris jasa / ongkos (mis. Jasa pemasangan kanstin, Ongkos bongkar) bukan barang kirim: tidak masuk PO / surat jalan,
+      // walaupun ada barang stok yang terpilih untuknya (19/12/2026, sama dengan app kirim).
       const lines = items.flatMap((it, idx) => {
+        if (isServiceName(it.name)) return [];
         const item = byId.get(want.get(idx)?.itemId ?? "");
-        if (!item && isServiceName(it.name)) return [];
         if (!item) throw new UserError(`Pilih barang stok untuk "${it.name}".`);
         return [{ id: crypto.randomUUID(), orderId, itemId: item.id, description: [it.name, it.keterangan].filter(Boolean).join(" — ").slice(0, 300), qty: Number(it.quantity) || 0, unit: it.unit || item.unit, price: netPrice(it), sort: idx }];
       });
@@ -432,6 +452,7 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
       const qty = want.get(ol.sort)?.qty ?? 0;
       if (qty <= 1e-9) continue;
       const it = items[ol.sort];
+      if (it && isServiceName(it.name)) continue;
       const p = prog.find((x) => x.id === ol.id);
       const left = p ? p.qty - p.scheduled : Number(it?.quantity ?? 0);
       if (!allowOver && qty > left + 1e-9) throw new UserError(`${it?.name ?? "Barang"}: sisa hanya ${left.toLocaleString("id-ID")} ${it?.unit ?? ""}.`);
@@ -443,18 +464,25 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
     const shipments = [...((inv.shipments ?? []) as unknown[]), { deliveryId, deliveryNumber: sjNumber, orderId: order!.id, poNumber: order!.number, date, createdAt: new Date().toISOString(), createdByName: me.name, items: shipped }];
     await runBatch(db, [
       ...ops,
-      pickup
-        ? db.insert(schema.deliveries).values({ id: deliveryId, number: sjNumber, orderId: order!.id, date, status: "terkirim", note: ["DIAMBIL TAMU", note].filter(Boolean).join(" · "), loadedAt: new Date(), departedAt: new Date(), arrivedAt: new Date(), deliveredAt: new Date(), receivedBy: String(form.get("receivedBy") ?? "").trim().slice(0, 120) || inv.customerName, createdBy: me.id })
-        : db.insert(schema.deliveries).values({ id: deliveryId, number: sjNumber, orderId: order!.id, date, status: "dijadwalkan", note, createdBy: me.id }),
+      noDriver
+        ? db.insert(schema.deliveries).values({ id: deliveryId, number: sjNumber, orderId: order!.id, date, status: "terkirim", note: deliveryNote, loadedAt: new Date(), departedAt: new Date(), arrivedAt: new Date(), deliveredAt: new Date(), receivedBy: pickup ? String(form.get("receivedBy") ?? "").trim().slice(0, 120) || inv.customerName : "", createdBy: me.id })
+        : db.insert(schema.deliveries).values({ id: deliveryId, number: sjNumber, orderId: order!.id, date, status: "dijadwalkan", driverId, vehicleId, note: deliveryNote, createdBy: me.id }),
       ...insertMany(db, schema.deliveryLines, dl),
-      db.insert(schema.deliveryHistory).values({ deliveryId, fromStatus: null, toStatus: pickup ? "terkirim" : "dijadwalkan", changedBy: me.id, note: pickup ? `Diambil tamu · surat jalan ${ud ? "U-Ditch" : "Keuangan"} dari invoice ${inv.number}` : `Surat jalan dibuat ${ud ? "U-Ditch" : "Keuangan"} dari invoice ${inv.number}` }),
+      db.insert(schema.deliveryHistory).values({
+        deliveryId, fromStatus: null, toStatus: noDriver ? "terkirim" : "dijadwalkan", changedBy: me.id,
+        note: pickup ? `Diambil tamu · surat jalan ${ud ? "U-Ditch" : "Keuangan"} dari invoice ${inv.number}`
+          : rental ? [`Sewa mobil`, rentalVendor ? `sewa dari ${rentalVendor}` : null, rentalCost ? `biaya sewa Rp ${rentalCost.toLocaleString("id-ID")}` : null, `surat jalan ${ud ? "U-Ditch" : "Keuangan"} dari invoice ${inv.number}`].filter(Boolean).join(" · ")
+          : `PO & surat jalan dibuat ${ud ? "U-Ditch" : "Keuangan"} dari invoice ${inv.number}${driver ? ` · sopir ${driver.name}${vehicle ? ` / ${vehicle.plate}` : ""} ditugaskan` : vehicle ? ` · armada ${vehicle.plate}` : ""}`,
+      }),
       db.update(schema.salesInvoices).set({ orderId: order!.id, orderPoNumber: order!.number, shipments, updatedAt: new Date() }).where(eq(schema.salesInvoices.id, inv.id)),
-      pickup ? null : notificationOp(db, "umum", deliveryId, ud ? "Surat jalan U-Ditch baru perlu ditugaskan sopir" : "Surat jalan baru perlu ditugaskan sopir", `${sjNumber} · ${inv.customerName} · invoice ${inv.number}`),
+      noDriver || driverId ? null : notificationOp(db, "umum", deliveryId, ud ? "Surat jalan U-Ditch baru perlu ditugaskan sopir" : "Surat jalan baru perlu ditugaskan sopir", `${sjNumber} · ${inv.customerName} · invoice ${inv.number}`),
     ]);
-    // Stok berkurang saat surat jalan dibuat (dikirim maupun diambil tamu).
+    // Stok berkurang saat surat jalan dibuat (dikirim, diambil tamu, maupun sewa mobil).
     await repostDelivery(db, deliveryId, me.id);
-    if (pickup) await refreshOrderStatus(db, order!.id);
-    await logActivity(me, { action: "keuangan.surat_jalan_dari_invoice", label: "Membuat surat jalan dari invoice", summary: `${sjNumber} dari ${inv.number}` });
+    if (noDriver) await refreshOrderStatus(db, order!.id);
+    // Sopir yang langsung dipilih menerima push "tugas baru" (seperti penugasan dari Operasional).
+    if (driverId) await notifyDriver(db, driverId, "baru", deliveryId);
+    await logActivity(me, { action: "keuangan.surat_jalan_dari_invoice", label: "Membuat PO & surat jalan dari invoice", summary: `${sjNumber} dari ${inv.number}${pickup ? " · diambil tamu" : rental ? " · sewa mobil" : driver ? ` · sopir ${driver.name}` : ""}` });
     return { id: deliveryId, number: sjNumber };
   });
   if ("error" in res) return res;
@@ -463,7 +491,7 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
     redirect(`/anak-usaha/surat-jalan-uditch?ok=${encodeURIComponent(res.number)}`);
   }
   revalidatePath(`/akuntansi/dokumen/invoice/${invoiceId}`);
-  redirect(`/akuntansi/dokumen/surat-jalan/${res.id}?ok=1`);
+  redirect(`/akuntansi/dokumen/surat-jalan/${res.id}?ok=baru`);
 }
 
 /** Bukukan ulang semua invoice IN-IB mulai 1/12/2026 ke buku besar (setelah salin dari app kirim / bila perlu disamakan). */

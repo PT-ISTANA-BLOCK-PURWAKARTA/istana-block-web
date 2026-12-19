@@ -3,6 +3,7 @@ import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { STATUS_LABEL } from "@/components/ops/delivery/status";
 import { PageHead } from "@/components/erp/ui";
+import { DELIVERY_MODE_LABEL, deliveryModeOf } from "@/lib/erp/deliveryMode";
 import { getDb } from "@/db";
 import type { DeliveryStatus } from "@/db/erp";
 import { TanggalInput } from "@/components/erp/TanggalInput";
@@ -12,7 +13,7 @@ import { requireModule } from "@/lib/auth";
 export const metadata = { title: "Surat Jalan" };
 export const dynamic = "force-dynamic";
 
-type Row = { id: string; number: string; date: string; status: DeliveryStatus; po: string; customer: string | null; invoice: string | null; invoice_id: string | null; driver: string | null; plate: string | null; items: string | null };
+type Row = { id: string; number: string; date: string; status: DeliveryStatus; po: string; customer: string | null; invoice: string | null; invoice_id: string | null; driver: string | null; plate: string | null; items: string | null; note: string | null };
 type Note = { id: string; issuer: string; number: string; note_date: string; customer_name: string; po_number: string | null; driver_name: string | null; plate: string | null; pickup: number };
 
 export default async function DaftarSuratJalan({ searchParams }: { searchParams: Promise<{ q?: string; bulan?: string; dari?: string; sampai?: string; tab?: string; status?: string }> }) {
@@ -23,7 +24,7 @@ export default async function DaftarSuratJalan({ searchParams }: { searchParams:
   const term = `%${(sp.q ?? "").trim()}%`;
   const tab = sp.tab === "arsip" ? "arsip" : "sj";
   const rows = tab === "sj" ? await db.all<Row>(sql`
-    select d.id, d.number, d.date, d.status, o.number po, c.name customer, si.number invoice, si.id invoice_id, dr.name driver, v.plate,
+    select d.id, d.number, d.date, d.status, o.number po, c.name customer, si.number invoice, si.id invoice_id, dr.name driver, v.plate, d.note,
       (select group_concat(coalesce(i.name, ol.description) || ' ' || dl.qty || ' ' || ol.unit, ' · ') from ops_delivery_lines dl join ops_order_lines ol on ol.id = dl.order_line_id left join fin_items i on i.id = dl.item_id where dl.delivery_id = d.id) items
     from ops_deliveries d join ops_orders o on o.id = d.order_id left join fin_contacts c on c.id = o.contact_id
     left join ops_sales_invoices si on si.order_id = o.id left join ops_drivers dr on dr.id = d.driver_id left join ops_vehicles v on v.id = d.vehicle_id
@@ -37,7 +38,7 @@ export default async function DaftarSuratJalan({ searchParams }: { searchParams:
   const waiting = rows.filter((r) => r.status === "dijadwalkan" && !r.driver).length;
   return (
     <>
-      <PageHead title="Surat Jalan" sub="Alur: invoice → surat jalan (barang keluar per mobil) → penugasan sopir oleh Operasional">
+      <PageHead title="Surat Jalan" sub="Alur: invoice → Buat PO & sopir (PO, surat jalan & tugas sopir sekaligus; diambil tamu / sewa mobil langsung selesai). Ubah surat jalan = tugas sopir ikut berubah.">
         <Link href="/akuntansi/dokumen/invoice" className="btn btn-blue btn-sm">+ Dari invoice</Link>
       </PageHead>
       <nav className="zt-tabs">
@@ -53,7 +54,7 @@ export default async function DaftarSuratJalan({ searchParams }: { searchParams:
       </form>
       {tab === "sj" ? (
         <>
-          {waiting > 0 && <p className="alert">{waiting} surat jalan menunggu penugasan sopir oleh Operasional.</p>}
+          {waiting > 0 && <p className="alert">{waiting} surat jalan menunggu penugasan sopir — tugaskan dari halaman surat jalan atau Operasional.</p>}
           <div className="admin-table">
             <table>
               <thead><tr><th>No. surat jalan</th><th>Tanggal</th><th>Pelanggan</th><th>Invoice</th><th>Barang</th><th>Sopir / armada</th><th>Status</th></tr></thead>
@@ -65,7 +66,7 @@ export default async function DaftarSuratJalan({ searchParams }: { searchParams:
                     <td>{r.customer ?? "-"}</td>
                     <td>{r.invoice_id ? <Link href={`/akuntansi/dokumen/invoice/${r.invoice_id}`}>{r.invoice}</Link> : "-"}</td>
                     <td className="small">{r.items ?? "-"}</td>
-                    <td>{r.driver ? `${r.driver}${r.plate ? ` · ${r.plate}` : ""}` : <span className="muted">Belum ditugaskan</span>}</td>
+                    <td>{deliveryModeOf(r.note) !== "kirim" ? <span className="muted">{DELIVERY_MODE_LABEL[deliveryModeOf(r.note)]}</span> : r.driver ? `${r.driver}${r.plate ? ` · ${r.plate}` : ""}` : <span className="muted">Belum ditugaskan</span>}</td>
                     <td><span className={`badge badge-${r.status}`}>{STATUS_LABEL[r.status] ?? r.status}</span></td>
                   </tr>
                 ))}

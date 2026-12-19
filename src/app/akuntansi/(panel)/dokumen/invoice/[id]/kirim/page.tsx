@@ -1,4 +1,5 @@
-// Buat surat jalan dari invoice (Keuangan). Alur: invoice → surat jalan (barang keluar per mobil) → penugasan sopir (Operasional).
+// "Buat PO & sopir" dari invoice (Keuangan) — sama dengan app kirim (19/12/2026): PO + surat jalan + tugas sopir sekaligus.
+// Dikirim sopir kita (sopir & kendaraan boleh langsung dipilih atau nanti), diambil tamu, atau kita sewa mobil (langsung selesai).
 import { asc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { DeliveryFromInvoiceForm, type DeliveryRow } from "@/components/erp/DeliveryFromInvoiceForm";
@@ -9,8 +10,10 @@ import { orderProgress } from "@/lib/erp/orders";
 import type { InvoiceLine } from "@/lib/erp/salesInvoice";
 import { parseSetName } from "@/lib/erp/uditchSet";
 import { today } from "@/lib/erp/util";
+import { isServiceName } from "@/lib/erp/services";
+import { assignOptions } from "@/lib/ops/assignOptions";
 
-export const metadata = { title: "Surat jalan dari invoice" };
+export const metadata = { title: "Buat PO & sopir" };
 export const dynamic = "force-dynamic";
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -34,22 +37,27 @@ export default async function KirimDariInvoice({ params }: { params: Promise<{ i
     const n = norm(name);
     return (catalog.find((c) => norm(c.name) === n) ?? catalog.find((c) => n.includes(norm(c.name)) && norm(c.name).length > 3) ?? catalog.find((c) => norm(c.name).includes(n) && n.length > 3))?.id ?? "";
   };
-  const rows: DeliveryRow[] = items.map((it, index) => {
+  // Baris jasa / ongkos (mis. jasa bongkar, ongkos kirim) tidak ikut dimuat — tidak ditampilkan (19/12/2026, sama dengan app kirim).
+  const rows: DeliveryRow[] = items.flatMap((it, index) => {
+    if (isServiceName(it.name)) return [];
     const ol = lines.find((l) => l.sort === index);
     const p = ol ? prog.find((x) => x.id === ol.id) : undefined;
-    return { index, name: it.name, unit: it.unit, quantity: Number(it.quantity) || 0, scheduled: p?.scheduled ?? 0, itemId: ol?.itemId ?? guess(it.name), fixedItem: ol ? (catalog.find((c) => c.id === ol.itemId)?.name ?? p?.name ?? "-") : null };
+    return [{ index, name: it.name, unit: it.unit, quantity: Number(it.quantity) || 0, scheduled: p?.scheduled ?? 0, itemId: ol?.itemId ?? guess(it.name), fixedItem: ol ? (catalog.find((c) => c.id === ol.itemId)?.name ?? p?.name ?? "-") : null }];
   });
+  const { drivers, vehicles } = await assignOptions(db);
   return (
     <>
       <BackLink href={`/akuntansi/dokumen/invoice/${inv.id}`}>{inv.number}</BackLink>
-      <PageHead title="Buat surat jalan" sub={`${inv.customerName} · invoice ${inv.number}${live ? ` · PO pengiriman ${live.number}` : ""}`} />
-      <p className="small muted">Setelah disimpan, surat jalan masuk ke Operasional untuk <b>penugasan sopir &amp; armada</b>. Stok barang keluar sesuai isi surat jalan ini.</p>
+      <PageHead title="Buat PO & sopir" sub={`${inv.customerName} · invoice ${inv.number}${live ? ` · PO pengiriman ${live.number}` : ""}`} />
+      <p className="small muted">Sekali simpan: <b>PO, surat jalan &amp; tugas sopir</b> jadi. Sopir boleh dipilih sekarang atau nanti (dari surat jalan / Operasional). Diambil tamu &amp; sewa mobil langsung selesai tanpa tugas sopir. Stok barang keluar sesuai isi surat jalan ini.</p>
       <DeliveryFromInvoiceForm
         invoiceId={inv.id}
         rows={rows}
         items={catalog.map((c) => ({ value: c.id, label: `${c.code ? `${c.code} · ` : ""}${c.name}${c.unit ? ` (${c.unit})` : ""}` }))}
         unpaid={!(inv.paidAmount ?? 0) && inv.status !== "dp" && inv.status !== "lunas"}
         defaults={{ date: today(), address: live?.address || inv.customerAddress || "", mapsUrl: live?.mapsUrl ?? "", siteContact: live?.siteContact || inv.customerPhone || "" }}
+        drivers={drivers}
+        vehicles={vehicles}
       />
     </>
   );

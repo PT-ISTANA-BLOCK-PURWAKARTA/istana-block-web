@@ -29,7 +29,7 @@ export default async function SuratJalanUditch({ searchParams }: { searchParams:
   return (
     <ZahirPage
       title="Surat Jalan U-Ditch"
-      sub="PT. Istana Block · U-Ditch — dibuat dari Invoice U-Ditch (tombol Buat surat jalan). Penugasan sopir & armada di Operasional; stok keluar saat truk berangkat, tanpa jurnal IB."
+      sub="PT. Istana Block · U-Ditch — dibuat dari Invoice U-Ditch (tombol Buat PO & sopir). Penugasan sopir & armada di Operasional; stok keluar saat truk berangkat, tanpa jurnal IB."
       hub="/anak-usaha/menu/uditch"
       actions={<Link href="/anak-usaha/invoice-uditch" className="btn btn-blue btn-sm">Invoice U-Ditch</Link>}
     >

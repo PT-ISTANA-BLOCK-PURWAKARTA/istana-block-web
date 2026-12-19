@@ -13,6 +13,8 @@ import { orderProgress } from "@/lib/erp/orders";
 import { requireModule } from "@/lib/auth";
 import { INVOICE_STATUS_LABEL, invoiceTotals, issuerOf, lineAmount, netUnitPrice, paidRows, paymentsOf, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { today } from "@/lib/erp/util";
+import { isServiceName } from "@/lib/erp/services";
+import { DELIVERY_MODE_LABEL, deliveryModeOf } from "@/lib/erp/deliveryMode";
 
 export const metadata = { title: "Invoice Penjualan" };
 export const dynamic = "force-dynamic";
@@ -39,6 +41,10 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
   // Sisa per barang (pesanan dari invoice − surat jalan yang tidak batal), seperti kotak "Kirim ke-n" app lama.
   const progress = inv.orderId ? await orderProgress(db, inv.orderId) : [];
   const items = inv.items as unknown as InvoiceLine[];
+  // "Buat PO & sopir" (19/12/2026, sama dengan app kirim) hilang bila semua barang sudah ada surat jalannya; baris jasa / ongkos tidak dihitung.
+  const orderStatus = inv.orderId ? (await db.get<{ status: string }>(sql`select status from ops_orders where id = ${inv.orderId}`))?.status : undefined;
+  const hasGoods = items.some((it) => !isServiceName(it.name) && (Number(it.quantity) || 0) > 0);
+  const canShip = inv.status !== "batal" && hasGoods && (!orderStatus || orderStatus === "batal" || progress.some((p) => p.qty - p.scheduled > 1e-9));
   const t = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
   const date = inv.invoiceDate.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
   return (
@@ -46,7 +52,7 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
       <BackLink href="/akuntansi/dokumen/invoice">Invoice Penjualan</BackLink>
       <PageHead title={inv.number} sub={`${issuerOf(inv.issuer).label} · ${inv.customerName} · ${date} · ${INVOICE_STATUS_LABEL[inv.status] ?? inv.status}`}>
         <Link href={`/akuntansi/cetak/invoice/${inv.id}`} className="btn btn-blue btn-sm">Cetak / PDF</Link>
-        {inv.status !== "batal" && <Link href={`/akuntansi/dokumen/invoice/${inv.id}/kirim`} className="btn btn-blue btn-sm">Buat surat jalan</Link>}
+        {canShip && <Link href={`/akuntansi/dokumen/invoice/${inv.id}/kirim`} className="btn btn-blue btn-sm" title="PO, surat jalan & tugas sopir sekaligus (atau diambil tamu / sewa mobil)">Buat PO &amp; sopir</Link>}
         <Link href={`/akuntansi/dokumen/invoice/baru?id=${inv.id}`} className="btn btn-ghost btn-sm">Ubah</Link>
         {inv.status === "draft" && <ActionButton action={deleteSalesInvoice.bind(null, inv.id)} label="Hapus" confirmText={`Hapus invoice ${inv.number}?${((inv.shipments ?? []) as unknown[]).length ? " Surat jalan / tugas kirim dari invoice ini ikut dihapus (stok kembali); yang sudah terkirim tidak diubah." : ""}`} className="btn btn-ghost btn-sm" />}
       </PageHead>
@@ -83,14 +89,14 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
           {deliveries.map((d, i) => (
  <div key={d.id} className={d.status === "batal" ? "is-batal" : ""}>
               <b>Kirim ke-{i + 1}</b> · <Link href={`/akuntansi/dokumen/surat-jalan/${d.id}`}><b>{d.number}</b></Link> ({STATUS_LABEL[d.status as DeliveryStatus] ?? d.status}) · {d.muatan ?? "-"}
-              {d.note?.startsWith("DIAMBIL TAMU") ? " · diambil tamu" : d.driver ? ` · ${d.driver}${d.plate ? ` / ${d.plate}` : ""}` : " · belum ditugaskan"} · {d.date}
+              {deliveryModeOf(d.note) !== "kirim" ? ` · ${DELIVERY_MODE_LABEL[deliveryModeOf(d.note)]}` : d.driver ? ` · ${d.driver}${d.plate ? ` / ${d.plate}` : ""}` : " · belum ditugaskan"} · {d.date}
               <Link href={`/akuntansi/cetak/surat-jalan/${d.id}`} target="_blank" className="inv-ship-btn">Surat jalan</Link>
               {d.status !== "batal" && <Link href={`/akuntansi/dokumen/surat-jalan/${d.id}/ubah`} className="inv-ship-btn">Ubah</Link>}
             </div>
           ))}
           {progress.map((p) => <div key={p.id} className="inv-ship-sisa">{p.name}: sisa {Math.max(0, p.qty - p.scheduled).toLocaleString("id-ID")} dari {p.qty.toLocaleString("id-ID")} {p.unit}</div>)}
         </div>
-      ) : <p className="small muted">Belum ada surat jalan. Alur: invoice → surat jalan (dikirim / diambil tamu, stok berkurang) → penugasan sopir.</p>}
+      ) : <p className="small muted">Belum ada surat jalan. Tekan <b>Buat PO &amp; sopir</b>: PO, surat jalan &amp; tugas sopir jadi sekaligus (sopir boleh dipilih nanti), atau diambil tamu / sewa mobil yang langsung selesai. Stok berkurang saat surat jalan dibuat.</p>}
       <h2 className="form-sub">Pembayaran diterima</h2>
       <p className="small muted">{inv.paidAmount ? `Tercatat ${rp(inv.paidAmount)}${paymentsOf(inv).length > 1 ? ` (${paymentsOf(inv).length}× bayar)` : ""}. Sisa ${rp(Math.max(0, t.grandTotal - inv.paidAmount))}.` : "Belum ada pembayaran tercatat."} DP boleh beberapa kali — tiap pembayaran satu baris. Status otomatis DP / Lunas.</p>
       <SalesInvoicePaymentForm id={inv.id} grandTotal={t.grandTotal} payments={paymentsOf(inv).map((p) => ({ ...p, paidAt: wibDay(new Date(p.paidAt)), method: p.method ?? null, note: p.note ?? null }))} downPayment={t.downPayment} today={today()} defaultMethod={inv.paymentMethod} />
