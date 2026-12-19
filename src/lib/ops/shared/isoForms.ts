@@ -26,7 +26,8 @@ export type IsoCode = (typeof ISO_CODES)[number];
 // ---------------------------------------------------------------------------
 
 export const LISTS = {
-  bayar: ["Cash", "Tempo"],
+  /** F-IB-01 Pembayaran per PO (pemilik 19/12/2026: "tandai lunas atau tidak"; sebelumnya Cash/Tempo). */
+  bayar: ["Lunas", "Belum lunas"],
   lini: ["Paving Block", "Precast", "Genteng Beton", "Buis Beton", "Lainnya"],
   sesuai3: ["Sesuai", "Tidak Sesuai", "Perlu Perbaikan"],
   jenisUji: ["Serapan Air", "Kuat Tekan"],
@@ -221,13 +222,13 @@ export const ISO_FORMS: IsoForm[] = [
     code: "F-IB-01", title: "DATA PELANGGAN (PROYEK, MATERIAL, RETAIL)", short: "Data pelanggan", fileName: "F-IB-01 Data Pelanggan.xlsx",
     clause: "8.2", procedure: "PM-IB-08.02, 08.03", replaces: "Form Data Pelanggan - 3 sheet (Proyek, Material, Retail)",
     dateKey: "tanggal", numberLabel: "No", inputRoles: OFFICE,
-    app: { page: "/", pageLabel: "Ringkasan (PO)", note: "Satu baris per PO. Pembayaran cukup diisi sekali per pelanggan — PO berikutnya mengikuti otomatis." },
+    app: { page: "/", pageLabel: "Ringkasan (PO)", note: "Satu baris per PO. Pembayaran (Lunas / Belum lunas) otomatis dari invoice, faktur atau surat jalan PO — PO tanpa data bayar bisa ditandai lewat Lengkapi." },
     columns: [
       { key: "tanggal", label: "Tanggal", type: "date", required: true },
       { key: "nama", label: "Nama Perusahaan / Toko / Customer", type: "text", required: true, width: 28 },
       { key: "alamat", label: "Alamat / Lokasi", type: "text", width: 30 },
       { key: "produk", label: "Jenis Produk", type: "text", width: 26 },
-      { key: "bayar", label: "Pembayaran", type: "select", options: LISTS.bayar, supplement: true },
+      { key: "bayar", label: "Pembayaran", type: "select", options: LISTS.bayar, supplement: true, hint: "Otomatis: PO dari invoice mengikuti status invoice (DP = belum lunas); PO dari faktur / surat jalan mengikuti status bayarnya. Tandai sendiri bila belum ada data atau sudah dibayar di luar invoice." },
       { key: "pic", label: "PIC / Kontak", type: "text" },
       { key: "hp", label: "No. HP", type: "text" },
       { key: "keterangan", label: "Keterangan", type: "text", supplement: true, width: 28 },

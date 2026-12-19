@@ -184,8 +184,34 @@ type AppPage = { rows: IsoRow[]; hasMore: boolean };
 
 const NOT_ORDERS: OrderStatus[] = ["batal", "draft"];
 
-/** Status bayar PO (dibaca dari Zahir) -> pilihan form: tempo = Tempo, lunas/belum lunas (cash/COD) = Cash. */
-const payChoice = (status: string | null) => (status === "tempo" ? "Tempo" : status === "lunas" || status === "belum_lunas" ? "Cash" : null);
+type LinkedInvoice = { number: string; status: string };
+
+/** Invoice (bukan batal) yang membuat PO: ops_sales_invoices.order_id (PO terakhir) atau salah satu shipments[].orderId (tiap kirim). */
+async function invoicesByOrder(db: OpsDb, orderIds: string[]) {
+  const map = new Map<string, LinkedInvoice[]>();
+  if (!orderIds.length) return map;
+  const wanted = new Set(orderIds);
+  const si = schema.salesInvoices;
+  const list = await db.select({ number: si.number, status: si.status, orderId: si.orderId, shipments: si.shipments }).from(si)
+    .where(and(sql`${si.status} <> 'batal'`, sql`(${si.orderId} is not null or ${si.shipments} <> '[]')`));
+  for (const inv of list) {
+    // orderId di shipments kadang angka (data pindahan app kirim), kadang teks — samakan ke teks.
+    const fromShipments = ((inv.shipments ?? []) as { orderId?: unknown }[]).map((s) => (typeof s?.orderId === "number" ? String(s.orderId) : s?.orderId));
+    const ids = new Set([inv.orderId, ...fromShipments].filter((id): id is string => typeof id === "string" && wanted.has(id)));
+    for (const id of ids) map.set(id, [...(map.get(id) ?? []), { number: inv.number, status: inv.status }]);
+  }
+  return map;
+}
+
+/**
+ * F-IB-01 Pembayaran per PO: "Lunas" / "Belum lunas" (pemilik 19/12/2026 "tandai lunas atau tidak"; sama dengan app kirim).
+ * Urutan: invoice yang membuat PO (status terkini; DP = belum lunas) → tanda manual kantor (Lengkapi) → status bayar faktur / surat jalan Zahir saat PO dibuat.
+ */
+function paymentOf(linked: LinkedInvoice[], manual: unknown, snapshot: string | null) {
+  if (linked.length) return linked.every((inv) => inv.status === "lunas") ? "Lunas" : "Belum lunas";
+  if (manual === "Lunas" || manual === "Belum lunas") return manual;
+  return snapshot === "lunas" ? "Lunas" : snapshot === "belum_lunas" || snapshot === "tempo" ? "Belum lunas" : null;
+}
 
 /** F-IB-01: satu baris per PO (bukan draf/batal). */
 async function customerRows(db: OpsDb, range: DayRange, page: Page): Promise<AppPage> {
@@ -204,7 +230,7 @@ async function customerRows(db: OpsDb, range: DayRange, page: Page): Promise<App
   const rows = list.slice(0, page.limit);
   const orderIds = rows.map((r) => r.id);
   const contactIds = [...new Set(rows.map((r) => r.contactId))];
-  const [lines, firsts, extra] = await Promise.all([
+  const [lines, firsts, extra, linkedInvoices] = await Promise.all([
     inChunks(orderIds, (part) =>
       db.select({ orderId: schema.orderLines.orderId, description: schema.orderLines.description, name: schema.items.name, sort: schema.orderLines.sort })
         .from(schema.orderLines).leftJoin(schema.items, eq(schema.items.id, schema.orderLines.itemId))
@@ -213,15 +239,23 @@ async function customerRows(db: OpsDb, range: DayRange, page: Page): Promise<App
     inChunks(contactIds, (part) =>
       db.select({ contactId: o.contactId, first: sql<string>`min(${o.date})` }).from(o).where(and(inArray(o.contactId, part), notInArray(o.status, NOT_ORDERS))).groupBy(o.contactId),
     ),
-    supplementsFor(db, "F-IB-01", [...orderIds.map((id) => `order:${id}`), ...contactIds.map((id) => `customer:${id}`)]),
+    supplementsFor(db, "F-IB-01", orderIds.map((id) => `order:${id}`)),
+    invoicesByOrder(db, orderIds),
   ]);
   const firstOrder = new Map(firsts.map((r) => [r.contactId, r.first]));
   const form = FORM_BY_CODE["F-IB-01"], day = todayWib();
   return {
     hasMore: list.length > page.limit,
     rows: rows.map((row) => {
-      const customer = extra.get(`customer:${row.contactId}`) ?? {}, order = extra.get(`order:${row.id}`) ?? {};
+      const order = extra.get(`order:${row.id}`) ?? {};
       const repeat = row.date > (firstOrder.get(row.contactId) ?? row.date);
+      const linked = linkedInvoices.get(row.id) ?? [];
+      // Nomor invoice di keterangan hanya bila belum disebut di catatan PO; DP selalu disebut (alasan "Belum lunas").
+      const invoiceNotes = linked.flatMap((inv) => {
+        const named = (row.note ?? "").includes(inv.number);
+        if (inv.status === "dp") return [named ? "Sudah DP" : `Invoice ${inv.number} (sudah DP)`];
+        return named ? [] : [`Invoice ${inv.number}`];
+      });
       const produk = lines
         .filter((l) => l.orderId === row.id)
         .map((l) => {
@@ -235,10 +269,10 @@ async function customerRows(db: OpsDb, range: DayRange, page: Page): Promise<App
         nama: row.company || row.name,
         alamat: row.address || null,
         produk: produk || null,
-        bayar: customer.bayar ?? payChoice(row.paymentStatus),
+        bayar: paymentOf(linked, order.bayar, row.paymentStatus),
         pic: row.siteContact || row.name,
         hp: row.phone || null,
-        keterangan: order.keterangan ?? joinText([`PO ${row.number}`, repeat ? "Repeat order" : "Pelanggan baru", row.note]),
+        keterangan: order.keterangan ?? joinText([`PO ${row.number}`, ...invoiceNotes, repeat ? "Repeat order" : "Pelanggan baru", row.note]),
       }, day);
     }),
   };

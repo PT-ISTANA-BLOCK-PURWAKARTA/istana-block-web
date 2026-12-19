@@ -195,12 +195,11 @@ export async function saveIsoSupplement(db: DB, me: CurrentUser, input: { code: 
   if (cut < 0 || prefix !== SUPPLEMENT_PREFIX[form.code] || !id) throw new UserError("Baris tidak dikenal.");
   const who = me.name;
   if (form.code === "F-IB-01") {
-    const [order] = await db.select({ contactId: schema.orders.contactId, date: schema.orders.date }).from(schema.orders).where(eq(schema.orders.id, id)).limit(1);
+    const [order] = await db.select({ date: schema.orders.date }).from(schema.orders).where(eq(schema.orders.id, id)).limit(1);
     if (!order) throw new UserError("PO tidak ditemukan.");
-    // Pembayaran berlaku untuk pelanggan (semua PO-nya); keterangan per PO. Tipe pelanggan & nama proyek dihapus (pemilik 19/12/2026).
+    // Pembayaran (Lunas / Belum lunas) & keterangan per PO (pemilik 19/12/2026). PO dari invoice tetap mengikuti status invoice.
     await runBatch(db, await supplementOps(db, form.code, [
-      { sourceKey: `customer:${order.contactId}`, recordDate: order.date, data: { bayar: values.bayar ?? null } },
-      { sourceKey: `order:${id}`, recordDate: order.date, data: { keterangan: values.keterangan ?? null } },
+      { sourceKey: `order:${id}`, recordDate: order.date, data: { bayar: values.bayar ?? null, keterangan: values.keterangan ?? null } },
     ], who));
     return;
   }
