@@ -1300,6 +1300,7 @@ table.sj td { border: 1px solid var(--doc); padding: 3px 5px; font-size: 12px; v
 .sjgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 table.sj.items tbody td { border-top: none; border-bottom: none; } table.sj.items tbody tr:last-child td { border-bottom: 1px solid var(--doc); } table.sj.items tr.empty td { height: 18px; }
 .sjitemswrap { position: relative; }
+.sjitemswrap .lunas-stamp { position: absolute; right: 10%; top: 50%; transform: translateY(-50%) rotate(-14deg); opacity: .86; mix-blend-mode: multiply; pointer-events: none; z-index: 1; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .sjnote { border: 1px solid var(--doc); padding: 3px 6px; font-size: 10.5px; line-height: 1.35; }
 table.signs6 th { width: 16.66%; } table.signs6 td { height: 70px; text-align: center; vertical-align: bottom; }
 table.signs6 img { max-height: 44px; max-width: 100%; display: block; margin: 0 auto; }

@@ -1,6 +1,7 @@
 // Surat jalan format Zahir (sama seperti app lama): tanpa harga, sopir & nomor polisi, 6 kotak tanda tangan
 // (Hormat Kami / Sopir / Control Qty 1 & 2 / Cek Security / Penerima). Dua lembar: LEMBAR ASLI (biru) & LEMBAR COPY (abu).
 import { A5Page } from "@/components/erp/A5Page";
+import { LunasStamp, stampKindOf } from "@/components/erp/LunasStamp";
 import { PrintButton } from "@/components/erp/PrintButton";
 
 export type SuratJalanData = {
@@ -34,7 +35,8 @@ export function SuratJalanSheet({ data, kop, back, printedBy }: { data: SuratJal
         <table className="sj"><thead><tr><th>Catatan</th></tr></thead><tbody><tr><td className="tall pre">{data.note ?? ""}</td></tr></tbody></table>
       </div>
       <div className="sjitemswrap">
-        {data.paid && <div className="istamp"><b>LUNAS</b></div>}
+        {/* Berkop IB / U-Ditch / IBN → cap LUNAS bulat berlogo; tanpa kop (polos) & Ekspedisi → cap kotak biasa (pemilik 20/12/2026). */}
+        {data.paid && (kop && stampKindOf(data.issuer) ? <LunasStamp kind={stampKindOf(data.issuer)!} date={null} uid={copy ? "sj-copy" : "sj-asli"} size={112} /> : <div className="istamp"><b>LUNAS</b></div>)}
         <table className="sj items">
           <thead><tr><th style={{ width: 60 }}>Qty</th><th style={{ width: 70 }}>Satuan</th><th>Nama Barang</th><th style={{ width: "30%" }}>Keterangan</th></tr></thead>
           <tbody>

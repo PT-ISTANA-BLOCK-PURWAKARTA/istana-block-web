@@ -98,7 +98,8 @@ export default async function CetakInvoice({ params, searchParams }: { params: P
         </div>
         <div>
         <div className="itotalwrap">
-          {inv.status === "lunas" && (stampKind ? <LunasStamp kind={stampKind} date={paidDay} uid={label} /> : <div className="istamp"><b>LUNAS</b>{paidDay && <small>{paidDay}</small>}</div>)}
+          {/* Cap bulat berlogo hanya bila dicetak dengan kop; tanpa kop → cap kotak biasa (pemilik 20/12/2026). */}
+          {inv.status === "lunas" && (stampKind && !noKop ? <LunasStamp kind={stampKind} date={paidDay} uid={label} /> : <div className="istamp"><b>LUNAS</b>{paidDay && <small>{paidDay}</small>}</div>)}
           <table className="itotal"><tbody>{totals.map(([l, v]) => <tr key={l} className={l === "Grand Total" || l === "Sisa" ? "strong" : ""}><td>{l}</td><td className="r">{rp(v)}</td></tr>)}</tbody></table>
         </div>
         </div>
