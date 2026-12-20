@@ -47,7 +47,7 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
     setItem(i, { name: s?.name ?? name, ...(s ? { unit: s.unit } : {}) });
   };
   // Pilihan barang (07/12/2026): nama tidak diketik — pilih barang & varian dari daftar stok, Set U-Ditch LD/HD,
-  // atau "Bukan dari stok barang" lalu ketik nama sendiri. Grade B / Reject dipilih saat surat jalan, bukan di invoice.
+  // atau "Bukan dari stok barang" lalu ketik nama sendiri. Grade B / Reject juga bisa dipilih di invoice (20/12/2026).
   const [manual, setManual] = useState<Set<number>>(() => new Set(f.items.map((it, i) => (it.name.trim() && !stockBy.has(it.name.trim().toLowerCase()) && !parseSetName(it.name) ? i : -1)).filter((i) => i >= 0)));
   const sellable = (stockItems ?? []).filter((s) => !isGradeVariant(s.name));
   // Jasa pemasangan per produk + ongkos kirim / bongkar (sama dengan app kirim, 15/12/2026).
@@ -56,6 +56,8 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
     ...sellable.map((s) => ({ value: s.name, label: gradeLabel(s.name), hint: `stok ${s.stock.toLocaleString("id-ID")} ${s.unit}`, group: "Barang stok" })),
     ...sellable.filter((s) => /^u-?ditch\s+\d/i.test(s.name)).flatMap((s) => (["LD", "HD"] as const).map((g) => ({ value: setName(s.name, g), label: setName(s.name, g), group: "Set U-Ditch (1 U-Ditch + 2 Cover)" }))),
     ...SERVICES.map((j) => ({ value: `${SERVICE_PREFIX}${j.name}`, label: j.name, hint: `per ${j.unit}`, group: "Jasa" })),
+    // Grade B & Reject bisa dijual langsung dari invoice (pemilik 20/12/2026, sama dengan app kirim): mengurangi stok varian itu saat dikirim.
+    ...(stockItems ?? []).filter((s) => isGradeVariant(s.name)).map((s) => ({ value: s.name, label: s.name, hint: `stok ${s.stock.toLocaleString("id-ID")} ${s.unit}`, group: "Grade B & Reject" })),
     { value: MANUAL, label: "Bukan dari stok barang (ketik nama sendiri)", group: "Lainnya" },
   ];
   const pickValue = (i: number, it: InvoiceFormValue["items"][number]) => (manual.has(i) ? MANUAL : it.name);

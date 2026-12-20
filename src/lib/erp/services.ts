@@ -5,6 +5,10 @@ export type ServicePick = { name: string; unit: string };
 export const FIXED_SERVICES: ServicePick[] = [
   { name: "Jasa pemasangan kanstin", unit: "m" },
   { name: "Jasa pemasangan paving", unit: "m²" },
+  // Pekerjaan tanah & dasar paving (pemilik 20/12/2026, sama dengan app kirim).
+  { name: "Jasa pengupasan tanah", unit: "LS" },
+  { name: "Jasa pemasangan paving — base course", unit: "mobil" },
+  { name: "Jasa buang tanah", unit: "mobil" },
   { name: "Ongkos kirim", unit: "rit" },
   { name: "Ongkos bongkar", unit: "rit" },
 ];
