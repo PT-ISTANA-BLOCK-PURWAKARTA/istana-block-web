@@ -7,7 +7,9 @@ import { notFound, redirect } from "next/navigation";
 import { ActionButton } from "@/components/erp/ActionButton";
 import { SalesInvoicePaymentForm } from "@/components/erp/SalesInvoiceForm";
 import { BackLink, PageHead } from "@/components/erp/ui";
-import { deleteSalesInvoice, setSalesInvoiceStatus } from "@/app/akuntansi/actions/documents";
+import { deleteInvoiceTermin, deleteSalesInvoice, setSalesInvoiceStatus } from "@/app/akuntansi/actions/documents";
+import { InvoiceTerminForm, type TerminFormValue } from "@/components/erp/InvoiceTerminForm";
+import { quotationTerminPlan, terminLabel, terminPercent, terminRows } from "@/lib/erp/termin";
 import { getDb, schema } from "@/db";
 import { orderProgress } from "@/lib/erp/orders";
 import { requireModule } from "@/lib/auth";
@@ -22,7 +24,7 @@ export const dynamic = "force-dynamic";
 const rp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
 const pct = (v: number) => `${v.toLocaleString("id-ID", { maximumFractionDigits: 2 })}%`;
 
-export default async function InvoiceDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
+export default async function InvoiceDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; t?: string; ubahTermin?: string }> }) {
   await requireModule("keuangan");
   const { id } = await params;
   const sp = await searchParams;
@@ -56,7 +58,7 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
         <Link href={`/akuntansi/dokumen/invoice/baru?id=${inv.id}`} className="btn btn-ghost btn-sm">Ubah</Link>
         {inv.status === "draft" && <ActionButton action={deleteSalesInvoice.bind(null, inv.id)} label="Hapus" confirmText={`Hapus invoice ${inv.number}?${((inv.shipments ?? []) as unknown[]).length ? " Surat jalan / tugas kirim dari invoice ini ikut dihapus (stok kembali); yang sudah terkirim tidak diubah." : ""}`} className="btn btn-ghost btn-sm" />}
       </PageHead>
-      {sp.ok && <p className="alert alert-ok">{sp.ok === "bayar" ? "Pembayaran tersimpan." : "Invoice tersimpan."}</p>}
+      {sp.ok && sp.ok !== "termin" && <p className="alert alert-ok">{sp.ok === "bayar" ? "Pembayaran tersimpan." : "Invoice tersimpan."}</p>}
       <p className="small">
         Ubah status: {Object.entries(INVOICE_STATUS_LABEL).filter(([k]) => k !== inv.status).map(([k, l]) => <ActionButton key={k} action={setSalesInvoiceStatus.bind(null, inv.id, k)} label={l} className="link-btn" />)}
         {q && <> · Dari penawaran <Link href={`/akuntansi/dokumen/penawaran/${q.id}`}>{q.number}</Link></>}
@@ -97,6 +99,42 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
           {progress.map((p) => <div key={p.id} className="inv-ship-sisa">{p.name}: sisa {Math.max(0, p.qty - p.scheduled).toLocaleString("id-ID")} dari {p.qty.toLocaleString("id-ID")} {p.unit}</div>)}
         </div>
       ) : <p className="small muted">Belum ada surat jalan. Tekan <b>Buat PO &amp; sopir</b>: PO, surat jalan &amp; tugas sopir jadi sekaligus (sopir boleh dipilih nanti), atau diambil tamu / sewa mobil yang langsung selesai. Stok berkurang saat surat jalan dibuat.</p>}
+      <h2 className="form-sub">Pengajuan pembayaran termin</h2>
+      {(() => {
+        // Termin 1 = uang muka invoice; termin ke-2 dst. persen diatur (20/12/2026, sama dengan app kirim). Status invoice tidak berubah.
+        const plan = quotationTerminPlan(q?.terms as { label: string; lines: string }[] | undefined);
+        const rows = terminRows(inv, t);
+        const paid = Math.min(t.grandTotal, inv.paidAmount ?? 0);
+        const nextNo = Math.max(0, ...rows.map((r) => r.no)) + 1;
+        const used = rows.reduce((s, r) => s + r.amount, 0);
+        const editing = rows.find((r) => !r.fromDownPayment && r.no === Number(sp.ubahTermin));
+        const planned = plan.find((p) => p.no === nextNo);
+        const restPct = t.grandTotal ? Math.max(0, Math.round(((t.grandTotal - used) / t.grandTotal) * 10000) / 100) : 0;
+        const initial: TerminFormValue = editing
+          ? { original: editing.no, no: editing.no, mode: editing.percent === null ? "nominal" : "persen", percent: editing.percent === null ? "" : String(editing.percent).replace(".", ","), amount: String(editing.amount), requestedAt: editing.requestedAt, label: editing.label ?? "", note: editing.note ?? "" }
+          : { no: nextNo, mode: "persen", percent: String(planned?.percent ?? restPct).replace(".", ","), amount: "", requestedAt: today(), label: planned?.label ?? "", note: "" };
+        let cumulative = 0;
+        return (
+          <>
+            {plan.length > 0 && <p className="small muted">Syarat di surat penawaran: {plan.map((p) => `${p.no}. ${p.label}${p.percent !== null ? ` ${pct(p.percent)}` : ""}`).join(" · ")}</p>}
+            {rows.length > 0 && (
+              <div className="admin-table"><table>
+                <thead><tr><th>Termin</th><th>Uraian</th><th className="num">Persen</th><th className="num">Jumlah</th><th>Status</th><th /></tr></thead>
+                <tbody>{rows.map((r) => {
+                  const before = cumulative; cumulative += r.amount;
+                  const state = paid >= cumulative - 1 ? "Sudah dibayar" : paid > before ? `Dibayar sebagian (kurang ${rp(cumulative - paid)})` : "Belum dibayar";
+                  return <tr key={r.no}><td>Ke-{r.no}</td><td>{terminLabel(r, plan)}<div className="small muted">{r.fromDownPayment ? "dari uang muka di invoice" : `diajukan ${r.requestedAt.split("-").reverse().join("/")}${r.byName ? ` · ${r.byName}` : ""}`}{r.note ? ` · ${r.note}` : ""}</div></td><td className="num">{pct(terminPercent(r, t.grandTotal))}</td><td className="num">{rp(r.amount)}</td><td>{state}</td>
+                    <td><Link href={`/akuntansi/cetak/invoice/${inv.id}/termin/${r.no}`} className="link-btn">Cetak</Link>{!r.fromDownPayment && <> · <Link href={`?ubahTermin=${r.no}#termin`} className="link-btn">Ubah</Link> · <ActionButton action={deleteInvoiceTermin.bind(null, inv.id, r.no)} label="Hapus" confirmText={`Hapus pengajuan termin ke-${r.no} (${rp(r.amount)})?`} className="link-btn" /></>}</td></tr>;
+                })}</tbody>
+                <tfoot><tr><td colSpan={3} className="num">Total termin</td><td className="num">{rp(used)}</td><td colSpan={2}>sisa belum diajukan <b>{rp(Math.max(0, t.grandTotal - used))}</b></td></tr></tfoot>
+              </table></div>
+            )}
+            {sp.ok === "termin" && <p className="alert alert-ok">Pengajuan termin ke-{sp.t} tersimpan. <Link href={`/akuntansi/cetak/invoice/${inv.id}/termin/${sp.t}`}>Cetak pengajuan</Link></p>}
+            {inv.status !== "batal" && <div id="termin"><InvoiceTerminForm key={editing ? `u${editing.no}` : `b${nextNo}`} id={inv.id} grandTotal={t.grandTotal} othersByNo={Object.fromEntries(rows.map((r) => [r.no, r.amount]))} initial={initial} labelHint={terminLabel({ no: initial.no, label: null }, plan)} /></div>}
+            <p className="small muted">Pengajuan termin tidak mengubah status invoice. Bila pembayaran termin sudah diterima, catat di Pembayaran diterima.</p>
+          </>
+        );
+      })()}
       <h2 className="form-sub">Pembayaran diterima</h2>
       <p className="small muted">{inv.paidAmount ? `Tercatat ${rp(inv.paidAmount)}${paymentsOf(inv).length > 1 ? ` (${paymentsOf(inv).length}× bayar)` : ""}. Sisa ${rp(Math.max(0, t.grandTotal - inv.paidAmount))}.` : "Belum ada pembayaran tercatat."} DP boleh beberapa kali — tiap pembayaran satu baris. Status otomatis DP / Lunas.</p>
       <SalesInvoicePaymentForm id={inv.id} grandTotal={t.grandTotal} payments={paymentsOf(inv).map((p) => ({ ...p, paidAt: wibDay(new Date(p.paidAt)), method: p.method ?? null, note: p.note ?? null }))} downPayment={t.downPayment} today={today()} defaultMethod={inv.paymentMethod} />

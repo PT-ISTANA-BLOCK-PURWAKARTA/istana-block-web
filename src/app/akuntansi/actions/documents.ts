@@ -25,6 +25,7 @@ import { parseSetName } from "@/lib/erp/uditchSet";
 import { syncUditchIncome } from "@/lib/ops/uditchIncome";
 import { LEDGER_START, syncAllInvoiceLedger, syncInvoiceLedger } from "@/lib/erp/invoiceLedger";
 import { isServiceName } from "@/lib/erp/services";
+import { terminRows, type InvoiceTermin } from "@/lib/erp/termin";
 import { parseDeliveryMode, PICKUP_TAG, RENTAL_TAG } from "@/lib/erp/deliveryMode";
 
 /** Pembukuan invoice: U-Ditch / IBN → buku kas Lina / Kas IBN; IN-IB → buku besar IB (mulai 1/12/2026, lihat invoiceLedger.ts). */
@@ -305,6 +306,63 @@ export async function recordSalesInvoicePayment(_prev: FormState, form: FormData
   if ("error" in res) return res;
   revalidatePath(`${invoiceBase(issuer)}/${id}`);
   redirect(`${invoiceBase(issuer)}/${id}?ok=bayar`);
+}
+
+/**
+ * Pengajuan pembayaran termin (20/12/2026, sama dengan app kirim): simpan / ubah satu termin. Nomor termin unik;
+ * jumlah semua termin (termasuk uang muka sebagai termin 1) tidak boleh melebihi grand total. Status invoice tidak berubah.
+ */
+export async function saveInvoiceTermin(_prev: FormState, form: FormData): Promise<FormState> {
+  const id = String(form.get("id") ?? "");
+  const issuer = await issuerOfInvoice(id);
+  let no = 0;
+  const res = await guard(async () => {
+    const me = await invoiceEditor(issuer);
+    const db = await getDb();
+    const inv = await db.query.salesInvoices.findFirst({ where: eq(schema.salesInvoices.id, id) });
+    if (!inv) throw new UserError("Invoice tidak ditemukan.");
+    if (inv.status === "batal") throw new UserError("Invoice batal tidak bisa diajukan termin.");
+    no = Number(form.get("no"));
+    const original = Number(form.get("original") ?? 0) || null;
+    if (!Number.isInteger(no) || no < 1 || no > 20) throw new UserError("Isi nomor termin 1–20.");
+    const day = String(form.get("requestedAt") ?? "");
+    if (!isDate(day)) throw new UserError("Isi tanggal pengajuan.");
+    const { grandTotal, downPayment } = invoiceTotals(inv.items as unknown as InvoiceLine[], inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
+    const mode = form.get("mode") === "nominal" ? "nominal" : "persen";
+    const percent = mode === "persen" ? Number(String(form.get("percent") ?? "").replace(",", ".")) : null;
+    if (percent !== null && (!Number.isFinite(percent) || percent <= 0 || percent > 100)) throw new UserError("Isi persen pembayaran 0–100.");
+    const amount = percent !== null ? Math.round((grandTotal * percent) / 100) : Math.round(parseRupiah(form.get("amount")));
+    if (!amount || amount <= 0) throw new UserError("Isi nominal pembayaran.");
+    const stored = (inv.termins ?? []) as InvoiceTermin[];
+    if (stored.some((t) => t.no === no && t.no !== original)) throw new UserError(`Termin ke-${no} sudah ada — ubah yang lama.`);
+    const row: InvoiceTermin = { no, percent, amount, requestedAt: day, label: String(form.get("label") ?? "").trim().slice(0, 200) || null, note: String(form.get("note") ?? "").trim().slice(0, 300) || null, byName: me.name };
+    const termins = [...stored.filter((t) => t.no !== original && t.no !== no), row].sort((a, b) => a.no - b.no);
+    const all = terminRows({ ...inv, termins }, { downPayment });
+    const sum = all.reduce((s, t) => s + t.amount, 0);
+    if (sum > grandTotal + all.length) throw new UserError(`Jumlah semua termin (Rp ${sum.toLocaleString("id-ID")}) melebihi grand total invoice (Rp ${grandTotal.toLocaleString("id-ID")}).`);
+    await db.update(schema.salesInvoices).set({ termins, updatedAt: new Date() }).where(eq(schema.salesInvoices.id, id));
+    await logActivity(me, { action: "keuangan.invoice.termin", label: "Pengajuan pembayaran termin", summary: `${inv.number} · termin ke-${no} · Rp ${amount.toLocaleString("id-ID")}` });
+    return { ok: true };
+  });
+  if ("error" in res) return res;
+  revalidatePath(`${invoiceBase(issuer)}/${id}`);
+  redirect(`${invoiceBase(issuer)}/${id}?ok=termin&t=${no}`);
+}
+
+export async function deleteInvoiceTermin(id: string, no: number): Promise<{ ok?: string; error?: string }> {
+  const issuer = await issuerOfInvoice(id);
+  const res = await guard(async () => {
+    const me = await invoiceEditor(issuer);
+    const db = await getDb();
+    const inv = await db.query.salesInvoices.findFirst({ where: eq(schema.salesInvoices.id, id) });
+    if (!inv) throw new UserError("Invoice tidak ditemukan.");
+    const termins = ((inv.termins ?? []) as InvoiceTermin[]).filter((t) => t.no !== no);
+    await db.update(schema.salesInvoices).set({ termins, updatedAt: new Date() }).where(eq(schema.salesInvoices.id, id));
+    await logActivity(me, { action: "keuangan.invoice.termin", label: "Menghapus pengajuan termin", summary: `${inv.number} · termin ke-${no}` });
+    return { ok: `Pengajuan termin ke-${no} dihapus.` };
+  });
+  revalidatePath(`${invoiceBase(issuer)}/${id}`);
+  return res;
 }
 
 export async function deleteSalesInvoice(id: string): Promise<{ ok?: string; error?: string }> {

@@ -4,7 +4,7 @@
 // Masukan (hasil `wrangler d1 execute --json`):
 //   kirim-inv.json  = select * from invoices
 //   kirim-docs.json = select * from deliveryNotes; select * from quotations; select * from deliveryOrders
-//   web.json        = select id,name from users; select id,number,customer_name,updated_at from ops_sales_invoices;
+//   web.json        = select id,name from users; select id,number,customer_name,updated_at,termins from ops_sales_invoices;
 //                     select number from ops_delivery_notes; select number from ops_quotations; select number from ops_delivery_orders
 // Aturan anti-dobel:
 //   - Dokumen dicocokkan per NOMOR. Nomor yang sudah ada di web tidak disisipkan lagi; id tetap ("kirim_…") + INSERT OR IGNORE
@@ -34,11 +34,11 @@ const report = { invoiceBaru: 0, invoiceDiperbarui: 0, invoiceWebDibiarkan: 0, s
 
 // ---------- Invoice ----------
 const webInv = new Map(wInv.results.map((r) => [r.number, r]));
-const invCols = "id, seq, number, invoice_date, quotation_id, order_id, order_po_number, customer_name, customer_address, customer_phone, po_number, items, shipments, ppn_percent, down_payment_percent, down_payment_amount, discount_percent, discount_amount, note, bank_name, bank_account, signer_id, signer_name, status, paid_amount, paid_at, payment_method, payment_note, paid_by_name, payments, issuer, driver_name, plate, route, ship_date, created_by, created_by_name, created_at, updated_at, order_done_at, order_done_by_name, order_done_note";
+const invCols = "id, seq, number, invoice_date, quotation_id, order_id, order_po_number, customer_name, customer_address, customer_phone, po_number, items, shipments, ppn_percent, down_payment_percent, down_payment_amount, discount_percent, discount_amount, note, bank_name, bank_account, signer_id, signer_name, status, paid_amount, paid_at, payment_method, payment_note, paid_by_name, payments, issuer, driver_name, plate, route, ship_date, created_by, created_by_name, created_at, updated_at, order_done_at, order_done_by_name, order_done_note, termins";
 const invValues = (r) => [
   `kirim_${r.id}`, r.seq, r.number, sec(r.invoiceDate), null, null, r.orderPoNumber, r.customerName, r.customerAddress, r.customerPhone, r.poNumber, r.items ?? "[]", "[]",
   r.ppnPercent ?? 0, r.downPaymentPercent, r.downPaymentAmount, r.discountPercent, r.discountAmount, r.note, r.bankName, r.bankAccount, userId(r.signerName), r.signerName, r.status, r.paidAmount, sec(r.paidAt), r.paymentMethod, r.paymentNote, r.paidByName, r.payments,
-  r.issuer, r.driverName, r.plateNumber, r.route, r.shipDate, null, by(r.createdByName), sec(r.createdAt), sec(r.updatedAt), sec(r.orderDoneAt), r.orderDoneByName, r.orderDoneNote,
+  r.issuer, r.driverName, r.plateNumber, r.route, r.shipDate, null, by(r.createdByName), sec(r.createdAt), sec(r.updatedAt), sec(r.orderDoneAt), r.orderDoneByName, r.orderDoneNote, r.termins ?? "[]",
 ];
 for (const r of kInv.results) {
   const w = webInv.get(r.number);
@@ -49,7 +49,8 @@ for (const r of kInv.results) {
   }
   if (norm(w.customer_name) !== norm(r.customerName)) { report.bentrok.push(`invoice ${r.number}: web "${w.customer_name}" ≠ kirim "${r.customerName}"`); continue; }
   if (!String(w.id).startsWith("kirim_")) { report.invoiceWebDibiarkan++; continue; }
-  if (Number(w.updated_at) >= sec(r.updatedAt)) continue; // salinan sudah terbaru
+  // Salinan sudah terbaru (termin di app kirim disimpan tanpa mengubah updatedAt, jadi dibandingkan juga).
+  if (Number(w.updated_at) >= sec(r.updatedAt) && (w.termins ?? "[]") === (r.termins ?? "[]")) continue;
   const v = invValues(r);
   const cols = invCols.split(", ");
   const keep = new Set(["id", "number", "quotation_id", "order_id", "shipments", "created_by", "created_at"]);

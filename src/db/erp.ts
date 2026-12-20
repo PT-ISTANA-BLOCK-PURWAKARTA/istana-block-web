@@ -1597,6 +1597,8 @@ export const salesInvoices = sqliteTable(
     paidByName: text("paid_by_name"),
     /** Riwayat pembayaran (DP 1, DP 2, ..., pelunasan); paidAmount = jumlah semuanya. paidAt = ISO. */
     payments: text("payments", { mode: "json" }).$type<{ amount: number; paidAt: string; method?: string | null; note?: string | null; byName?: string | null }[]>(),
+    /** Pengajuan pembayaran termin (20/12/2026, migrasi 0044): termin ke-2 dst., persen diatur. Termin 1 = uang muka kecuali diganti. */
+    termins: text("termins", { mode: "json" }).$type<{ no: number; percent: number | null; amount: number; requestedAt: string; label?: string | null; note?: string | null; byName?: string | null }[]>().notNull().default(sql`'[]'`),
     issuer: text("issuer").notNull().default("ib"),
     driverName: text("driver_name"),
     plate: text("plate"),
