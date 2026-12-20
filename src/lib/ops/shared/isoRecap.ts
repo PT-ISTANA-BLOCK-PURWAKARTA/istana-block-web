@@ -103,7 +103,7 @@ export function dashboardItems(o: IsoOverview) {
     { key: "lingkungan", label: "% Lingkungan sesuai", value: share(o.environment.ok, o.environment.total), format: "percent" as const, hint: `${o.environment.total} pengukuran` },
     { key: "mesin", label: "Jadwal mesin TERLAMBAT", value: o.machine.overdueNow, format: undefined, hint: `${o.machine.soonNow} jatuh tempo ≤ 7 hari · ${o.machine.equipment} alat` },
     { key: "ncr", label: "NCR masih open", value: o.ncr.openNow, format: undefined, hint: "per hari ini" },
-    { key: "sasaran", label: "Sasaran mutu tercapai", value: objectives.reached, format: undefined, hint: `dari 30 · ${objectives.missed} belum tercapai · ${objectives.empty} belum diisi` },
+    { key: "sasaran", label: "Sasaran mutu tercapai", value: objectives.reached, format: undefined, hint: `dari ${QUALITY_OBJECTIVES.length} · ${objectives.missed} belum tercapai · ${objectives.empty} belum diisi` },
   ];
 }
 

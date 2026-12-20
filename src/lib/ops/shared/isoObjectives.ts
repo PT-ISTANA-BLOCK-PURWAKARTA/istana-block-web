@@ -1,4 +1,4 @@
-// Form Sasaran Mutu (F-IB-16): 30 sasaran, target, dan sumber angkanya.
+// Form Sasaran Mutu (F-IB-16): sasaran mutu (no. 3 digabung ke no. 2 Precast 20/12/2026), target, dan sumber angkanya.
 // Sasaran bertanda `auto` dihitung dari data aplikasi; sisanya diisi manual per bulan di halaman Rekap Form ISO.
 
 export type ObjectiveAuto =
@@ -28,9 +28,9 @@ const complaint = "Pengiriman selesai dikurangi NCR F-IB-15 berkategori";
 
 export const QUALITY_OBJECTIVES: Objective[] = [
   { no: 1, group: "A", text: "Paving press hydraulic memenuhi kuat tekan & penyerapan air sesuai mutu SNI yang dipesan", target: 1, targetLabel: "100%", basis: "Total: lot diuji · Tercapai: lot lulus uji lab (SNI 03-0691-1996)", period: "Per lot / bulanan", pic: "QC Produksi", auto: "test:paving", dataSource: test },
-  { no: 2, group: "A", text: "U-Ditch precast memenuhi kuat tekan ≥ mutu beton rencana", target: 1, targetLabel: "100%", basis: "Total: benda uji · Tercapai: lulus uji tekan (SNI 1974:2011)", period: "Bulanan", pic: "QC Produksi", auto: "test:uditch", dataSource: strengthTest },
-  { no: 3, group: "A", text: "Kanstin wetcast memenuhi mutu beton fc' 30 MPa", target: 1, targetLabel: "100%", basis: "Total: benda uji kanstin + U-Ditch (adonan sama) · Tercapai: lulus uji tekan (acuan SNI 2442:2020)", period: "Bulanan", pic: "QC Produksi", auto: "test:kanstin", dataSource: strengthTest },
-  { no: 4, group: "A", text: "Buis beton vibrasi & tumbuk memenuhi mutu beton K-300", target: 1, targetLabel: "100%", basis: "Total: benda uji · Tercapai: lulus uji tekan", period: "Bulanan", pic: "QC Produksi", auto: "test:buis", dataSource: strengthTest },
+  { no: 2, group: "A", text: "Precast (buis beton vibrasi, kanstin & U-Ditch) memenuhi kuat tekan ≥ mutu beton rencana", target: 1, targetLabel: "100%", basis: "Total: benda uji buis vibrasi + kanstin + U-Ditch (satu adonan / mixer) · Tercapai: lulus uji tekan (SNI 1974:2011)", period: "Bulanan", pic: "QC Produksi", auto: "test:uditch", dataSource: strengthTest },
+  // 20/12/2026: no. 3 (kanstin) digabung ke no. 2 Precast — uji tekan buis vibrasi, kanstin & U-Ditch bareng (pemilik).
+  { no: 4, group: "A", text: "Buis beton tumbuk memenuhi mutu beton K-300", target: 1, targetLabel: "100%", basis: "Total: benda uji · Tercapai: lulus uji tekan", period: "Bulanan", pic: "QC Produksi", auto: "test:buis", dataSource: strengthTest },
   { no: 5, group: "A", text: "Greffel beton tumbuk memenuhi mutu beton rencana", target: 1, targetLabel: "100%", basis: "Total: benda uji · Tercapai: lulus uji tekan", period: "Bulanan", pic: "QC Produksi", auto: "test:greffel", dataSource: strengthTest },
   { no: 6, group: "A", text: "Dimensi produk (tebal, panjang, diameter) dalam batas toleransi", target: 0.98, targetLabel: "≥ 98%", basis: "Total: sampel diukur · Tercapai: dalam toleransi (paving: tebal ±8%)", period: "Mingguan", pic: "QC Produksi" },
   { no: 7, group: "A", text: "Produk lolos inspeksi visual (tidak retak, gompal, keropos) sebelum dikirim", target: 0.99, targetLabel: "≥ 99%", basis: "Total: unit diinspeksi saat muat · Tercapai: unit lolos inspeksi", period: "Bulanan", pic: "QC & Mandor Pengiriman" },

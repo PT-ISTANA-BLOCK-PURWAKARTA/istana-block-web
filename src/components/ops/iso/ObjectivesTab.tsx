@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { OBJECTIVE_GROUPS } from "@/lib/ops/shared/isoObjectives";
+import { OBJECTIVE_GROUPS, QUALITY_OBJECTIVES } from "@/lib/ops/shared/isoObjectives";
 import { formatNumber, monthLabel, objectiveRows, objectiveSummary, type DayRange, type IsoOverview } from "@/lib/ops/shared/isoRecap";
 import { Chip } from "./Chip";
 import { isoUrl } from "./url";
 
-/** Tab Sasaran Mutu (F-IB-16): 30 sasaran, angka otomatis dari data aplikasi, sisanya isian manual per bulan. */
+/** Tab Sasaran Mutu (F-IB-16): sasaran mutu, angka otomatis dari data aplikasi, sisanya isian manual per bulan. */
 export function ObjectivesTab({ overview, range, canEdit, defaultMonth, editor }: { overview: IsoOverview; range: DayRange; canEdit: boolean; defaultMonth: string; editor: ReactNode }) {
   const rows = objectiveRows(overview);
   const summary = objectiveSummary(rows);
@@ -13,7 +13,7 @@ export function ObjectivesTab({ overview, range, canEdit, defaultMonth, editor }
     <div className="stack" style={{ gap: 16 }}>
       {editor}
       <div className="iso-chips">
-        <span><b className="text-sukses">{summary.reached}</b> dari 30 sasaran <Chip text="TERCAPAI" /></span>
+        <span><b className="text-sukses">{summary.reached}</b> dari {QUALITY_OBJECTIVES.length} sasaran <Chip text="TERCAPAI" /></span>
         <span><b className="text-bahaya">{summary.missed}</b> <Chip text="BELUM TERCAPAI" /></span>
         <span><b>{summary.empty}</b> <Chip text="BELUM DIISI" /></span>
       </div>
