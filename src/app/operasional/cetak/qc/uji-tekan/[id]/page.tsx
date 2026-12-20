@@ -12,9 +12,11 @@ import { getSettings } from "@/lib/settings";
 export const metadata = { title: "Cetak uji kuat tekan", robots: { index: false } };
 
 // Form "Hasil Uji Kuat Tekan Beton" + tabel standarisasi 3/14/21/28 hari + tanda tangan bergambar (Lab & Pimpinan).
-export default async function CetakUjiTekan({ params }: { params: Promise<{ id: string }> }) {
+// Kolom Target umur & Hasil disembunyikan kecuali ?rincian=1 (pemilik 20/12/2026, sama dengan app kirim).
+export default async function CetakUjiTekan({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ rincian?: string }> }) {
   await requirePerm("qc", "qc_beton", "setujui_qc", "ttd_pimpinan");
   const { id } = await params;
+  const detail = (await searchParams).rincian === "1";
   const db = await getDb();
   const [site, test] = await Promise.all([getSettings(), getStrengthTest(db, id)]);
   if (!test) notFound();
@@ -25,6 +27,9 @@ export default async function CetakUjiTekan({ params }: { params: Promise<{ id: 
   return (
     <div className="qc-portrait">
       <PrintDoc site={site} title="HASIL UJI KUAT TEKAN BETON" subtitle="Lab. Istana Block Purwakarta" back="/operasional/qc?tab=uji-tekan">
+        <p className="no-print" style={{ margin: "0 0 6px", fontSize: 12 }}>
+          <a href={`/operasional/cetak/qc/uji-tekan/${encodeURIComponent(id)}${detail ? "" : "?rincian=1"}`} style={{ color: "#1f3441", textDecoration: "underline" }}>{detail ? "Sembunyikan rincian (target & hasil)" : "Tampilkan rincian (target & hasil)"}</a>
+        </p>
         <table className="qc-meta">
           <tbody><tr><td>Tanggal laporan</td><td>: {dateShort(test.reportDate)}</td></tr></tbody>
         </table>
@@ -32,7 +37,7 @@ export default async function CetakUjiTekan({ params }: { params: Promise<{ id: 
           <thead>
             <tr>
               <th rowSpan={2}>NO</th><th rowSpan={2}>BENDA UJI</th><th colSpan={2}>TANGGAL</th><th rowSpan={2}>UMUR HARI</th><th rowSpan={2}>BERAT ( KG )</th><th rowSpan={2}>LUAS BIDANG (cm²)</th>
-              <th>TEKANAN</th><th>KEKUATAN</th><th rowSpan={2}>TARGET UMUR (kg/cm²)</th><th rowSpan={2}>HASIL</th>
+              <th>TEKANAN</th><th>KEKUATAN</th>{detail && <><th rowSpan={2}>TARGET UMUR (kg/cm²)</th><th rowSpan={2}>HASIL</th></>}
             </tr>
             <tr><th>PEMBUATAN</th><th>DITEST</th><th>MAKSIMUM (Kn)</th><th>(KG /Cm2)</th></tr>
           </thead>
@@ -51,8 +56,10 @@ export default async function CetakUjiTekan({ params }: { params: Promise<{ id: 
                 <td className="r">{qnum(s.areaCm2)}</td>
                 <td className="r">{qnum(s.maxLoadKn)}</td>
                 <td className="r"><b>{qnum(s.strength)}</b></td>
-                <td className="r">{qnum(s.target)}</td>
-                <td className={`c ${s.passed === null ? "" : s.passed ? "pass" : "fail"}`}>{s.passed === null ? "-" : s.passed ? "MEMENUHI" : "BELUM"}</td>
+                {detail && <>
+                  <td className="r">{qnum(s.target)}</td>
+                  <td className={`c ${s.passed === null ? "" : s.passed ? "pass" : "fail"}`}>{s.passed === null ? "-" : s.passed ? "MEMENUHI" : "BELUM"}</td>
+                </>}
               </tr>
             ))}
           </tbody>
@@ -60,8 +67,8 @@ export default async function CetakUjiTekan({ params }: { params: Promise<{ id: 
         {batches.length > 0 && (
           <table className="qc-grid">
             <thead>
-              <tr><th colSpan={7}>RATA-RATA PER BATCH &amp; FASE UMUR (≥ 2 SAMPEL)</th></tr>
-              <tr><th>BATCH / BENDA UJI</th><th>SAMPEL</th><th>TGL TEST</th><th>UMUR</th><th>TEKANAN RATA² (Kn)</th><th>KEKUATAN RATA² (kg/cm²)</th><th>HASIL</th></tr>
+              <tr><th colSpan={detail ? 7 : 6}>RATA-RATA PER BATCH &amp; FASE UMUR (≥ 2 SAMPEL)</th></tr>
+              <tr><th>BATCH / BENDA UJI</th><th>SAMPEL</th><th>TGL TEST</th><th>UMUR</th><th>TEKANAN RATA² (Kn)</th><th>KEKUATAN RATA² (kg/cm²)</th>{detail && <th>HASIL</th>}</tr>
             </thead>
             <tbody>
               {batches.map((b, idx) => (
@@ -71,8 +78,8 @@ export default async function CetakUjiTekan({ params }: { params: Promise<{ id: 
                   <td className="c">{dateShort(b.testedAt instanceof Date ? b.testedAt.toISOString().slice(0, 10) : (b.testedAt ?? null))}</td>
                   <td className="c">{b.ageDays ?? "-"} HARI</td>
                   <td className="r">{qnum(b.maxLoadKn)}</td>
-                  <td className="r"><b>{qnum(b.strength)}</b>{b.target ? ` (target ${qnum(b.target)})` : ""}</td>
-                  <td className={`c ${b.passed === null ? "" : b.passed ? "pass" : "fail"}`}>{b.passed === null ? "-" : b.passed ? "MEMENUHI" : "BELUM"}</td>
+                  <td className="r"><b>{qnum(b.strength)}</b>{detail && b.target ? ` (target ${qnum(b.target)})` : ""}</td>
+                  {detail && <td className={`c ${b.passed === null ? "" : b.passed ? "pass" : "fail"}`}>{b.passed === null ? "-" : b.passed ? "MEMENUHI" : "BELUM"}</td>}
                 </tr>
               ))}
             </tbody>
