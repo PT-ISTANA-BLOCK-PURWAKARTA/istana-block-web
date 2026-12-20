@@ -20,16 +20,18 @@ export const OBJECTIVE_GROUPS = [
   { id: "E", title: "E. REJECT PRODUK (INTERNAL PRODUKSI) (reject = retak, gompal, keropos, dimensi di luar toleransi, gagal uji)" },
 ] as const;
 
-const test = "F-IB-04 Uji mutu produk (LULUS ÷ diuji)";
+const test = "F-IB-04 Uji mutu produk: kuat tekan & serapan air (LULUS ÷ diuji)";
+// 20/12/2026: sasaran mutu beton (no. 2–5) hanya dari uji kuat tekan; uji serapan air tidak ikut dihitung.
+const strengthTest = "F-IB-04 Uji kuat tekan (benda uji LULUS ÷ diuji; uji serapan air tidak dihitung)";
 const reject = "Hasil Produksi: jumlah jadi ÷ (jadi + reject)";
 const complaint = "Pengiriman selesai dikurangi NCR F-IB-15 berkategori";
 
 export const QUALITY_OBJECTIVES: Objective[] = [
   { no: 1, group: "A", text: "Paving press hydraulic memenuhi kuat tekan & penyerapan air sesuai mutu SNI yang dipesan", target: 1, targetLabel: "100%", basis: "Total: lot diuji · Tercapai: lot lulus uji lab (SNI 03-0691-1996)", period: "Per lot / bulanan", pic: "QC Produksi", auto: "test:paving", dataSource: test },
-  { no: 2, group: "A", text: "U-Ditch precast memenuhi kuat tekan ≥ mutu beton rencana", target: 1, targetLabel: "100%", basis: "Total: benda uji · Tercapai: lulus uji tekan (SNI 1974:2011)", period: "Bulanan", pic: "QC Produksi", auto: "test:uditch", dataSource: test },
-  { no: 3, group: "A", text: "Kanstin wetcast memenuhi mutu beton fc' 30 MPa", target: 1, targetLabel: "100%", basis: "Total: benda uji · Tercapai: lulus uji tekan (acuan SNI 2442:2020)", period: "Bulanan", pic: "QC Produksi", auto: "test:kanstin", dataSource: test },
-  { no: 4, group: "A", text: "Buis beton vibrasi & tumbuk memenuhi mutu beton K-300", target: 1, targetLabel: "100%", basis: "Total: benda uji · Tercapai: lulus uji tekan", period: "Bulanan", pic: "QC Produksi", auto: "test:buis", dataSource: test },
-  { no: 5, group: "A", text: "Greffel beton tumbuk memenuhi mutu beton rencana", target: 1, targetLabel: "100%", basis: "Total: benda uji · Tercapai: lulus uji tekan", period: "Bulanan", pic: "QC Produksi", auto: "test:greffel", dataSource: test },
+  { no: 2, group: "A", text: "U-Ditch precast memenuhi kuat tekan ≥ mutu beton rencana", target: 1, targetLabel: "100%", basis: "Total: benda uji · Tercapai: lulus uji tekan (SNI 1974:2011)", period: "Bulanan", pic: "QC Produksi", auto: "test:uditch", dataSource: strengthTest },
+  { no: 3, group: "A", text: "Kanstin wetcast memenuhi mutu beton fc' 30 MPa", target: 1, targetLabel: "100%", basis: "Total: benda uji · Tercapai: lulus uji tekan (acuan SNI 2442:2020)", period: "Bulanan", pic: "QC Produksi", auto: "test:kanstin", dataSource: strengthTest },
+  { no: 4, group: "A", text: "Buis beton vibrasi & tumbuk memenuhi mutu beton K-300", target: 1, targetLabel: "100%", basis: "Total: benda uji · Tercapai: lulus uji tekan", period: "Bulanan", pic: "QC Produksi", auto: "test:buis", dataSource: strengthTest },
+  { no: 5, group: "A", text: "Greffel beton tumbuk memenuhi mutu beton rencana", target: 1, targetLabel: "100%", basis: "Total: benda uji · Tercapai: lulus uji tekan", period: "Bulanan", pic: "QC Produksi", auto: "test:greffel", dataSource: strengthTest },
   { no: 6, group: "A", text: "Dimensi produk (tebal, panjang, diameter) dalam batas toleransi", target: 0.98, targetLabel: "≥ 98%", basis: "Total: sampel diukur · Tercapai: dalam toleransi (paving: tebal ±8%)", period: "Mingguan", pic: "QC Produksi" },
   { no: 7, group: "A", text: "Produk lolos inspeksi visual (tidak retak, gompal, keropos) sebelum dikirim", target: 0.99, targetLabel: "≥ 99%", basis: "Total: unit diinspeksi saat muat · Tercapai: unit lolos inspeksi", period: "Bulanan", pic: "QC & Mandor Pengiriman" },
   { no: 8, group: "B", text: "Pengiriman tepat waktu sesuai jadwal yang disepakati dengan pelanggan", target: 0.95, targetLabel: "≥ 95%", basis: "Total: jumlah pengiriman (surat jalan) · Tercapai: tiba tepat waktu", period: "Bulanan", pic: "Mandor Pengiriman", auto: "delivery:onTime", dataSource: "Pengiriman selesai; tepat waktu = selesai paling lambat tanggal kirim yang diminta" },

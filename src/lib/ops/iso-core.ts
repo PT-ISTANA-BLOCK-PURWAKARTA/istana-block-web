@@ -669,8 +669,9 @@ export async function isoOverview(db: OpsDb, input: DayRange): Promise<IsoOvervi
 
   // Sasaran Mutu: angka otomatis dari data aplikasi, sisanya dari isian manual per bulan.
   const complaints = (categories: string[]) => ncrInRange.filter((v) => categories.includes(String(v.kategori ?? ""))).length;
-  const testsOf = (classes: string[]) => {
-    const list = tests.filter((v) => classes.includes(productClass(String(v.produk ?? ""))));
+  // Paving (no. 1) dinilai dari kuat tekan & serapan air; U-Ditch, kanstin, buis, greffel (no. 2–5) hanya dari uji kuat tekan (mutu beton) — 20/12/2026, sama dengan app kirim.
+  const testsOf = (classes: string[], strengthOnly = true) => {
+    const list = tests.filter((v) => (!strengthOnly || v.jenisUji === "Kuat Tekan") && classes.includes(productClass(String(v.produk ?? ""))));
     return { total: list.length, achieved: list.filter((v) => v.statusUji === "LULUS").length };
   };
   const made = (cls: string) =>
@@ -693,7 +694,7 @@ export async function isoOverview(db: OpsDb, input: DayRange): Promise<IsoOvervi
   const auto: Record<ObjectiveAuto, { total: number; achieved: number }> = {
     "leads:chat": { total: leadObj.chat.total, achieved: 0 }, // tercapai diisi manual: lihat cabang manualAchieved di bawah
     "leads:offer": leadObj.offer, "survey:satisfaction": leadObj.satisfaction, "leads:noComplaint": leadObj.noComplaint, "leads:getback24": leadObj.getback24,
-    "test:paving": testsOf(["paving"]), "test:uditch": testsOf(["uditch"]), "test:kanstin": testsOf(["kanstin"]),
+    "test:paving": testsOf(["paving"], false), "test:uditch": testsOf(["uditch"]), "test:kanstin": testsOf(["kanstin"]),
     "test:buis": testsOf(["buisVibrasi", "buisTumbuk"]), "test:greffel": testsOf(["greffel"]),
     "delivery:onTime": { total: delivered.total, achieved: delivered.onTime },
     "delivery:gps": { total: delivered.total, achieved: delivered.tracked },
