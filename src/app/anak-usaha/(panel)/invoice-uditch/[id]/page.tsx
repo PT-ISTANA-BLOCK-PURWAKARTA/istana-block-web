@@ -1,7 +1,7 @@
 // Detail Invoice U-Ditch (PT. Istana Block · U-Ditch) & Invoice IBN (CV. Istana Bangun Nusantara): barang, status, pembayaran, cetak.
 // Pembayaran otomatis tercatat di Operational U-Ditch (U-Ditch: M03, IBN: M04) → saldo TF Lina / Cash Lina bertambah. Tidak masuk keuangan IB.
 import Link from "next/link";
-import { eq, sql } from "drizzle-orm";
+import { eq, like, or, sql } from "drizzle-orm";
 import { STATUS_LABEL } from "@/components/ops/delivery/status";
 import type { DeliveryStatus } from "@/db/erp";
 import { notFound } from "next/navigation";
@@ -37,7 +37,7 @@ export default async function InvoiceUditchDetail({ params, searchParams }: { pa
   const base = UDITCH_INVOICE_PATH[issuer];
   const income = issuer === "ibn" ? "M04 Penjualan Material" : "M03 Penjualan U-Ditch";
   const sj = inv.orderId ? await db.all<{ id: string; number: string; date: string; status: string; driver: string | null; plate: string | null; note: string | null }>(sql`select d.id, d.number, d.date, d.status, dr.name driver, v.plate, d.note from ops_deliveries d left join ops_drivers dr on dr.id = d.driver_id left join ops_vehicles v on v.id = d.vehicle_id where d.order_id = ${inv.orderId} order by d.date, d.number`) : [];
-  const entry = await db.query.uditchEntries.findFirst({ where: eq(schema.uditchEntries.sourceKey, `invoice:${inv.id}`) });
+  const entries = await db.query.uditchEntries.findMany({ where: or(eq(schema.uditchEntries.sourceKey, `invoice:${inv.id}`), like(schema.uditchEntries.sourceKey, `invoice:${inv.id}:%`)), orderBy: (e, { asc }) => [asc(e.entryDate), asc(e.sourceKey)] });
   const items = inv.items as unknown as InvoiceLine[];
   // "Buat PO & sopir" hilang bila semua barang sudah ada surat jalannya; baris jasa / ongkos tidak dihitung (19/12/2026).
   const orderStatus = inv.orderId ? (await db.get<{ status: string }>(sql`select status from ops_orders where id = ${inv.orderId}`))?.status : undefined;
@@ -83,8 +83,8 @@ export default async function InvoiceUditchDetail({ params, searchParams }: { pa
         {inv.paidAmount ? `Tercatat ${rp(inv.paidAmount)}${inv.paidAt ? ` pada ${tgl(wibDay(inv.paidAt))}` : ""}${inv.paymentMethod ? ` · ${inv.paymentMethod}` : ""}${inv.paidByName ? ` · oleh ${inv.paidByName}` : ""}. Sisa ${rp(Math.max(0, t.grandTotal - inv.paidAmount))}.` : "Belum ada pembayaran tercatat."}
       </p>
       <p className="small">
-        {entry ? (
-          <>Masuk Operational U-Ditch: <b>{ACCOUNT_BY_KEY[entry.account as UditchAccount]?.label ?? entry.account}</b> {rp(entry.total)} tanggal {tgl(entry.entryDate)} ({income}) · </>
+        {entries.length ? (
+          <>Masuk Operational U-Ditch: {entries.map((entry, i) => <span key={entry.id}>{i > 0 && "; "}<b>{ACCOUNT_BY_KEY[entry.account as UditchAccount]?.label ?? entry.account}</b> {rp(entry.total)} tanggal {tgl(entry.entryDate)}</span>)} ({income}) · </>
         ) : (
           <>Pembayaran akan otomatis masuk Operational U-Ditch (tunai → Cash Lina, transfer → TF Lina) · </>
         )}
