@@ -218,6 +218,9 @@ export async function setSalesInvoiceStatus(id: string, status: string): Promise
     const { grandTotal } = invoiceTotals(inv.items as unknown as InvoiceLine[], inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
     // Lunas lewat status = dibayar penuh; kembali ke Draft / Terkirim = catatan pembayaran dihapus.
     const paidSoFar = inv.paidAmount ?? 0;
+    // Batal menghapus jurnal invoice beserta penerimaannya: uang yang sudah masuk tidak boleh hilang dari kas/bank diam-diam.
+    if (status === "batal" && inv.status !== "batal" && paidSoFar > 0)
+      throw new UserError(`Invoice ini sudah dibayar Rp ${Math.round(paidSoFar).toLocaleString("id-ID")}. Hapus dulu pembayarannya di "Pembayaran diterima" (bila uang dikembalikan ke pelanggan, catat pengembaliannya), baru batalkan.`);
     const payment = status === "lunas" && paidSoFar < grandTotal
       ? { paidAmount: grandTotal, paidAt: new Date(), paidByName: me.name, paymentNote: "Ditandai lunas", payments: [...paymentsOf(inv), { amount: grandTotal - paidSoFar, paidAt: new Date().toISOString(), method: inv.paymentMethod ?? null, note: "Ditandai lunas", byName: me.name }] }
       : (status === "draft" || status === "terkirim") && paidSoFar > 0
