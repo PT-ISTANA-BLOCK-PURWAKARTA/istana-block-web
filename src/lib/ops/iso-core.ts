@@ -694,7 +694,7 @@ export async function isoOverview(db: OpsDb, input: DayRange): Promise<IsoOvervi
   const auto: Record<ObjectiveAuto, { total: number; achieved: number }> = {
     "leads:chat": { total: leadObj.chat.total, achieved: 0 }, // tercapai diisi manual: lihat cabang manualAchieved di bawah
     "leads:offer": leadObj.offer, "survey:satisfaction": leadObj.satisfaction, "leads:noComplaint": leadObj.noComplaint, "leads:getback24": leadObj.getback24,
-    "test:paving": testsOf(["paving"], false), "test:uditch": testsOf(["uditch"]), "test:kanstin": testsOf(["kanstin"]),
+    "test:paving": testsOf(["paving"], false), "test:uditch": testsOf(["uditch"]), "test:kanstin": testsOf(["kanstin", "uditch"]), // kanstin ikut uji tekan U-Ditch: adonan sama (pemilik, 20/12/2026)
     "test:buis": testsOf(["buisVibrasi", "buisTumbuk"]), "test:greffel": testsOf(["greffel"]),
     "delivery:onTime": { total: delivered.total, achieved: delivered.onTime },
     "delivery:gps": { total: delivered.total, achieved: delivered.tracked },
