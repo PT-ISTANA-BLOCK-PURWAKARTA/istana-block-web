@@ -60,3 +60,6 @@ export function weekRange(day: string, offsetWeeks = 0) {
   const from = addDays(day, -((dow + 1) % 7) + offsetWeeks * 7);
   return { from, to: addDays(from, 6) };
 }
+
+/** Benda uji QC Beton (21/12/2026): kubus precast (U-Ditch, kanstin & buis vibrasi satu adonan), kubus buis tumbuk, kubus genteng. */
+export const BETON_SPECIMENS = ["Kubus Precast (U-Ditch, Kanstin & Buis Vibrasi)", "Kubus Buis Tumbuk", "Kubus Genteng"];

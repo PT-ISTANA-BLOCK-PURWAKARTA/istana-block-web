@@ -675,6 +675,8 @@ export function productClass(name: string | null | undefined, category?: string 
   // Tutup U-Ditch / tutup buis dihitung terpisah (bukan U-Ditch / buis beton).
   if (/tutup|cover/.test(value)) return "lainnya";
   if (category === "paving" || /paving|bata\s*beton|hexagon|cacing|grass\s*block/.test(value)) return "paving";
+  // Kubus Precast (QC Beton): U-Ditch, kanstin & buis vibrasi satu adonan → sasaran no. 2 Precast (21/12/2026).
+  if (/precast/.test(value) && !/tumbuk/.test(value)) return "uditch";
   if (/u[\s-]?ditch/.test(value)) return "uditch";
   if (/kanstin|kereb|kerb/.test(value)) return "kanstin";
   if (/buis|gorong/.test(value)) return /tumbuk/.test(value) ? "buisTumbuk" : "buisVibrasi";

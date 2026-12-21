@@ -8,7 +8,7 @@ import { createStrengthTest, updateStrengthTest } from "@/app/operasional/action
 import { DateField } from "@/components/ui";
 import { parseQty, today } from "@/lib/erp/util";
 import { batchAverages, evaluateSample, standardTable, STANDARD_AREA_CM2 } from "@/lib/ops/shared/strength";
-import { fromRows, qnum, toRows } from "./labels";
+import { BETON_SPECIMENS, fromRows, qnum, toRows } from "./labels";
 import { MaterialEditor } from "./MaterialEditor";
 import { emptySample as blankSample, type SampleInitial, type StrengthInitial } from "./strengthInit";
 import "./qc.css";
@@ -68,7 +68,7 @@ export function StrengthForm({ initial, back }: { initial: StrengthInitial; back
             const r = evaluateSample(grade, { madeAt: s.madeAt || null, testedAt: s.testedAt || null, maxLoadKn: pn(s.maxLoadKn), areaCm2: pn(s.areaCm2) });
             return (
               <div className="qc-sample" key={i}>
-                <div className="field qc-s-name"><label htmlFor={`s-name-${i}`}>Benda uji {i + 1}</label><input id={`s-name-${i}`} value={s.sampleName} onChange={(e) => set(i, { sampleName: e.target.value })} placeholder="Paving 6 cm" maxLength={100} /></div>
+                <div className="field qc-s-name"><label htmlFor={`s-name-${i}`}>Benda uji {i + 1}</label>{initial.scope === "beton" ? <select id={`s-name-${i}`} value={s.sampleName} onChange={(e) => set(i, { sampleName: e.target.value })}>{!BETON_SPECIMENS.includes(s.sampleName) && <option value={s.sampleName}>{s.sampleName || "— Pilih benda uji —"}</option>}{BETON_SPECIMENS.map((name) => <option key={name} value={name}>{name}</option>)}</select> : <input id={`s-name-${i}`} value={s.sampleName} onChange={(e) => set(i, { sampleName: e.target.value })} placeholder="Paving 6 cm" maxLength={100} />}</div>
                 <div className="field"><label htmlFor={`s-made-${i}`}>Tgl pembuatan</label><DateField id={`s-made-${i}`} value={s.madeAt} onChange={(v) => set(i, { madeAt: v })} /></div>
                 <div className="field"><label htmlFor={`s-test-${i}`}>Tgl ditest</label><DateField id={`s-test-${i}`} value={s.testedAt} onChange={(v) => set(i, { testedAt: v })} /></div>
                 <div className="field"><label htmlFor={`s-batch-${i}`}>Kode batch</label><input id={`s-batch-${i}`} value={s.batchCode} onChange={(e) => set(i, { batchCode: e.target.value })} placeholder="mis. B-01" maxLength={60} /></div>
