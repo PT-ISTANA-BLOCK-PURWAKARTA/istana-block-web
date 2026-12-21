@@ -706,7 +706,7 @@ export async function isoOverview(db: OpsDb, input: DayRange): Promise<IsoOvervi
       total: keluhan.length,
       achieved: keluhan.filter((v) => v.status === "Closed" && isDay(v.closed) && isDay(v.tanggal) && workingDaysBetween(v.tanggal, v.closed) <= 7).length,
     },
-    "reject:paving": made("paving"), "reject:uditch": made("uditch"), "reject:kanstin": made("kanstin"),
+    "production:gradeA": productsMade.reduce((sum, row) => ({ total: sum.total + Number(row.quantity) + Number(row.rejects), achieved: sum.achieved + Number(row.quantity) }), { total: 0, achieved: 0 }) /* no. 6 & 7 = Grade A dari keseluruhan produk, pemilik 21/12/2026 */, "reject:paving": made("paving"), "reject:uditch": made("uditch"), "reject:kanstin": made("kanstin"),
     "reject:buisVibrasi": made("buisVibrasi"), "reject:buisTumbuk": made("buisTumbuk"), "reject:greffel": made("greffel"),
   };
   const objectives = QUALITY_OBJECTIVES.map((objective) => {

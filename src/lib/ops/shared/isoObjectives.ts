@@ -4,7 +4,7 @@
 export type ObjectiveAuto =
   | "test:paving" | "test:uditch" | "test:kanstin" | "test:buis" | "test:greffel"
   | "delivery:onTime" | "delivery:gps" | "complaint:quantity" | "complaint:quality" | "complaint:delivery" | "complaint:service" | "complaint:closed7"
-  | "reject:paving" | "reject:uditch" | "reject:kanstin" | "reject:buisVibrasi" | "reject:buisTumbuk" | "reject:greffel"
+  | "reject:paving" | "reject:uditch" | "reject:kanstin" | "reject:buisVibrasi" | "reject:buisTumbuk" | "reject:greffel" | "production:gradeA"
   // Dari Rekap Pelanggan (ops_customer_leads); rumus ada di customer-leads-core.ts (leadObjectives).
   | "leads:chat" | "leads:offer" | "survey:satisfaction" | "leads:noComplaint" | "leads:getback24";
 
@@ -24,6 +24,8 @@ const test = "F-IB-04 Uji mutu produk: kuat tekan & serapan air (LULUS ÷ diuji)
 // 20/12/2026: sasaran mutu beton (no. 2–5) hanya dari uji kuat tekan; uji serapan air tidak ikut dihitung.
 const strengthTest = "F-IB-04 Uji kuat tekan (benda uji LULUS ÷ diuji; uji serapan air tidak dihitung)";
 const reject = "Hasil Produksi: jumlah jadi ÷ (jadi + reject)";
+// 21/12/2026 (pemilik): dimensi (no. 6) & inspeksi visual (no. 7) = Grade A dari keseluruhan produk.
+const gradeA = "Hasil Produksi semua produk: Grade A ÷ (Grade A + Grade B + reject)";
 const complaint = "Pengiriman selesai dikurangi NCR F-IB-15 berkategori";
 
 export const QUALITY_OBJECTIVES: Objective[] = [
@@ -32,8 +34,8 @@ export const QUALITY_OBJECTIVES: Objective[] = [
   // 20/12/2026: no. 3 (kanstin) digabung ke no. 2 Precast — uji tekan buis vibrasi, kanstin & U-Ditch bareng (pemilik).
   { no: 4, group: "A", text: "Buis beton tumbuk memenuhi mutu beton K-300", target: 1, targetLabel: "100%", basis: "Total: benda uji · Tercapai: lulus uji tekan", period: "Bulanan", pic: "QC Produksi", auto: "test:buis", dataSource: strengthTest },
   { no: 5, group: "A", text: "Greffel beton tumbuk memenuhi mutu beton rencana", target: 1, targetLabel: "100%", basis: "Total: benda uji · Tercapai: lulus uji tekan", period: "Bulanan", pic: "QC Produksi", auto: "test:greffel", dataSource: strengthTest },
-  { no: 6, group: "A", text: "Dimensi produk (tebal, panjang, diameter) dalam batas toleransi", target: 0.98, targetLabel: "≥ 98%", basis: "Total: sampel diukur · Tercapai: dalam toleransi (paving: tebal ±8%)", period: "Mingguan", pic: "QC Produksi" },
-  { no: 7, group: "A", text: "Produk lolos inspeksi visual (tidak retak, gompal, keropos) sebelum dikirim", target: 0.99, targetLabel: "≥ 99%", basis: "Total: unit diinspeksi saat muat · Tercapai: unit lolos inspeksi", period: "Bulanan", pic: "QC & Mandor Pengiriman" },
+  { no: 6, group: "A", text: "Dimensi produk (tebal, panjang, diameter) dalam batas toleransi", target: 0.98, targetLabel: "≥ 98%", basis: "Total: seluruh produk hasil produksi (Grade A + Grade B + reject) · Tercapai: Grade A", period: "Mingguan", pic: "QC Produksi", auto: "production:gradeA", dataSource: gradeA },
+  { no: 7, group: "A", text: "Produk lolos inspeksi visual (tidak retak, gompal, keropos) sebelum dikirim", target: 0.99, targetLabel: "≥ 99%", basis: "Total: seluruh produk hasil produksi (Grade A + Grade B + reject) · Tercapai: Grade A", period: "Bulanan", pic: "QC & Mandor Pengiriman", auto: "production:gradeA", dataSource: gradeA },
   { no: 8, group: "B", text: "Pengiriman tepat waktu sesuai jadwal yang disepakati dengan pelanggan", target: 0.95, targetLabel: "≥ 95%", basis: "Total: jumlah pengiriman (surat jalan) · Tercapai: tiba tepat waktu", period: "Bulanan", pic: "Mandor Pengiriman", auto: "delivery:onTime", dataSource: "Pengiriman selesai; tepat waktu = selesai paling lambat tanggal kirim yang diminta" },
   { no: 9, group: "B", text: "Pengiriman stok ready ke Purwakarta & sekitarnya tiba ≤ 2 hari kerja", target: 0.9, targetLabel: "≥ 90%", basis: "Total: pengiriman stok ready · Tercapai: tiba ≤ 2 hari kerja sejak PO/pembayaran", period: "Bulanan", pic: "Mandor Pengiriman" },
   { no: 10, group: "B", text: "Jumlah & jenis barang sesuai surat jalan", target: 1, targetLabel: "100%", basis: "Total: jumlah pengiriman · Tercapai: tanpa selisih jumlah/jenis", period: "Bulanan", pic: "Mandor Pengiriman", auto: "complaint:quantity", dataSource: `${complaint} "Jumlah/jenis tidak sesuai"` },
