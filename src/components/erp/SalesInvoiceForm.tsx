@@ -12,6 +12,7 @@ import { invoiceTotals, lineAmount, PAYMENT_METHODS, type InvoiceFormValue } fro
 import { isGradeVariant, parseSetName, setName } from "@/lib/erp/uditchSet";
 import { Select, type SelectOption } from "@/components/ui/Select";
 import { serviceOptions } from "@/lib/erp/services";
+import { ItemButtonPicker, type PickOption } from "@/components/erp/ItemButtonPicker";
 
 const MANUAL = "__manual__";
 const SERVICE_PREFIX = "__jasa__:";
@@ -60,7 +61,15 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
     ...(stockItems ?? []).filter((s) => isGradeVariant(s.name)).map((s) => ({ value: s.name, label: s.name, hint: `stok ${s.stock.toLocaleString("id-ID")} ${s.unit}`, group: "Grade B & Reject" })),
     { value: MANUAL, label: "Bukan dari stok barang (ketik nama sendiri)", group: "Lainnya" },
   ];
-  const pickValue = (i: number, it: InvoiceFormValue["items"][number]) => (manual.has(i) ? MANUAL : it.name);
+  // Tombol pilih barang (22/12/2026, sama dengan app kirim): kategori → ukuran / tipe → warna → mutu.
+  const buttonOptions: PickOption[] = pickOptions.filter((o) => o.value !== MANUAL).map((o) => {
+    if (o.value.startsWith(SERVICE_PREFIX)) return { value: o.value, name: o.label, category: "Jasa", parts: [o.label] };
+    const set = parseSetName(o.value);
+    if (set) return { value: o.value, name: o.value, category: "Set U-Ditch", parts: [set.uditch, `Cover ${set.grade}`] };
+    return { value: o.value, name: o.value };
+  });
+  const serviceValue = (it: InvoiceFormValue["items"][number]) => SERVICES.some((j) => j.name === it.name) ? `${SERVICE_PREFIX}${it.name}` : null;
+  const pickValue = (i: number, it: InvoiceFormValue["items"][number]) => (manual.has(i) ? serviceValue(it) ?? MANUAL : it.name);
   const choose = (i: number, value: string) => {
     if (value === MANUAL) { setManual((m) => new Set(m).add(i)); setItem(i, { name: "" }); return; }
     const service = SERVICES.find((j) => `${SERVICE_PREFIX}${j.name}` === value);
@@ -120,6 +129,7 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
                   {fleet && <td><input value={it.plateNumber ?? ""} onChange={(e) => setItem(i, { plateNumber: e.target.value })} aria-label="No. polisi" /></td>}
                   {fleet && <td><input value={it.driverName ?? ""} onChange={(e) => setItem(i, { driverName: e.target.value })} aria-label="Sopir" /></td>}
                   <td>{fromStock ? <>
+                      <ItemButtonPicker options={buttonOptions} value={pickValue(i, it)} manual={pickValue(i, it) === MANUAL} onManual={() => choose(i, MANUAL)} onChange={(v) => choose(i, v)} />
                       <Select value={pickValue(i, it)} onChange={(v: string) => choose(i, v)} options={pickOptions} searchable menuWidth={380} placeholder="Pilih barang & varian…" aria-label="Nama barang" />
                       {manual.has(i) && <input value={it.name} onChange={(e) => setItem(i, { name: e.target.value })} aria-label="Nama barang (bukan dari stok)" placeholder="Ketik nama barang (bukan dari stok)" style={{ minWidth: 220, marginTop: 4 }} />}
                     </> : <input list="i-products" value={it.name} onChange={(e) => setItem(i, { name: e.target.value })} aria-label="Nama barang" style={{ minWidth: 220 }} />}

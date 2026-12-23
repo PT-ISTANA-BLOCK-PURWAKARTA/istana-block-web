@@ -30,7 +30,7 @@ export default async function DetailDo({ params, searchParams }: { params: Promi
   const d = await getDeliveryOrder(db, doId);
   if (!d) notFound();
   const catalog = await db.select({ id: schema.items.id, code: schema.items.code, name: schema.items.name, unit: schema.items.unit }).from(schema.items).where(eq(schema.items.active, true)).orderBy(asc(schema.items.name));
-  const opts = catalog.map((c) => ({ value: c.id, label: `${c.code ? `${c.code} · ` : ""}${c.name}${c.unit ? ` (${c.unit})` : ""}` }));
+  const opts = catalog.map((c) => ({ value: c.id, label: `${c.code ? `${c.code} · ` : ""}${c.name}${c.unit ? ` (${c.unit})` : ""}`, name: c.name, unit: c.unit ?? undefined }));
   const loose = await looseDeliveries(db, sp.cari ?? d.customerName);
   const doLines = d.lines.filter((l) => l.index >= 0);
   return (
@@ -38,6 +38,7 @@ export default async function DetailDo({ params, searchParams }: { params: Promi
       <BackLink href="/akuntansi/dokumen/invoice/do">DO toko / material</BackLink>
       <PageHead title={`${d.number} · ${d.customerName}`} sub={`${d.doDate} · ${d.terms ?? "Tempo"}${d.customerPhone ? ` · ${d.customerPhone}` : ""}${d.address ? ` · ${d.address}` : ""}${d.note ? ` · ${d.note}` : ""}`}>
         <Link href={`/akuntansi/dokumen/invoice/do/${d.id}?ubah=1`} className="btn btn-ghost btn-sm">Ubah</Link>
+        {d.log.length > 0 && <Link href={`/akuntansi/cetak/tagihan-do/${d.id}`} className="btn btn-ghost btn-sm">Cetak tagihan</Link>}
         {d.status !== "aktif" && <ActionButton action={setDeliveryOrderStatus.bind(null, d.id, "aktif")} label="Aktifkan" className="btn btn-ghost btn-sm" />}
         {d.status === "aktif" && <ActionButton action={setDeliveryOrderStatus.bind(null, d.id, "selesai")} label="Tandai selesai" confirmText={`Tandai ${d.number} selesai?`} className="btn btn-ghost btn-sm" />}
         {d.status === "aktif" && <ActionButton action={setDeliveryOrderStatus.bind(null, d.id, "batal")} label="Batal" confirmText={`Batalkan ${d.number}?`} className="btn btn-ghost btn-sm" />}

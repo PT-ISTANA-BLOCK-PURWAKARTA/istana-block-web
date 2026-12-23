@@ -6,9 +6,10 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { Select } from "@/components/ui";
 import { createDoPickup, saveDeliveryOrder } from "@/app/akuntansi/actions/deliveryOrders";
+import { ItemButtonPicker } from "@/components/erp/ItemButtonPicker";
 
 type Line = { name: string; unit: string; quantity: string; price: string; itemId: string };
-type Opt = { value: string; label: string };
+type Opt = { value: string; label: string; name?: string; unit?: string };
 
 export function DeliveryOrderForm({ initial, items }: {
   initial: { id?: string; doDate: string; customerName: string; customerPhone: string; address: string; terms: string; note: string; items: Line[] };
@@ -16,6 +17,10 @@ export function DeliveryOrderForm({ initial, items }: {
 }) {
   const [lines, setLines] = useState<Line[]>(initial.items.length ? initial.items : [{ name: "", unit: "pcs", quantity: "", price: "", itemId: "" }]);
   const set = (i: number, patch: Partial<Line>) => setLines((l) => l.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  // Tombol pilih barang seperti invoice (22/12/2026, sama dengan app kirim): nama & satuan terisi otomatis.
+  const pickOpts = items.filter((o) => o.name).map((o) => ({ value: o.value, name: o.name! }));
+  const [manual, setManual] = useState<Set<number>>(new Set());
+  const pick = (i: number, v: string) => { const o = items.find((x) => x.value === v); setManual((m) => { const n = new Set(m); n.delete(i); return n; }); set(i, { itemId: v, ...(o?.name ? { name: o.name } : {}), ...(o?.unit ? { unit: o.unit } : {}) }); };
   return (
     <ActionForm action={saveDeliveryOrder} className="form-section">
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
@@ -30,12 +35,13 @@ export function DeliveryOrderForm({ initial, items }: {
       <h3 className="form-sub">Barang DO <span className="small muted">— qty kosong = tanpa batas (hanya dicatat yang diambil), harga opsional</span></h3>
       <div className="admin-table">
         <table>
-          <thead><tr><th>Nama barang</th><th>Barang stok</th><th style={{ width: 100 }}>Qty DO</th><th style={{ width: 90 }}>Satuan</th><th style={{ width: 130 }}>Harga / satuan</th><th /></tr></thead>
+          <thead><tr><th>Barang stok</th><th>Nama barang</th><th style={{ width: 100 }}>Qty DO</th><th style={{ width: 90 }}>Satuan</th><th style={{ width: 130 }}>Harga / satuan</th><th /></tr></thead>
           <tbody>
             {lines.map((l, i) => (
               <tr key={i}>
+                <td><ItemButtonPicker options={pickOpts} value={l.itemId} manual={manual.has(i)} onManual={() => { setManual((m) => new Set(m).add(i)); set(i, { itemId: "" }); }} onChange={(v) => pick(i, v)} />
+                  <Select value={l.itemId} searchable menuWidth={360} options={[{ value: "", label: "— Pilih barang stok —" }, ...items]} onChange={(v: string) => (v ? pick(i, v) : set(i, { itemId: "" }))} /></td>
                 <td><input value={l.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="Mis. Grass Block 8 cm" aria-label="Nama barang" /></td>
-                <td><Select defaultValue={l.itemId} searchable menuWidth={360} options={[{ value: "", label: "— Pilih barang stok —" }, ...items]} onChange={(v: string) => set(i, { itemId: v, name: l.name || (items.find((o) => o.value === v)?.label.replace(/^[^·]*· /, "").replace(/ \([^)]*\)$/, "") ?? "") })} /></td>
                 <td><input inputMode="decimal" value={l.quantity} onChange={(e) => set(i, { quantity: e.target.value })} aria-label="Qty DO" /></td>
                 <td><input value={l.unit} onChange={(e) => set(i, { unit: e.target.value })} aria-label="Satuan" /></td>
                 <td><input inputMode="numeric" value={l.price} onChange={(e) => set(i, { price: e.target.value })} aria-label="Harga" /></td>

@@ -17,7 +17,7 @@ export default async function DoBaru() {
     <>
       <BackLink href="/akuntansi/dokumen/invoice/do">DO toko / material</BackLink>
       <PageHead title="DO baru" sub="Toko / perusahaan / material · tempo" />
-      <DeliveryOrderForm initial={{ doDate: today(), customerName: "", customerPhone: "", address: "", terms: "Tempo", note: "", items: [] }} items={catalog.map((c) => ({ value: c.id, label: `${c.code ? `${c.code} · ` : ""}${c.name}${c.unit ? ` (${c.unit})` : ""}` }))} />
+      <DeliveryOrderForm initial={{ doDate: today(), customerName: "", customerPhone: "", address: "", terms: "Tempo", note: "", items: [] }} items={catalog.map((c) => ({ value: c.id, label: `${c.code ? `${c.code} · ` : ""}${c.name}${c.unit ? ` (${c.unit})` : ""}`, name: c.name, unit: c.unit ?? undefined }))} />
     </>
   );
 }
