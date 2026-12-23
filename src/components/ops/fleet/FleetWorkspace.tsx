@@ -995,6 +995,99 @@ export function FleetWorkspace({
         </div>
       </div>
 
+      {/* 23/12/2026 (permintaan pemilik): antrean ACC di bawah tombol Cetak / Excel, sebelum filter. */}
+      {/* Antrean ACC (> Rp 3.000.000) */}
+      {summary.pendingAcc.length > 0 && (
+        <div className="fl-banner is-info">
+          <div className="fl-banner-head">
+            <h3 className="fl-banner-title">
+              Antrean Persetujuan Biaya &gt; Rp 3.000.000 ({summary.pendingAcc.length})
+            </h3>
+            <span className="fl-muted">Belum masuk hitungan sampai disetujui</span>
+          </div>
+          <div className="fl-acc-list">
+            {summary.pendingAcc.map((row) => (
+              <div key={row.id} className="fl-acc-item">
+                <div className="fl-acc-meta">
+                  <div className="fl-acc-title">
+                    {tgl(row.entryDate)} · {row.vehicleLabel || "Umum"} · {row.item}
+                  </div>
+                  <div className="fl-acc-sub">
+                    {FLEET_KIND_BY_KEY[row.kind as FleetKind]?.label || row.kind}
+                    {row.subcategory ? ` (${row.subcategory})` : ""} · {fundLabelOf(row.fund)} · {row.payment} · Dicatat{" "}
+                    {row.createdByName || "Staf"}
+                  </div>
+                  {row.photoKeys.length > 0 && (
+                    <PhotoLightboxGrid
+                      containerClassName="fl-thumbs"
+                      items={row.photoKeys.map((k, i) => ({
+                        src: berkasUrl(k),
+                        alt: `Nota ${row.item} ${i + 1}`,
+                      }))}
+                    />
+                  )}
+                  {rejectingId === row.id && (
+                    <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
+                      <input
+                        type="text"
+                        className="fl-input"
+                        style={{ flex: "1 1 200px" }}
+                        placeholder="Alasan penolakan..."
+                        value={rejectNote}
+                        onChange={(e) => setRejectNote(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn-danger fl-btn-sm"
+                        disabled={isPending || !rejectNote.trim()}
+                        onClick={() => handleApprove(row.id, "ditolak", rejectNote)}
+                      >
+                        Konfirmasi Tolak
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn-ghost fl-btn-sm"
+                        onClick={() => {
+                          setRejectingId(null);
+                          setRejectNote("");
+                        }}
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <div className="fl-acc-right">
+                  <strong>{rp(row.total)}</strong>
+                  {canApprove && (
+                    <>
+                      <button
+                        type="button"
+                        className="admin-btn fl-btn-income fl-btn-sm"
+                        disabled={isPending}
+                        onClick={() => handleApprove(row.id, "disetujui")}
+                      >
+                        Setujui
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn-danger fl-btn-sm"
+                        disabled={isPending}
+                        onClick={() => {
+                          setRejectingId(row.id);
+                          setRejectNote("");
+                        }}
+                      >
+                        Tolak
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {/* Bilah Periode & Filter */}
       <div className="fl-filters">
         <div className="fl-presets">
@@ -1125,98 +1218,6 @@ export function FleetWorkspace({
         </div>
       )}
 
-      {/* Antrean ACC (> Rp 3.000.000) */}
-      {summary.pendingAcc.length > 0 && (
-        <div className="fl-banner is-info">
-          <div className="fl-banner-head">
-            <h3 className="fl-banner-title">
-              Antrean Persetujuan Biaya &gt; Rp 3.000.000 ({summary.pendingAcc.length})
-            </h3>
-            <span className="fl-muted">Belum masuk hitungan sampai disetujui</span>
-          </div>
-          <div className="fl-acc-list">
-            {summary.pendingAcc.map((row) => (
-              <div key={row.id} className="fl-acc-item">
-                <div className="fl-acc-meta">
-                  <div className="fl-acc-title">
-                    {tgl(row.entryDate)} · {row.vehicleLabel || "Umum"} · {row.item}
-                  </div>
-                  <div className="fl-acc-sub">
-                    {FLEET_KIND_BY_KEY[row.kind as FleetKind]?.label || row.kind}
-                    {row.subcategory ? ` (${row.subcategory})` : ""} · {fundLabelOf(row.fund)} · {row.payment} · Dicatat{" "}
-                    {row.createdByName || "Staf"}
-                  </div>
-                  {row.photoKeys.length > 0 && (
-                    <PhotoLightboxGrid
-                      containerClassName="fl-thumbs"
-                      items={row.photoKeys.map((k, i) => ({
-                        src: berkasUrl(k),
-                        alt: `Nota ${row.item} ${i + 1}`,
-                      }))}
-                    />
-                  )}
-                  {rejectingId === row.id && (
-                    <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
-                      <input
-                        type="text"
-                        className="fl-input"
-                        style={{ flex: "1 1 200px" }}
-                        placeholder="Alasan penolakan..."
-                        value={rejectNote}
-                        onChange={(e) => setRejectNote(e.target.value)}
-                      />
-                      <button
-                        type="button"
-                        className="admin-btn admin-btn-danger fl-btn-sm"
-                        disabled={isPending || !rejectNote.trim()}
-                        onClick={() => handleApprove(row.id, "ditolak", rejectNote)}
-                      >
-                        Konfirmasi Tolak
-                      </button>
-                      <button
-                        type="button"
-                        className="admin-btn admin-btn-ghost fl-btn-sm"
-                        onClick={() => {
-                          setRejectingId(null);
-                          setRejectNote("");
-                        }}
-                      >
-                        Batal
-                      </button>
-                    </div>
-                  )}
-                </div>
-                <div className="fl-acc-right">
-                  <strong>{rp(row.total)}</strong>
-                  {canApprove && (
-                    <>
-                      <button
-                        type="button"
-                        className="admin-btn fl-btn-income fl-btn-sm"
-                        disabled={isPending}
-                        onClick={() => handleApprove(row.id, "disetujui")}
-                      >
-                        Setujui
-                      </button>
-                      <button
-                        type="button"
-                        className="admin-btn admin-btn-danger fl-btn-sm"
-                        disabled={isPending}
-                        onClick={() => {
-                          setRejectingId(row.id);
-                          setRejectNote("");
-                        }}
-                      >
-                        Tolak
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* TempoPanel — Tagihan Tempo Jatuh Tempo / Belum Lunas */}
       {openTempoItems.length > 0 && (
