@@ -39,7 +39,7 @@ export default async function SuratPesanan({ searchParams }: { searchParams: Pro
       payment: "", paymentDays: "", note: "", isoKeys: rows.map((r) => `rec:${r.id}`), signerId: "", signerTitle: "",
     };
     editor = <PurchaseLetterForm initial={initial} contacts={contacts} signers={signers} back={BASE} />;
-  } else if (sp.aksi === "ubah" && sp.id) {
+  } else if ((sp.aksi === "ubah" || sp.aksi === "duplikat") && sp.id) {
     const l = await getPurchaseLetter(db, sp.id);
     if (l) {
       const initial: PurchaseLetterInitial = {
@@ -48,7 +48,9 @@ export default async function SuratPesanan({ searchParams }: { searchParams: Pro
         showPrices: l.showPrices, deliveryTo: l.deliveryTo ?? "", neededBy: l.neededBy ?? "", receiverName: l.receiverName ?? "", receiverPhone: l.receiverPhone ?? "",
         payment: l.payment ?? "", paymentDays: l.paymentDays ? String(l.paymentDays) : "", note: l.note ?? "", isoKeys: l.isoKeys, signerId: l.signerId ? String(l.signerId) : "", signerTitle: l.signerTitle ?? "",
       };
-      editor = <PurchaseLetterForm initial={initial} contacts={contacts} signers={signers} back={BASE} />;
+      // Duplikat: surat baru berisi sama — tanpa id/nomor, tanggal hari ini, tidak terhubung ke baris F-IB-10 surat lama.
+      const form = sp.aksi === "duplikat" ? { ...initial, id: undefined, draft: false, number: undefined, letterDate: today(), isoKeys: [] } : initial;
+      editor = <PurchaseLetterForm key={`${sp.aksi}-${l.id}`} initial={form} contacts={contacts} signers={signers} back={BASE} />;
     }
   }
 
@@ -85,6 +87,7 @@ export default async function SuratPesanan({ searchParams }: { searchParams: Pro
                     <div className="qc-row-actions">
                       <Link href={`/akuntansi/cetak/surat-pesanan/${l.id}`} target="_blank" className="btn btn-ghost btn-sm">Cetak</Link>
                       <Link href={`${BASE}?aksi=ubah&id=${l.id}`} className="btn btn-ghost btn-sm">{l.status === "draft" ? "Lanjutkan" : "Ubah"}</Link>
+                      <Link href={`${BASE}?aksi=duplikat&id=${l.id}`} className="btn btn-ghost btn-sm" title="Buat surat baru dengan isi yang sama (nomor baru, tanggal hari ini)">Duplikat</Link>
                       <QcActionButton className="link-btn" label="Hapus" confirmText={`Hapus surat ${l.status === "draft" ? "draft" : l.number}?`} action={deletePurchaseLetter.bind(null, l.id)} />
                     </div>
                   </td>
