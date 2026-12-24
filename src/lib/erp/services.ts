@@ -11,13 +11,16 @@ export const FIXED_SERVICES: ServicePick[] = [
   { name: "Jasa buang tanah", unit: "mobil" },
   { name: "Ongkos kirim", unit: "rit" },
   { name: "Ongkos bongkar", unit: "rit" },
+  // Charge ke pelanggan (pemilik 24/12/2026, sama dengan app kirim): bukan barang.
+  { name: "Charge salah muat", unit: "kali" },
+  { name: "Charge retur barang", unit: "kali" },
 ];
 
 const KANSTIN = /^(ks\s*\d|kanstin|s \(tali air\)|stopper ban)/i;
 const VARIANT = /\((grade b|reject)\)/i;
 
 /** Baris jasa / ongkos: tidak masuk PO, surat jalan, maupun stok. */
-export const isServiceName = (name: string) => /^jasa\b|^ongkos\b|ongkir/i.test(name.trim());
+export const isServiceName = (name: string) => /^jasa\b|^ongkos\b|ongkir|^charge\b/i.test(name.trim());
 
 /** Daftar jasa dari nama barang stok: paving & grass block per model/ukuran (m²), kanstin & U-Ditch per ukuran (m). */
 export function serviceOptions(stockNames: string[]): ServicePick[] {
