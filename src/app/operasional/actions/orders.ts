@@ -14,6 +14,7 @@ import { orderProgress } from "@/lib/erp/orders";
 import { guard, insertMany, nextNumber, parseRows, requireDate, runBatch, UserError } from "@/lib/erp/server";
 import { formatQty, isDate, parseQty, parseRupiah, today } from "@/lib/erp/util";
 import { logActivity } from "@/lib/ops/activity";
+import { syncLedgerForShipping } from "@/lib/erp/invoiceLedger";
 import { notifyDriver } from "@/lib/ops/driverNotify";
 import { notificationOp } from "@/lib/ops/notify";
 import { findActiveOrdersByPhone, findCustomerByPhone, findInvoiceOrders, normPhone } from "@/lib/ops/orders";
@@ -205,6 +206,7 @@ export async function cancelOrder(_prev: FormState, form: FormData): Promise<For
       db.update(schema.notifications).set({ readAt: now }).where(and(eq(schema.notifications.kind, "po_baru"), eq(schema.notifications.refId, id), isNull(schema.notifications.readAt))),
     ]);
     for (const d of open) if (d.driverId) await notifyDriver(db, d.driverId, "dibatalkan", d.id, reason);
+    await syncLedgerForShipping(db, { orderIds: [id] }, me);
     await logActivity(me, { action: "pesanan.batal", label: "Membatalkan pesanan", summary: `${o.number}: ${reason}` });
     return { id };
   });
@@ -270,6 +272,7 @@ export async function deleteOrder(_prev: FormState, form: FormData): Promise<For
       db.delete(schema.orderLines).where(eq(schema.orderLines.orderId, id)),
       db.delete(schema.orders).where(eq(schema.orders.id, id)),
     ]);
+    await syncLedgerForShipping(db, { orderIds: [id] }, me);
     await logActivity(me, { action: "pesanan.hapus", label: "Menghapus pesanan", summary: `${o.number}: ${reason}` });
     return { ok: "deleted" };
   });

@@ -15,6 +15,8 @@ import { orderProgress } from "@/lib/erp/orders";
 import { requireModule } from "@/lib/auth";
 import { INVOICE_STATUS_LABEL, invoiceTotals, issuerOf, lineAmount, netUnitPrice, paidRows, paymentsOf, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { today } from "@/lib/erp/util";
+import { shippedInvoiceIds } from "@/lib/erp/deliveryApproval";
+import { invoiceStanding } from "@/lib/erp/invoiceStanding";
 import { isServiceName } from "@/lib/erp/services";
 import { DELIVERY_MODE_LABEL, deliveryModeOf } from "@/lib/erp/deliveryMode";
 
@@ -48,6 +50,7 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
   const hasGoods = items.some((it) => !isServiceName(it.name) && (Number(it.quantity) || 0) > 0);
   const canShip = inv.status !== "batal" && hasGoods && (!orderStatus || orderStatus === "batal" || progress.some((p) => p.qty - p.scheduled > 1e-9));
   const t = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
+  const standing = invoiceStanding(inv, t.grandTotal, (await shippedInvoiceIds(db, [inv])).has(inv.id));
   const date = inv.invoiceDate.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
   return (
     <>
@@ -59,6 +62,8 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
         {inv.status === "draft" && <ActionButton action={deleteSalesInvoice.bind(null, inv.id)} label="Hapus" confirmText={`Hapus invoice ${inv.number}?${((inv.shipments ?? []) as unknown[]).length ? " Surat jalan / tugas kirim dari invoice ini ikut dihapus (stok kembali); yang sudah terkirim tidak diubah." : ""}`} className="btn btn-ghost btn-sm" />}
       </PageHead>
       {sp.ok && sp.ok !== "termin" && <p className="alert alert-ok">{sp.ok === "bayar" ? "Pembayaran tersimpan." : "Invoice tersimpan."}</p>}
+      {standing.receivable > 0 && <p className="small"><span className="inv-tag inv-tag-piutang">Piutang</span> Barang sudah dikirim, belum lunas: sisa {rp(standing.receivable)}.</p>}
+      {standing.state === "calon" && <p className="small"><span className="inv-tag">Belum jadi</span> Belum ada DP dan belum ada barang dikirim, jadi belum dihitung sebagai penjualan.</p>}
       <p className="small">
         Ubah status: {Object.entries(INVOICE_STATUS_LABEL).filter(([k]) => k !== inv.status).map(([k, l]) => <ActionButton key={k} action={setSalesInvoiceStatus.bind(null, inv.id, k)} label={l} className="link-btn" />)}
         {q && <> · Dari penawaran <Link href={`/akuntansi/dokumen/penawaran/${q.id}`}>{q.number}</Link></>}

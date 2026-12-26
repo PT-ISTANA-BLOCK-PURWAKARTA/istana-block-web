@@ -1,6 +1,7 @@
 import "server-only";
-import { and, inArray, ne } from "drizzle-orm";
+import { and, inArray, like, ne } from "drizzle-orm";
 import { schema } from "@/db";
+import { invoiceRefs } from "@/lib/erp/invoiceStanding";
 import type { DB } from "@/lib/erp/server";
 
 /** Invoice sudah pernah dikirim (surat jalan yang tidak batal / tidak dihapus): persetujuan kirim tanpa DP tidak ditanya lagi. */
@@ -9,4 +10,26 @@ export async function shippedBefore(db: DB, shipments: unknown): Promise<boolean
   if (!ids.length) return false;
   const rows = await db.select({ id: schema.deliveries.id }).from(schema.deliveries).where(and(inArray(schema.deliveries.id, ids), ne(schema.deliveries.status, "batal"))).limit(1);
   return rows.length > 0;
+}
+
+type ShipSource = Pick<typeof schema.salesInvoices.$inferSelect, "id" | "number" | "shipments" | "orderId" | "orderPoNumber" | "orderDoneAt" | "note">;
+
+/**
+ * Invoice yang barangnya sudah dikirim / diambil: ada surat jalan (tidak batal), surat jalan manual yang menyebut nomornya,
+ * ditandai "Orderan selesai", tagihan DO (barang diambil bertahap), atau salinan app kirim yang sudah punya PO di sana.
+ */
+export async function shippedInvoiceIds(db: DB, invs: ShipSource[]): Promise<Set<string>> {
+  if (!invs.length) return new Set();
+  // Lewat PO-nya, supaya surat jalan yang dibuat / diganti dari Operasional juga terhitung.
+  const idsOf = (inv: ShipSource) => [inv.orderId, ...((inv.shipments ?? []) as { orderId?: string }[]).map((s) => s.orderId)].filter((x): x is string => !!x);
+  const ids = [...new Set(invs.flatMap(idsOf))];
+  const live = new Set<string>();
+  for (let i = 0; i < ids.length; i += 90)
+    for (const r of await db.selectDistinct({ id: schema.deliveries.orderId }).from(schema.deliveries).where(and(inArray(schema.deliveries.orderId, ids.slice(i, i + 90)), ne(schema.deliveries.status, "batal")))) live.add(r.id);
+  const only = invs.length === 1 ? invs[0].number : "IN-";
+  const notes = await db.select({ note: schema.deliveryNotes.note }).from(schema.deliveryNotes).where(like(schema.deliveryNotes.note, `%${only}%`));
+  const refs = new Set(notes.flatMap((n) => invoiceRefs(n.note)));
+  return new Set(invs.filter((inv) =>
+    idsOf(inv).some((id) => live.has(id)) || refs.has(inv.number) || !!inv.orderDoneAt || /tagihan DO\b/i.test(inv.note ?? "") || (!inv.orderId && !!inv.orderPoNumber),
+  ).map((inv) => inv.id));
 }

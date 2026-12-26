@@ -17,6 +17,7 @@ import { assertOpen, getFinSettings, guard, insertMany, loadAccounts, nextNumber
 import { formatQty, parseQty, today } from "@/lib/erp/util";
 import { parseWibLocal } from "@/components/ops/receipts/util";
 import { logActivity } from "@/lib/ops/activity";
+import { syncLedgerForShipping } from "@/lib/erp/invoiceLedger";
 import { deliveryProofKeys, newToken, proofRowCount, sha256Hex } from "@/lib/ops/deliveries";
 import { requireShift } from "@/lib/ops/duty";
 import { notifyDriver } from "@/lib/ops/driverNotify";
@@ -98,6 +99,7 @@ export async function saveDelivery(_prev: FormState, form: FormData): Promise<Fo
     ]);
     // Stok keluar saat surat jalan dibuat / diubah (bukan saat berangkat).
     await repostDelivery(db, deliveryId, me.id);
+    if (!existing) await syncLedgerForShipping(db, { orderIds: [order.id] }, me);
     // Push ke sopir: tugas baru; bila sopir diganti, yang lama diberi tahu "dialihkan".
     if (driverId && driverId !== existing?.driverId) await notifyDriver(db, driverId, "baru", deliveryId);
     if (existing?.driverId && existing.driverId !== driverId) await notifyDriver(db, existing.driverId, "dialihkan", deliveryId);
@@ -347,6 +349,7 @@ async function transition(me: CurrentUser, id: string, to: DeliveryStatus, o: Op
   await refreshOrderStatus(db, d.orderId);
   await logActivity(me, { action: o.complete ? "pengiriman.selesaikan" : "pengiriman.status", label: o.complete ? "Menyelesaikan pengiriman dari kantor" : "Mengubah status surat jalan", summary: `${d.number}: ${STATUS_LABEL[from]} → ${STATUS_LABEL[to]}` });
   if (to === "dimuat" && d.driverId && !byDriver) await notifyDriver(db, d.driverId, "dimuat", d.id);
+  if (to === "batal" || from === "batal") await syncLedgerForShipping(db, { orderIds: [d.orderId] }, me);
   if (to === "batal" && d.driverId) await notifyDriver(db, d.driverId, "dibatalkan", d.id, reason);
   return { id: d.id, to, code: d.number };
 }
@@ -482,6 +485,7 @@ export async function deleteDelivery(id: string): Promise<FormState> {
       db.delete(schema.deliveries).where(eq(schema.deliveries.id, id)),
     ]);
     for (const k of keys) await deleteImage(k);
+    await syncLedgerForShipping(db, { orderIds: [d.orderId] }, me);
     await logActivity(me, { action: "pengiriman.hapus", label: "Menghapus surat jalan", summary: d.number });
     return { orderId: d.orderId, keys };
   });

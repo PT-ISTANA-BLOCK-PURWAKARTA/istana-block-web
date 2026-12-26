@@ -13,6 +13,8 @@ import { requireModule } from "@/lib/auth";
 import { InvoiceStatusMenu } from "@/components/erp/InvoiceStatusMenu";
 import { INVOICE_ISSUERS, INVOICE_STATUS_LABEL, invoiceTotals, PAYMENT_METHODS, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { today } from "@/lib/erp/util";
+import { shippedInvoiceIds } from "@/lib/erp/deliveryApproval";
+import { invoiceStanding } from "@/lib/erp/invoiceStanding";
 
 export const metadata = { title: "Invoice Penjualan" };
 export const dynamic = "force-dynamic";
@@ -20,7 +22,7 @@ export const dynamic = "force-dynamic";
 const rp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
 const tanggal = (d: Date) => d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 
-export default async function DaftarInvoice({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; penerbit?: string; bulan?: string; dari?: string; sampai?: string }> }) {
+export default async function DaftarInvoice({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; penerbit?: string; tagihan?: string; bulan?: string; dari?: string; sampai?: string }> }) {
   await requireModule("keuangan");
   const sp = await searchParams;
   const db = await getDb();
@@ -34,8 +36,15 @@ export default async function DaftarInvoice({ searchParams }: { searchParams: Pr
     notInArray(schema.salesInvoices.issuer, ["ud", "eib", "ibn"]),
     sp.penerbit ? eq(schema.salesInvoices.issuer, sp.penerbit) : undefined,
   )).orderBy(desc(schema.salesInvoices.invoiceDate), desc(schema.salesInvoices.seq)).limit(1000);
-  const rows = (sp.status ? all.filter((r) => r.status === sp.status) : all).map((r) => ({ ...r, t: invoiceTotals(r.items as unknown as InvoiceLine[], r.ppnPercent, r.downPaymentPercent, r.downPaymentAmount, r) }));
-  const sum = rows.filter((r) => r.status !== "batal").reduce((a, r) => ({ grand: a.grand + r.t.grandTotal, paid: a.paid + (r.paidAmount ?? 0) }), { grand: 0, paid: 0 });
+  // "Jadi" = sudah DP / dibayar atau barang sudah dikirim; piutang = dikirim tetapi belum lunas (pemilik 26/12/2026).
+  const shipped = await shippedInvoiceIds(db, all);
+  const rows = (sp.status ? all.filter((r) => r.status === sp.status) : all).map((r) => {
+    const t = invoiceTotals(r.items as unknown as InvoiceLine[], r.ppnPercent, r.downPaymentPercent, r.downPaymentAmount, r);
+    return { ...r, t, st: invoiceStanding(r, t.grandTotal, shipped.has(r.id)) };
+  }).filter((r) => !sp.tagihan || (sp.tagihan === "piutang" ? r.st.receivable > 0 : r.st.state === sp.tagihan));
+  const calon = rows.filter((r) => r.st.state === "calon");
+  const piutang = rows.filter((r) => r.st.receivable > 0);
+  const sum = rows.filter((r) => r.st.state === "jadi").reduce((a, r) => ({ grand: a.grand + r.t.grandTotal, paid: a.paid + (r.paidAmount ?? 0) }), { grand: 0, paid: 0 });
   return (
     <>
       <PageHead title="Invoice Penjualan" sub="Nomor otomatis melanjutkan IN-IB-0001256 · bisa diisi dari surat penawaran · cetak Utama + Copy · invoice IN-IB sejak 1/12/2026 otomatis masuk buku besar (faktur & penerimaan)">
@@ -48,13 +57,16 @@ export default async function DaftarInvoice({ searchParams }: { searchParams: Pr
         <TanggalInput name="dari" defaultValue={dari} label="Dari tanggal" /><span className="tgl-sep">s.d.</span><TanggalInput name="sampai" defaultValue={sampai} label="Sampai tanggal" />
         <select name="penerbit" defaultValue={sp.penerbit ?? ""} aria-label="Penerbit"><option value="">Semua penerbit</option>{INVOICE_ISSUERS.filter((i) => i.key !== "ud" && i.key !== "eib" && i.key !== "ibn").map((i) => <option key={i.key} value={i.key}>{i.label}</option>)}</select>
         <select name="status" defaultValue={sp.status ?? ""} aria-label="Status"><option value="">Semua status</option>{Object.entries(INVOICE_STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        <select name="tagihan" defaultValue={sp.tagihan ?? ""} aria-label="Tagihan"><option value="">Semua tagihan</option><option value="jadi">Sudah jadi</option><option value="piutang">Piutang</option><option value="calon">Belum jadi</option></select>
         <button className="btn btn-ghost btn-sm">Tampilkan</button>
       </form>
       <div className="kpis">
         <div className="kpi"><span>Invoice</span><b>{rows.length}</b></div>
-        <div className="kpi"><span>Grand total (tanpa batal)</span><b>{rp(sum.grand)}</b></div>
+        <div className="kpi"><span>Nilai invoice jadi (sudah DP / dikirim)</span><b>{rp(sum.grand)}</b></div>
         <div className="kpi"><span>Sudah dibayar</span><b>{rp(sum.paid)}</b></div>
         <div className="kpi"><span>Belum dibayar</span><b>{rp(sum.grand - sum.paid)}</b></div>
+        <div className="kpi"><span>Piutang — sudah dikirim, belum lunas ({piutang.length})</span><b>{rp(piutang.reduce((a, r) => a + r.st.receivable, 0))}</b></div>
+        <div className="kpi"><span>Belum jadi — belum DP &amp; belum dikirim ({calon.length})</span><b>{rp(calon.reduce((a, r) => a + r.t.grandTotal, 0))}</b></div>
       </div>
       <div className="admin-table">
         <table>
@@ -69,7 +81,7 @@ export default async function DaftarInvoice({ searchParams }: { searchParams: Pr
                 <td className="num">{rp(r.t.grandTotal)}</td>
                 <td className="num">{r.paidAmount ? rp(r.paidAmount) : "-"}</td>
                 <td className="num">{r.status === "batal" ? "-" : rp(Math.max(0, r.t.grandTotal - (r.paidAmount ?? 0)))}</td>
-                <td><InvoiceStatusMenu id={r.id} number={r.number} status={r.status} grandTotal={r.t.grandTotal} paid={r.paidAmount ?? 0} methods={PAYMENT_METHODS} today={today()} canEdit /></td>
+                <td><InvoiceStatusMenu id={r.id} number={r.number} status={r.status} grandTotal={r.t.grandTotal} paid={r.paidAmount ?? 0} methods={PAYMENT_METHODS} today={today()} canEdit />{r.st.receivable > 0 ? <span className="inv-tag inv-tag-piutang">Piutang</span> : r.st.state === "calon" ? <span className="inv-tag">Belum jadi</span> : null}</td>
                 <td><Link href={`/akuntansi/cetak/invoice/${r.id}`} target="_blank" className="btn btn-ghost btn-sm">Lihat</Link></td>
               </tr>
             ))}

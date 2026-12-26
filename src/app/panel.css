@@ -1557,6 +1557,7 @@ table.signs6 img { max-height: 44px; max-width: 100%; display: block; margin: 0 
 /* Status invoice yang bisa diklik di daftar (InvoiceStatusMenu). */
 .inv-stm { position: relative; display: inline-block; }
 .inv-st { font-size: 12.5px; font-weight: 700; } .inv-st-draft { color: var(--p-muted); } .inv-st-terkirim { color: var(--biru); } .inv-st-dp { color: var(--warn-fg); } .inv-st-lunas { color: var(--ok-fg); } .inv-st-batal { color: var(--bad-fg); text-decoration: line-through; }
+.inv-tag { display: inline-block; margin-left: 6px; border-radius: 999px; padding: 2px 8px; font-size: 11.5px; font-weight: 700; background: var(--p-head); color: var(--p-muted); } .inv-tag-piutang { background: #fee2e2; color: #b91c1c; }
 .inv-st.is-btn { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--p-line-strong); border-radius: 999px; padding: 2px 9px; background: #fff; cursor: pointer; font-family: inherit; line-height: 1.4; }
 .inv-st.is-btn::after { content: "▾"; font-size: 9px; opacity: .7; }
 .inv-st-lunas.is-btn { border-color: #86efac; background: var(--ok-bg); } .inv-st-dp.is-btn { border-color: #f4cc8b; background: var(--warn-bg); } .inv-st-terkirim.is-btn { border-color: #b5c6ea; background: var(--info-bg); } .inv-st-batal.is-btn { border-color: #f3b5b2; background: var(--bad-bg); }

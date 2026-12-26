@@ -23,7 +23,7 @@ import { LAST_MANUAL_QUOTATION_SEQ as LAST_MANUAL_SEQ, quotationNumber } from "@
 import { EIB_BANK, invoiceNumber, invoiceTotals, issuerOf, lineAmount, LAST_MANUAL_INVOICE_SEQ, paymentsOf, type InvoiceLine, type InvoicePayment } from "@/lib/erp/salesInvoice";
 import { parseSetName } from "@/lib/erp/uditchSet";
 import { syncUditchIncome } from "@/lib/ops/uditchIncome";
-import { LEDGER_START, syncAllInvoiceLedger, syncInvoiceLedger } from "@/lib/erp/invoiceLedger";
+import { LEDGER_START, syncAllInvoiceLedger, syncInvoiceLedger, syncLedgerForShipping } from "@/lib/erp/invoiceLedger";
 import { isServiceName } from "@/lib/erp/services";
 import { shippedBefore } from "@/lib/erp/deliveryApproval";
 import { terminRows, type InvoiceTermin } from "@/lib/erp/termin";
@@ -544,6 +544,8 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
     // Stok berkurang saat surat jalan dibuat (dikirim, diambil tamu, maupun sewa mobil).
     await repostDelivery(db, deliveryId, me.id);
     if (noDriver) await refreshOrderStatus(db, order!.id);
+    // Barang dikirim → invoice menjadi "jadi" walau belum dibayar: dibukukan sebagai piutang.
+    await syncLedgerForShipping(db, { orderIds: [order!.id] }, me);
     // Sopir yang langsung dipilih menerima push "tugas baru" (seperti penugasan dari Operasional).
     if (driverId) await notifyDriver(db, driverId, "baru", deliveryId);
     await logActivity(me, { action: "keuangan.surat_jalan_dari_invoice", label: "Membuat PO & surat jalan dari invoice", summary: `${sjNumber} dari ${inv.number}${pickup ? " · diambil tamu" : rental ? " · sewa mobil" : driver ? ` · sopir ${driver.name}` : ""}` });
@@ -564,7 +566,7 @@ export async function resyncInvoiceLedger(): Promise<{ ok?: string; error?: stri
   const res = await guard(async () => {
     const db = await getDb();
     const n = await syncAllInvoiceLedger(db, me.id);
-    const c = await db.get<{ n: number; t: number }>(sql`select count(*) n, coalesce(sum(total), 0) t from fin_invoices where id like opsinv_%`);
+    const c = await db.get<{ n: number; t: number }>(sql`select count(*) n, coalesce(sum(total), 0) t from fin_invoices where id like ${"opsinv_%"}`);
     await logActivity(me, { action: "keuangan.invoice.bukukan", label: "Membukukan ulang invoice", summary: `${n} invoice diperiksa, ${c?.n ?? 0} dibukukan` });
     return { ok: `${n} invoice IN-IB diperiksa · ${c?.n ?? 0} invoice sejak ${LEDGER_START.split("-").reverse().join("/")} dibukukan (total Rp${Number(c?.t ?? 0).toLocaleString("id-ID")}).` };
   });

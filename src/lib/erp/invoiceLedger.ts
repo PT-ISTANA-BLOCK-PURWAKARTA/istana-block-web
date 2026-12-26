@@ -2,14 +2,18 @@ import "server-only";
 // Invoice (IN-IB) → buku besar PT. Istana Block (keputusan pemilik 14/12/2026):
 //  - mulai invoice bertanggal 1 Desember 2026 (sebelumnya buku besar berisi impor Zahir — tidak dobel);
 //  - hanya penerbit "ib" (IN-IB). U-Ditch / IBN / Ekspedisi tetap di buku kas masing-masing;
+//  - hanya invoice yang sudah "jadi": ada DP / pembayaran atau barang sudah dikirim (pemilik 26/12/2026, invoiceStanding.ts);
 //  - setiap invoice dibuatkan Faktur penjualan pendamping (fin_invoices, id "opsinv_<id>", nomor sama dengan invoice)
 //    → jurnal Dr Piutang / Cr Penjualan (akun pendapatan barang) / Cr PPN Keluaran;
 //  - setiap pembayaran (DP 1, DP 2, …, pelunasan) → Penerimaan (fin_receipts, id "opsrcv_<id>_<n>") ke rekening sesuai
 //    cara bayar → jurnal Dr Kas/Bank / Cr Piutang (kelebihan → Uang muka pelanggan).
 // Dokumen pendamping dibuat ulang setiap invoice disimpan / berubah status / dibayar; invoice batal / dihapus → dihapus.
 // Laporan piutang, kartu piutang, Banding Zahir & Tutup Buku otomatis ikut karena memakai tabel yang sama.
-import { and, eq, inArray, like, sql } from "drizzle-orm";
+import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 import { schema } from "@/db";
+import { logActivity } from "@/lib/ops/activity";
+import { shippedInvoiceIds } from "./deliveryApproval";
+import { invoiceStanding } from "./invoiceStanding";
 import { deleteJournalOps, getFinSettings, insertMany, journalOps, loadAccounts, revenueAccount, runBatch, UserError, type DB, type JLine } from "./server";
 import { invoiceTotals, lineAmount, paymentsOf, wibDay, type InvoiceLine } from "./salesInvoice";
 
@@ -52,13 +56,14 @@ async function contactFor(db: DB, inv: { customerName: string; customerPhone: st
 
 /**
  * Samakan buku besar dengan satu invoice. Dipanggil setelah invoice disimpan, diubah statusnya, dibayar, atau dihapus.
- * Invoice di luar cakupan (bukan IB, sebelum 1/12/2026, batal, atau sudah dihapus) → dokumen pendampingnya dihapus.
+ * Invoice di luar cakupan (bukan IB, sebelum 1/12/2026, batal, belum dibayar & belum dikirim, atau sudah dihapus) → dokumen pendampingnya dihapus.
  */
 export async function syncInvoiceLedger(db: DB, opsId: string, byId: number | null) {
   const inv = await db.query.salesInvoices.findFirst({ where: eq(schema.salesInvoices.id, opsId) });
   const day = inv ? wibDay(inv.invoiceDate) : "";
   const fin = await getFinSettings(db);
-  const inScope = inv && inv.issuer === "ib" && inv.status !== "batal" && day >= LEDGER_START;
+  const candidate = inv && inv.issuer === "ib" && inv.status !== "batal" && day >= LEDGER_START;
+  const inScope = candidate && invoiceStanding(inv, 0, (await shippedInvoiceIds(db, [inv])).has(inv.id)).state === "jadi";
   const had = await db.get<{ date: string }>(sql`select date from fin_invoices where id = ${mirrorInvoiceId(opsId)}`);
   // Periode yang sudah ditutup tidak boleh berubah diam-diam.
   for (const d of [had?.date, inScope ? day : undefined]) if (d && fin.lockDate && d <= fin.lockDate) throw new UserError(`Invoice bertanggal ${d} ada di periode buku yang sudah ditutup (s.d. ${fin.lockDate}). Buka kembali periode lewat Tutup Buku bila memang perlu.`);
@@ -133,6 +138,23 @@ export async function syncInvoiceLedger(db: DB, opsId: string, byId: number | nu
     );
   });
   await runBatch(db, ops);
+}
+
+/**
+ * Surat jalan dibuat / dibatalkan / dihapus → invoice terkait bisa menjadi "jadi" (piutang) atau kembali belum jadi.
+ * Pengirimannya sendiri sudah tersimpan, jadi kendala buku (mis. periode sudah ditutup) hanya dicatat di log aktivitas.
+ */
+export async function syncLedgerForShipping(db: DB, ref: { orderIds?: string[]; numbers?: string[] }, me: { id: number; name: string }) {
+  const found = new Map<string, string>();
+  for (const id of new Set(ref.orderIds ?? [])) for (const r of await db.select({ id: schema.salesInvoices.id, number: schema.salesInvoices.number }).from(schema.salesInvoices).where(and(eq(schema.salesInvoices.issuer, "ib"), or(eq(schema.salesInvoices.orderId, id), like(schema.salesInvoices.shipments, `%${id}%`))))) found.set(r.id, r.number);
+  if (ref.numbers?.length) for (const r of await db.select({ id: schema.salesInvoices.id, number: schema.salesInvoices.number }).from(schema.salesInvoices).where(and(eq(schema.salesInvoices.issuer, "ib"), inArray(schema.salesInvoices.number, ref.numbers)))) found.set(r.id, r.number);
+  for (const [id, number] of found) {
+    try { await syncInvoiceLedger(db, id, me.id); }
+    catch (e) {
+      console.error("buku besar invoice", number, e);
+      await logActivity(me as Parameters<typeof logActivity>[0], { action: "keuangan.invoice.bukukan", label: "Invoice belum dibukukan", summary: `${number}: ${e instanceof UserError ? e.message : "gagal menyamakan buku besar"}` });
+    }
+  }
 }
 
 /** Invoice yang belum dibukukan / perlu disamakan ulang (dipakai saat impor & pengecekan). */

@@ -12,6 +12,8 @@ import { deliveryNoteNumber } from "@/lib/erp/deliveryNote";
 import { guard, parseRows, UserError } from "@/lib/erp/server";
 import { isDate } from "@/lib/erp/util";
 import { logActivity } from "@/lib/ops/activity";
+import { syncLedgerForShipping } from "@/lib/erp/invoiceLedger";
+import { invoiceRefs } from "@/lib/erp/invoiceStanding";
 import { can } from "@/lib/roles";
 
 /** Keuangan: semua surat jalan manual. PIC U-Ditch (Lina): hanya Surat Jalan IBN (proyek U-Ditch). */
@@ -54,7 +56,9 @@ export async function saveDeliveryNote(_prev: FormState, form: FormData): Promis
       if (taken && taken.id !== id) throw new UserError(`Nomor ${custom} sudah dipakai surat jalan lain.`);
     }
     if (id) {
+      const before = await db.query.deliveryNotes.findFirst({ where: eq(schema.deliveryNotes.id, id) });
       await db.update(schema.deliveryNotes).set({ ...values, ...(custom ? { number: custom } : {}) }).where(eq(schema.deliveryNotes.id, id));
+      await syncLedgerForShipping(db, { numbers: [...new Set([...invoiceRefs(before?.note), ...invoiceRefs(values.note)])] }, me);
       await logActivity(me, { action: "keuangan.surat_jalan.ubah", label: "Mengubah surat jalan manual", summary: custom ?? id });
       return { id };
     }
@@ -63,6 +67,7 @@ export async function saveDeliveryNote(_prev: FormState, form: FormData): Promis
     const newId = crypto.randomUUID();
     const number = custom ?? deliveryNoteNumber(seq, issuer);
     await db.insert(schema.deliveryNotes).values({ id: newId, issuer, seq: custom ? 0 : seq, number, ...values, createdBy: me.id, createdByName: me.name });
+    await syncLedgerForShipping(db, { numbers: invoiceRefs(values.note) }, me);
     await logActivity(me, { action: "keuangan.surat_jalan.buat", label: "Membuat surat jalan manual", summary: number });
     return { id: newId };
   });
@@ -78,6 +83,7 @@ export async function deleteDeliveryNote(id: string): Promise<{ ok?: string; err
     if (!n) return { ok: "" };
     const me = await editor(n.issuer);
     await db.delete(schema.deliveryNotes).where(eq(schema.deliveryNotes.id, id));
+    await syncLedgerForShipping(db, { numbers: invoiceRefs(n.note) }, me);
     await logActivity(me, { action: "keuangan.surat_jalan.hapus", label: "Menghapus surat jalan manual", summary: n.number });
     revalidatePath(pathOf(n.issuer).split("?")[0]);
     return { ok: `Surat jalan ${n.number} dihapus.` };
