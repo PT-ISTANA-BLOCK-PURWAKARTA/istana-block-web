@@ -25,6 +25,7 @@ import { parseSetName } from "@/lib/erp/uditchSet";
 import { syncUditchIncome } from "@/lib/ops/uditchIncome";
 import { LEDGER_START, syncAllInvoiceLedger, syncInvoiceLedger } from "@/lib/erp/invoiceLedger";
 import { isServiceName } from "@/lib/erp/services";
+import { shippedBefore } from "@/lib/erp/deliveryApproval";
 import { terminRows, type InvoiceTermin } from "@/lib/erp/termin";
 import { parseDeliveryMode, PICKUP_TAG, RENTAL_TAG } from "@/lib/erp/deliveryMode";
 
@@ -459,7 +460,9 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
     const { grandTotal, subtotal, total } = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
     // Harga per satuan di PO/SJ = harga setelah diskon barang & bagian diskon keseluruhan.
     const netPrice = (it: InvoiceLine) => (Number(it.quantity) || 0) > 0 ? Math.round((lineAmount(it) * (subtotal > 0 ? total / subtotal : 1)) / Number(it.quantity)) : Math.round(Number(it.price) || 0);
-    if (!paid && inv.status !== "dp" && inv.status !== "lunas" && form.get("paymentConfirmed") !== "on") throw new UserError("Belum ada DP / pembayaran tercatat — catat pembayaran dulu atau centang persetujuan kirim.");
+    // Persetujuan kirim tanpa DP cukup sekali per invoice (sama dengan app kirim, 12/12/2026).
+    const approvedBefore = await shippedBefore(db, inv.shipments);
+    if (!paid && inv.status !== "dp" && inv.status !== "lunas" && !approvedBefore && form.get("paymentConfirmed") !== "on") throw new UserError("Belum ada DP / pembayaran tercatat — catat pembayaran dulu atau centang persetujuan kirim.");
     const rows = parseRows(form.get("lines"));
     // Muat lebih dari sisa invoice (barang tambahan) — sudah dikonfirmasi di form.
     const allowOver = form.get("allowOver") === "1";

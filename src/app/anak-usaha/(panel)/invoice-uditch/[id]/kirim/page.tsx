@@ -11,6 +11,7 @@ import type { InvoiceLine } from "@/lib/erp/salesInvoice";
 import { parseSetName } from "@/lib/erp/uditchSet";
 import { today } from "@/lib/erp/util";
 import { isServiceName } from "@/lib/erp/services";
+import { shippedBefore } from "@/lib/erp/deliveryApproval";
 import { assignOptions } from "@/lib/ops/assignOptions";
 
 export const metadata = { title: "Buat PO & sopir U-Ditch" };
@@ -52,7 +53,7 @@ export default async function KirimUditch({ params }: { params: Promise<{ id: st
         invoiceId={inv.id}
         rows={rows}
         items={catalog.map((c) => ({ value: c.id, label: `${c.code ? `${c.code} · ` : ""}${c.name}${c.unit ? ` (${c.unit})` : ""}` }))}
-        unpaid={!(inv.paidAmount ?? 0) && inv.status !== "dp" && inv.status !== "lunas"}
+        unpaid={!(inv.paidAmount ?? 0) && inv.status !== "dp" && inv.status !== "lunas" && !(await shippedBefore(db, inv.shipments))}
         defaults={{ date: today(), address: live?.address || inv.customerAddress || "", mapsUrl: live?.mapsUrl ?? "", siteContact: live?.siteContact || inv.customerPhone || "" }}
         drivers={drivers}
         vehicles={vehicles}

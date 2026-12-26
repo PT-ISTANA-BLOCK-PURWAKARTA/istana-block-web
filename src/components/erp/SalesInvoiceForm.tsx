@@ -16,6 +16,11 @@ import { ItemButtonPicker, type PickOption } from "@/components/erp/ItemButtonPi
 
 const MANUAL = "__manual__";
 const SERVICE_PREFIX = "__jasa__:";
+/** Tombol cepat charge ke pelanggan (24/12/2026) dengan keterangan bawaan yang bisa diubah. */
+const CHARGES = [
+  { name: "Charge salah muat", keterangan: "Biaya muat ulang / tukar barang karena salah pesan" },
+  { name: "Charge retur barang", keterangan: "Biaya angkut & bongkar barang yang dikembalikan" },
+];
 /** Paving tanpa mutu di namanya = mutu baku K-350 (ditampilkan di pilihan). */
 const gradeLabel = (name: string) => /^paving\b/i.test(name) && !/k\s*-?\s*\d{3}/i.test(name) ? `${name} · K-350` : name;
 
@@ -77,6 +82,12 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
     setManual((m) => { const n = new Set(m); n.delete(i); return n; });
     if (parseSetName(value)) setItem(i, { name: value, unit: "set" });
     else pickItem(i, value);
+  };
+  // Tombol cepat charge: baris kosong dibuang, nomor baris "bukan dari stok" ikut digeser.
+  const addCharge = (c: (typeof CHARGES)[number]) => {
+    const kept = f.items.map((it, i) => ({ it, i })).filter(({ it }) => it.name.trim() || it.price.trim());
+    setManual(new Set([...kept.flatMap(({ i }, j) => (manual.has(i) ? [j] : [])), kept.length]));
+    set({ items: [...kept.map(({ it }) => it), { name: c.name, unit: "kali", quantity: "1", price: "", keterangan: c.keterangan }] });
   };
   // Diskon (07/12/2026): per barang dan keseluruhan, masing-masing persen atau nominal Rp.
   const lineOf = (i: InvoiceFormValue["items"][number]) => ({ name: i.name, unit: i.unit, quantity: num(i.quantity) ?? 0, price: num(i.price) ?? 0, ...(i.discountMode === "nominal" ? { discountAmount: num(i.discount ?? "") ?? 0 } : { discount: num(i.discount ?? "") ?? 0 }) });
@@ -151,6 +162,8 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
         </table>
       </div>
       <button type="button" className="btn btn-ghost btn-sm" onClick={() => set({ items: [...f.items, { name: "", unit: "pcs", quantity: "", price: "" }] })}>+ Tambah barang</button>
+      {/* Charge ke pelanggan (pemilik 24/12/2026, sama dengan app kirim): bukan barang — tidak masuk PO / stok. */}
+      {fromStock && <span className="small" style={{ marginLeft: 8 }}>Charge: {CHARGES.map((c) => <button key={c.name} type="button" className="btn btn-ghost btn-sm" style={{ marginLeft: 6 }} onClick={() => addCharge(c)}>+ {c.name}</button>)}</span>}
 
       <div className="form-grid" style={{ marginTop: 12 }}>
         <div className="field"><label htmlFor="i-disc">Diskon keseluruhan {f.discountMode === "nominal" ? "(Rp)" : "(%)"}</label><input id="i-disc" inputMode="decimal" value={f.discountValue ?? ""} onChange={(e) => set({ discountValue: e.target.value })} placeholder={f.discountMode === "nominal" ? "Potongan Rp sebelum PPN" : "Kosong = tanpa diskon"} />{modeSwitch(f.discountMode, (m) => set({ discountMode: m }))}</div>
