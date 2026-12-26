@@ -2,7 +2,7 @@ import Link from "next/link";
 import { NavLinks } from "./NavLinks";
 import { MobileMenuTrigger, TelegramMobileNav } from "./MobileNav";
 import { HexDivider } from "./HexDivider";
-import type { Settings } from "@/lib/settings";
+import { socialLinks, type Settings } from "@/lib/settings";
 import { telLink, waLink } from "@/lib/format";
 
 export function SiteHeader({ s }: { s: Settings }) {
@@ -88,6 +88,9 @@ export function SiteFooter({ s }: { s: Settings }) {
               </>
             )}
             <a href={`mailto:${s.email}`}>{s.email}</a>
+            {socialLinks(s.same_as).map((l) => (
+              <span key={l.href}><br /><a href={l.href} target="_blank" rel="noopener">{l.label}</a></span>
+            ))}
           </div>
           <div>
             <b>Produk &amp; layanan</b>

@@ -42,7 +42,7 @@ export const SETTING_FIELDS = [
     type: "textarea",
     group: "Kontak",
     rows: 3,
-    help: "Instagram, Facebook, atau profil Google Maps. Diawali https:// dan hanya tautan yang masih aktif (kosongkan bila tidak ada). Dipakai data terstruktur agar situs dan profil ini dikenali sebagai satu usaha.",
+    help: "Instagram, Facebook, YouTube, atau profil Google Maps. Diawali https:// dan hanya tautan yang masih aktif (kosongkan bila tidak ada). Dipakai data terstruktur agar situs dan profil ini dikenali sebagai satu usaha.",
   },
   { key: "google_rating", label: "Rating Google", type: "text", group: "Kontak", help: "Contoh: 4,8" },
   { key: "google_review_count", label: "Jumlah ulasan Google", type: "text", group: "Kontak" },
@@ -85,8 +85,8 @@ export const DEFAULT_SETTINGS: Settings = {
   // Titik pin profil Google Maps pabrik (dari tautan Maps di /kontak situs lama).
   geo_lat: "-6.5831124",
   geo_lng: "107.4663503",
-  // Dari JSON-LD situs lama. Kanal YouTube lama (@istanablockpurwakarta4260) sengaja tidak ikut: menjawab 404.
-  same_as: "https://www.instagram.com/pt.istanablock\nhttps://www.facebook.com/istanablock\nhttps://maps.google.com/?cid=6901861555312700265",
+  // Dari JSON-LD situs lama. Kanal YouTube lama (@istanablockpurwakarta4260) menjawab 404; yang aktif @PT.IstanaBlockPurwakarta.
+  same_as: "https://www.instagram.com/pt.istanablock\nhttps://www.facebook.com/istanablock\nhttps://www.youtube.com/@PT.IstanaBlockPurwakarta\nhttps://maps.google.com/?cid=6901861555312700265",
   google_rating: "4,8",
   google_review_count: "42",
   // H1 beranda memuat kata kunci utama (sama dengan H1 situs lama); tagline lama pindah ke awal paragraf pembuka.
@@ -124,4 +124,13 @@ export const MAPS_EMBED_PREFIX = "https://www.google.com/maps/embed";
 /** true bila URL aman dipakai sebagai src iframe Google Maps. */
 export function isMapsEmbedUrl(url: string | null | undefined) {
   return !!url && url.startsWith(MAPS_EMBED_PREFIX) && !/["'<>\s]/.test(url);
+}
+
+/** Tautan media sosial (Instagram, Facebook, YouTube) dari pengaturan same_as, untuk kaki situs. */
+export function socialLinks(sameAs: string): { label: string; href: string }[] {
+  const names: [RegExp, string][] = [[/^https:\/\/(www\.)?instagram\.com\//, "Instagram"], [/^https:\/\/(www\.)?facebook\.com\//, "Facebook"], [/^https:\/\/(www\.)?youtube\.com\//, "YouTube"]];
+  return sameAs.split(/\r?\n/).map((u) => u.trim()).flatMap((href) => {
+    const hit = names.find(([re]) => re.test(href));
+    return hit ? [{ label: hit[1], href }] : [];
+  });
 }
