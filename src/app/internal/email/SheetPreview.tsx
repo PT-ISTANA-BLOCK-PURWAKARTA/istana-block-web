@@ -56,7 +56,8 @@ export function SheetPreview({ src, csv, size }: { src: string; csv: boolean; si
         </div>
       )}
       {s?.cut && <p className="mail-sheet-note">Hanya {MAX_ROWS} baris dan {MAX_COLS} kolom pertama yang ditampilkan. Unduh untuk melihat semuanya.</p>}
-      {s?.formulaOnly && <p className="mail-sheet-note">Sel berawalan “=” berisi rumus yang hasilnya belum tersimpan di berkas. Buka di Excel untuk melihat hasilnya.</p>}
+      {s?.computed && <p className="mail-sheet-note">Berkas ini tidak menyimpan hasil rumusnya, jadi hasilnya dihitung oleh pratinjau ini.</p>}
+      {s?.formulaOnly && <p className="mail-sheet-note">Sel berawalan “=” berisi rumus yang belum bisa dihitung di pratinjau. Buka di Excel untuk melihat hasilnya.</p>}
     </div>
   );
 }
