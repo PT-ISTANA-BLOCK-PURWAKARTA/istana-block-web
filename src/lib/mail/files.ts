@@ -28,3 +28,6 @@ const SHEET_TYPES = /^(application\/vnd\.ms-excel(\.sheet\.macroenabled\.12)?|ap
 /** Excel / CSV: dipratinjau sebagai tabel. Nama ikut dilihat karena sebagian pengirim memakai jenis umum (octet-stream). */
 export const isSheet = (name: string, type: string) => SHEET_TYPES.test((type || "").split(";")[0].trim()) || /\.(xlsx|xlsm|xls|csv)$/i.test(fileNameFor(name, type));
 export const isCsv = (name: string, type: string) => /\.csv$/i.test((name || "").normalize("NFKC").trim()) || /^text\/csv\b/i.test(type || "");
+
+/** Word .docx (bukan .doc lama): dipratinjau di bingkai terkunci. */
+export const isDocx = (name: string, type: string) => /\.docx$/i.test(fileNameFor(name, type)) || /\.docx$/i.test((name || "").normalize("NFKC").trim());

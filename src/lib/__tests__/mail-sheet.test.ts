@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as XLSX from "xlsx";
-import { isCsv, isSheet } from "../mail/files";
+import { isCsv, isDocx, isSheet } from "../mail/files";
 import { MAX_ROWS, readSheets } from "../mail/sheet";
 
 const bytes = (wb: XLSX.WorkBook) => XLSX.write(wb, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
@@ -48,5 +48,8 @@ describe("pratinjau Excel lampiran email", () => {
     expect(isSheet("contoh", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).toBe(true);
     expect(isSheet("surat.pdf", "application/pdf")).toBe(false);
     expect(isCsv("data.csv", "application/vnd.ms-excel")).toBe(true);
+    expect(isDocx("CV", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")).toBe(true);
+    expect(isDocx("CV.docx", "application/octet-stream")).toBe(true);
+    expect(isDocx("CV.doc", "application/msword")).toBe(false);
   });
 });
