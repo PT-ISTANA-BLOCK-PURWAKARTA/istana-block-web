@@ -1846,3 +1846,13 @@ table.signs6 img { max-height: 44px; max-width: 100%; display: block; margin: 0 
 .mail-links .btn { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
 .mail-link-host { font-size: 11px; font-weight: 400; opacity: .75; }
 .mail-body a { color: var(--p-accent, #254186); text-decoration: underline; word-break: break-all; }
+.mail-sheet-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; }
+.mail-sheet-scroll { max-height: 70vh; overflow: auto; background: #fff; }
+.mail-sheet { width: max-content; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.mail-sheet td, .mail-sheet th { border: 0 solid #e2e8f0; border-width: 0 1px 1px 0; padding: 4px 8px; text-align: left; vertical-align: top; }
+.mail-sheet td { min-width: 60px; max-width: 360px; white-space: pre-wrap; overflow-wrap: break-word; }
+.mail-sheet td.is-num { text-align: right; white-space: nowrap; }
+.mail-sheet th { background: #f1f5f9; color: #475569; font-weight: 600; text-align: center; }
+.mail-sheet thead th { position: sticky; top: 0; z-index: 1; }
+.mail-sheet tbody th { position: sticky; left: 0; }
+.mail-sheet-note { margin: 0; padding: 10px 12px; font-size: 14px; color: #475569; }
