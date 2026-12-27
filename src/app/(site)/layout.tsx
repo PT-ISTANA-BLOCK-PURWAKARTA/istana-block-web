@@ -1,6 +1,7 @@
 import { GoogleTagManager } from "@/components/GoogleTagManager";
 import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
+import { VisitCounter } from "@/components/VisitCounter";
 import { getEnv } from "@/db";
 import { localBusiness } from "@/lib/jsonld";
 import { getSettings } from "@/lib/settings";
@@ -19,6 +20,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <SiteHeader s={s} />
       <main id="isi">{children}</main>
       <SiteFooter s={s} />
+      <VisitCounter />
       <GoogleTagManager id={env.GTM_ID} siteUrl={env.SITE_URL} indexing={env.SEARCH_INDEXING} />
     </>
   );

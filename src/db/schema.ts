@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { integer, sqliteTable, text, index } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export type SpecItem = { label: string; value: string };
 export type PriceRow = { group: string; variant: string; detail: string; price: number | null; unit: string };
@@ -164,3 +164,19 @@ export type Testimonial = typeof testimonials.$inferSelect;
 export type Page = typeof pages.$inferSelect;
 
 export * from "./erp";
+
+/**
+ * Hitungan harian situs publik: hanya jumlah, tanpa data pribadi (tidak ada IP, nama, atau ID pengunjung).
+ * kind: lihat (halaman dibuka), pengunjung (perangkat unik hari itu), kembali (pernah datang di hari lain), wa, telepon, email.
+ */
+export const siteStats = sqliteTable(
+  "site_stats",
+  {
+    day: text("day").notNull(),
+    kind: text("kind").notNull(),
+    path: text("path").notNull(),
+    source: text("source").notNull(),
+    n: integer("n").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.kind, t.path, t.source] })],
+);

@@ -5,6 +5,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import type { ModuleKey, Role } from "@/lib/roles";
+import { FeatureSearch } from "./FeatureSearch";
 import { Icon, type IconName } from "./Icon";
 import type { NavItem } from "./PanelNav";
 
@@ -34,15 +36,17 @@ export function TopNav({
   profileHref = "/akuntansi/profil",
   logout,
   tag = "Keuangan",
+  roles,
 }: {
   items: NavItem[];
   modules: Mod[];
-  current: string;
+  current: ModuleKey;
   user: { name: string; role: string };
   homeHref: string;
   profileHref?: string;
   logout: (fd: FormData) => void;
   tag?: string;
+  roles: Role[];
 }) {
   const path = usePathname();
   const [open, setOpen] = useState<string | null>(null);
@@ -132,6 +136,7 @@ export function TopNav({
             </div>
           </nav>
           <div className="tn-right">
+            <FeatureSearch roles={roles} module={current} className="fs-top" />
             {modules.length > 1 && (
               <div className={`tn-group${open === "__app" ? " is-open" : ""}`}>
                 <button

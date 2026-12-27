@@ -2,14 +2,13 @@ import Link from "next/link";
 import { logout } from "@/app/internal/actions/auth";
 import type { CurrentUser } from "@/lib/auth";
 import { Suspense } from "react";
-import { can, canOpen, canWrite, MODULES, readOnlyIn, ROLE_SHORT, type ModuleKey, type Perm } from "@/lib/roles";
+import { can, canOpen, canWrite, MODULES, readOnlyIn, ROLE_SHORT, type ModuleKey } from "@/lib/roles";
 import { ReadOnlyNotice } from "./ReadOnlyNotice";
+import { FeatureSearch } from "./FeatureSearch";
 import { Icon } from "./Icon";
-import { PanelNav, type NavItem } from "./PanelNav";
+import { PanelNav, type ShellItem } from "./PanelNav";
 import { SideCollapse } from "./SideCollapse";
 import { TopNav } from "./TopNav";
-
-export type ShellItem = NavItem & { perm?: Perm | Perm[] };
 
 const PROFILE_HREF: Partial<Record<ModuleKey, string>> = {
   keuangan: "/akuntansi/profil",
@@ -51,6 +50,7 @@ export function PanelShell({
           homeHref={MODULES.find((m) => m.key === module)?.href ?? "/internal"}
           profileHref={PROFILE_HREF[module] ?? "/internal"}
           logout={logout}
+          roles={user.roles}
           tag={tag}
         />
         <main className="admin-main" id="konten">
@@ -75,6 +75,7 @@ export function PanelShell({
               <Icon name="back" size={14} />
               <span>Semua aplikasi</span>
             </Link>
+            <FeatureSearch roles={user.roles} module={module} className="fs-side" />
           </div>
           {mods.length > 1 ? (
             <nav aria-label="Pilih modul" className="module-switch">

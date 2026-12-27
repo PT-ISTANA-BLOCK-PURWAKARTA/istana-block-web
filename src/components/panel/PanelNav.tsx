@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import type { Perm } from "@/lib/roles";
 import { Icon, type IconName } from "./Icon";
 
 /** also = alamat lain yang ikut menandai menu ini aktif (mis. tab-tab satu kelompok halaman). */
 export type NavItem = { href: string; label: string; group?: string; icon: IconName; badge?: number | string; also?: string[] };
+/** Menu dengan izin: hanya tampil untuk akun yang punya salah satunya. */
+export type ShellItem = NavItem & { perm?: Perm | Perm[] };
 
 const matches = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
 
