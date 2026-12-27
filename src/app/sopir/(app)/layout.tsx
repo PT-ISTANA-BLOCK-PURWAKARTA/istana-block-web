@@ -3,6 +3,7 @@ import Link from "next/link";
 import { logout } from "@/app/internal/actions/auth";
 import { Icon } from "@/components/panel/Icon";
 import InstallApp from "@/components/pwa/InstallApp";
+import { TeamBadge } from "@/components/team/TeamBadge";
 import { requireModule } from "@/lib/auth";
 import { can } from "@/lib/roles";
 
@@ -21,6 +22,7 @@ export default async function DriverLayout({ children }: { children: React.React
         <nav className="driver-nav" aria-label="Menu sopir">
           <Link href="/internal" title="Kembali ke semua aplikasi"><Icon name="back" size={16} /> <span>Aplikasi</span></Link>
           {can(me.roles, "lihat_ops") && <Link href="/operasional"><Icon name="home" size={18} /> <span>Operasional</span></Link>}
+          <TeamBadge />
           <Link href="/sopir/akun"><Icon name="user" size={18} /> <span>{me.name.split(" ")[0]}</span></Link>
           <form action={logout}><button type="submit"><Icon name="logout" size={18} /> Keluar</button></form>
         </nav>

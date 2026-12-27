@@ -70,6 +70,7 @@ export function FormsTab({ view, forms, counts, form, rows, nextOffset, canInput
             <p className="small muted">Prosedur {form.procedure} · menggantikan {form.replaces}</p>
           </div>
           <div className="head-actions">
+            <Link href={`/internal/pesan?bagikan=${encodeURIComponent(isoUrl({ range: view.range, tab: "form", code: view.code }))}`} prefetch={false} className="btn btn-ghost btn-sm">Kirim ke tim</Link>
             {form.manual && canInput && <Link href={isoUrl(view, { aksi: "tambah" })} className="btn btn-primary btn-sm">+ Tambah baris</Link>}
             <ExportFormButton code={form.code} range={view.range} printedBy={userName} />
           </div>

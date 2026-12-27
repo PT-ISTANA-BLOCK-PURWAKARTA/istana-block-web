@@ -6,6 +6,7 @@ import InstallApp from "@/components/pwa/InstallApp";
 import { getCurrentAdmin } from "@/lib/auth";
 import { canOpen, MODULES, moduleHome, ROLE_SHORT } from "@/lib/roles";
 import { logout } from "./actions/auth";
+import { teamUnread } from "@/lib/team/server";
 import { mailboxesFor } from "@/lib/mail/access";
 
 export const metadata: Metadata = { title: "Aplikasi internal", robots: { index: false, follow: false } };
@@ -18,6 +19,7 @@ export default async function Internal({ searchParams }: { searchParams: Promise
   // Email @istanablock.com: tampil untuk pemilik dan akun yang diberi kotak surat (masuk dengan email/password).
   const boxes = me && me.via === "pw" ? await mailboxesFor(me) : [];
   const unread = boxes.reduce((s, b) => s + b.unread, 0);
+  const chats = me ? await teamUnread(me.id) : 0;
   return (
     <main className="portal hexpat">
       <header className="portal-top">
@@ -75,8 +77,12 @@ export default async function Internal({ searchParams }: { searchParams: Promise
           })}
         </div>
 
-        {(boxes.length > 0 || me?.roles.includes("owner")) && (
+        {me && (
           <div className="portal-admin-row">
+            <Link href="/internal/pesan" className="portal-admin">
+              <Icon name="chat" size={18} /> Pesan tim{chats > 0 ? ` · ${chats} belum dibaca` : ""}
+              <small>Grup kerja, pesan pribadi, foto &amp; berkas</small>
+            </Link>
             {boxes.length > 0 && (
               <Link href="/internal/email" className="portal-admin">
                 <Icon name="mail" size={18} /> Email @istanablock.com{unread > 0 ? ` · ${unread} belum dibaca` : ""}

@@ -66,8 +66,13 @@ export function PushToggle({ description = "Aktifkan agar pengingat dan pemberit
       const next = await Notification.requestPermission();
       setPermission(next);
       if (next !== "granted") throw new Error("Izin notifikasi belum diberikan. Buka pengaturan browser untuk mengizinkannya.");
-      await navigator.serviceWorker.register("/sw.js", { scope: SCOPE });
-      const registration = await navigator.serviceWorker.ready;
+      // Bukan serviceWorker.ready: di luar /operasional itu milik sw-app.js, yang tidak menerima notifikasi.
+      const registration = await navigator.serviceWorker.register("/sw.js", { scope: SCOPE });
+      const worker = registration.installing ?? registration.waiting;
+      if (!registration.active && worker) await new Promise<void>((done, fail) => {
+        const timer = setTimeout(() => fail(new Error("Notifikasi belum siap. Coba lagi.")), 10_000);
+        worker.addEventListener("statechange", () => { if (worker.state === "activated") { clearTimeout(timer); done(); } });
+      });
       let subscription = await registration.pushManager.getSubscription();
       subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(publicKey) as BufferSource });
       await call("POST", API, {

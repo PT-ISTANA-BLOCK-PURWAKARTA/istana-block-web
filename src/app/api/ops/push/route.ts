@@ -2,18 +2,17 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { getDb, getEnv, schema } from "@/db";
 import { getCurrentAdmin } from "@/lib/auth";
 import { isPushEndpoint, pushConfigured, pushToUsers } from "@/lib/ops/push";
-import { canOpen } from "@/lib/roles";
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
-/** Sesi aplikasi operasional (kantor maupun lapangan) + permintaan dari situs ini sendiri untuk yang mengubah data. */
+/** Semua akun yang sudah masuk (Pesan tim dipakai semua peran) + permintaan dari situs ini sendiri untuk yang mengubah data. */
 async function guard(req: Request, mutating: boolean) {
   if (mutating) {
     const origin = req.headers.get("origin");
     if (origin && origin !== new URL(req.url).origin) return { error: json(403, { ok: false, error: "Asal permintaan tidak dikenal." }) };
   }
   const me = await getCurrentAdmin();
-  if (!me || !(canOpen(me.roles, "operasional") || canOpen(me.roles, "sopir"))) return { error: json(401, { ok: false, error: "Masuk dulu ke aplikasi operasional." }) };
+  if (!me || me.mustChangePassword) return { error: json(401, { ok: false, error: "Masuk dulu ke aplikasi." }) };
   return { me };
 }
 

@@ -3,7 +3,7 @@ import type { IconName } from "@/components/panel/Icon";
 import { ANAK_HUBS } from "@/lib/erp/anakMenu";
 import { allowed, ANAK_ITEMS, KEUANGAN_ITEMS, OPS_MENU, situsItems } from "@/lib/erp/menus";
 import { HUBS, REPORT_CATS } from "@/lib/erp/zahirMenu";
-import { can, canOpen, canWrite, moduleOf, type ModuleKey, type Role } from "@/lib/roles";
+import { can, canOpen, canWrite, MODULES, moduleOf, type ModuleKey, type Role } from "@/lib/roles";
 
 export type Feature = { href: string; label: string; module: ModuleKey; app: string; group?: string; icon: IconName; keys: string };
 
@@ -46,6 +46,7 @@ const ALIAS: Record<string, string> = {
   "/anak-usaha/biaya-armada": "solar bbm mobil",
   "/situs/produk": "harga katalog foto",
   "/situs/artikel": "blog",
+  "/internal/pesan": "chat grup obrolan kirim berkas",
   "/internal/pengguna": "akun password karyawan peran",
 };
 
@@ -79,6 +80,8 @@ export function featuresFor(roles: readonly Role[]): Feature[] {
     }
   }
   if (canOpen(roles, "web")) for (const i of situsItems(roles.includes("owner"))) add("web", i);
+  const home = roles.length && (MODULES.find((m) => canOpen(roles, m.key))?.key);
+  if (home) add(home, { href: "/internal/pesan", label: "Pesan tim", icon: "chat", group: "Semua aplikasi" });
   return [...map.values()];
 }
 

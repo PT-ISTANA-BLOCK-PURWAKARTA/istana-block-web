@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export type SpecItem = { label: string; value: string };
 export type PriceRow = { group: string; variant: string; detail: string; price: number | null; unit: string };
@@ -179,4 +179,51 @@ export const siteStats = sqliteTable(
     n: integer("n").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.day, t.kind, t.path, t.source] })],
+);
+
+/* ---------------------------------------------------------------- Pesan internal tim (/internal/pesan) */
+
+export type TeamFile = { key: string; name: string; type: string; size: number };
+
+/** Percakapan: grup, atau pribadi (pairKey "idKecil:idBesar" menjamin satu percakapan per pasangan). */
+export const teamRooms = sqliteTable(
+  "team_rooms",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind").$type<"grup" | "pribadi">().notNull(),
+    name: text("name").notNull().default(""),
+    pairKey: text("pair_key"),
+    createdBy: integer("created_by").notNull(),
+    lastMessageId: integer("last_message_id").notNull().default(0),
+    lastAt: integer("last_at", { mode: "timestamp" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
+  },
+  (t) => [uniqueIndex("team_rooms_pair_uq").on(t.pairKey)],
+);
+
+/** Hanya anggota yang bisa membuka percakapan. lastReadId = pesan terakhir yang sudah dibaca. */
+export const teamMembers = sqliteTable(
+  "team_members",
+  {
+    roomId: text("room_id").notNull(),
+    userId: integer("user_id").notNull(),
+    lastReadId: integer("last_read_id").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.roomId, t.userId] }), index("team_members_user_idx").on(t.userId)],
+);
+
+export const teamMessages = sqliteTable(
+  "team_messages",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    roomId: text("room_id").notNull(),
+    userId: integer("user_id").notNull(),
+    body: text("body").notNull().default(""),
+    files: text("files", { mode: "json" }).$type<TeamFile[]>().notNull().default(sql`'[]'`),
+    /** Kode acak dari pengirim: kirim ulang saat sinyal putus tidak membuat pesan dobel. */
+    nonce: text("nonce").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull().default(sql`(unixepoch())`),
+    deletedAt: integer("deleted_at", { mode: "timestamp" }),
+  },
+  (t) => [index("team_messages_room_idx").on(t.roomId, t.id), uniqueIndex("team_messages_nonce_uq").on(t.userId, t.nonce)],
 );

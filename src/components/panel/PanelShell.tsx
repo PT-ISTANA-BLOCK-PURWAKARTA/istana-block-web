@@ -4,6 +4,7 @@ import type { CurrentUser } from "@/lib/auth";
 import { Suspense } from "react";
 import { can, canOpen, canWrite, MODULES, readOnlyIn, ROLE_SHORT, type ModuleKey } from "@/lib/roles";
 import { ReadOnlyNotice } from "./ReadOnlyNotice";
+import { TeamBadge } from "@/components/team/TeamBadge";
 import { FeatureSearch } from "./FeatureSearch";
 import { Icon } from "./Icon";
 import { PanelNav, type ShellItem } from "./PanelNav";
@@ -76,6 +77,7 @@ export function PanelShell({
               <span>Semua aplikasi</span>
             </Link>
             <FeatureSearch roles={user.roles} module={module} className="fs-side" />
+            <TeamBadge className="fs-btn fs-side" />
           </div>
           {mods.length > 1 ? (
             <nav aria-label="Pilih modul" className="module-switch">
