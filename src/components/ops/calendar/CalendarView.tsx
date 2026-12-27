@@ -1,14 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { deleteEvent } from "@/app/operasional/actions/calendar";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { deleteEvent, moveEvent } from "@/app/operasional/actions/calendar";
 import { ConfirmAction } from "@/components/erp/ConfirmAction";
 import { monthGrid, monthLabel, occursOn, reminderText, shiftMonth, TYPE_LABEL, wibKey, wibTime, whenText, longDay, type CalType, type EventView } from "./common";
 import { downloadIcs } from "./ics";
+import { toTime, weekDays, type CalMode } from "./schedule";
+import { WeekGrid, type Move } from "./WeekGrid";
+import { addDays } from "@/lib/erp/util";
 
 const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
-const FILTERS: (CalType | "semua")[] = ["semua", "rapat", "training", "lainnya"];
+const TYPES: CalType[] = ["rapat", "training", "lainnya"];
+const MODES: [CalMode, string][] = [["hari", "Hari"], ["minggu", "Minggu"], ["bulan", "Bulan"]];
 
 function EventRow({ event, onOpen }: { event: EventView; onOpen: () => void }) {
   return (
@@ -33,7 +38,7 @@ function Detail({ event, canManage, onClose }: { event: EventView; canManage: bo
     return [...map.entries()];
   }, [event.participants]);
   return (
-    <section className={`admin-card cal-detail cal-tone-${event.type}`} aria-label="Detail acara">
+    <section className={`admin-card cal-detail cal-tone-${event.type}`} role="dialog" aria-label="Detail acara">
       <div className="card-head">
         <span className="cal-tag">{TYPE_LABEL[event.type]}{event.seriesId ? " · berulang" : ""}</span>
         <button type="button" className="link-btn" style={{ color: "var(--redup)" }} onClick={onClose}>Tutup</button>
@@ -61,91 +66,154 @@ function Detail({ event, canManage, onClose }: { event: EventView; canManage: bo
   );
 }
 
-/** Kalender bulan 6x7 (mulai Senin) + agenda 60 hari. Pindah bulan lewat tautan (server), selebihnya state klien. */
-export function CalendarView({ month, today, events, canManage, initialDay, initialEvent }: { month: string; today: string; events: EventView[]; canManage: boolean; initialDay: string; initialEvent: string | null }) {
+const href = (mode: CalMode, day: string) => `/operasional/kalender?tampilan=${mode}&bulan=${day.slice(0, 7)}&tanggal=${day}`;
+const shiftDay = (mode: CalMode, day: string, by: number) => (mode === "bulan" ? `${shiftMonth(day.slice(0, 7), by)}-01` : addDays(day, by * (mode === "minggu" ? 7 : 1)));
+
+function rangeTitle(mode: CalMode, day: string) {
+  if (mode === "hari") return longDay(day);
+  if (mode === "bulan") return monthLabel(day.slice(0, 7));
+  const w = weekDays(day);
+  const a = monthLabel(w[0].slice(0, 7));
+  const b = monthLabel(w[6].slice(0, 7));
+  return a === b ? a : `${a.slice(0, 3)}${a.slice(-5) === b.slice(-5) ? "" : a.slice(-5)} – ${b.slice(0, 3)}${b.slice(-5)}`;
+}
+
+/**
+ * Kalender bergaya jadwal: Hari / Minggu (kolom jam) dan Bulan (6x7), dengan bulan mini, saringan, dan agenda di samping.
+ * Pindah tanggal lewat tautan (server); di layar sempit tampilan Minggu hanya menampilkan hari terpilih (lihat kalender.css).
+ */
+export function CalendarView({ mode, today, events, canManage, initialDay, initialEvent }: { mode: CalMode; today: string; events: EventView[]; canManage: boolean; initialDay: string; initialEvent: string | null }) {
+  const router = useRouter();
   const [selected, setSelected] = useState(initialDay);
-  const [filter, setFilter] = useState<CalType | "semua">("semua");
+  const [hidden, setHidden] = useState<CalType[]>([]);
   const [mine, setMine] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(initialEvent);
-  const detailRef = useRef<HTMLDivElement>(null);
+  const [move, setMove] = useState<Move | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, startSaving] = useTransition();
+  const gridMonth = initialDay.slice(0, 7);
 
-  const visible = useMemo(() => events.filter((e) => (filter === "semua" || e.type === filter) && (!mine || e.isMine)), [events, filter, mine]);
-  const days = useMemo(() => monthGrid(month), [month]);
-  const byDay = useMemo(() => {
-    const map = new Map<string, EventView[]>();
-    for (const day of days) map.set(day, visible.filter((e) => occursOn(e, day)));
-    return map;
-  }, [days, visible]);
+  const visible = useMemo(() => events.filter((e) => !hidden.includes(e.type) && (!mine || e.isMine)), [events, hidden, mine]);
+  const days = useMemo(() => monthGrid(gridMonth), [gridMonth]);
+  const byDay = useMemo(() => new Map(days.map((day) => [day, visible.filter((e) => occursOn(e, day))])), [days, visible]);
   const agenda = useMemo(() => {
     const nowMs = Date.now();
-    return visible.filter((e) => new Date(e.endAt ?? e.startAt).getTime() >= nowMs).slice(0, 12);
+    return visible.filter((e) => new Date(e.endAt ?? e.startAt).getTime() >= nowMs).slice(0, 6);
   }, [visible]);
   const detail = detailId ? events.find((e) => e.id === detailId) ?? null : null;
 
   useEffect(() => {
-    if (detail) detailRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (!detail) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setDetailId(null); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
   }, [detail]);
 
   const selectedEvents = byDay.get(selected) ?? visible.filter((e) => occursOn(e, selected));
-  const open = (id: string) => setDetailId(id);
+  const create = ({ day, start, end }: { day: string; start: number; end: number }) => router.push(`/operasional/kalender/baru?tanggal=${day}&jam=${toTime(start)}&selesai=${toTime(Math.min(end, 1439))}`);
+  const saveMove = () => move && startSaving(async () => {
+    const r = await moveEvent(move.event.id, move.day, toTime(move.start));
+    if (r?.error) { setError(r.error); return; }
+    // Satu transisi: blok baru dilepas bersamaan dengan data baru, jadi tidak sempat melompat ke jam lama.
+    startSaving(() => { setMove(null); router.refresh(); });
+  });
 
   return (
-    <>
-      <div ref={detailRef}>{detail && <Detail event={detail} canManage={canManage} onClose={() => setDetailId(null)} />}</div>
-      <div className="cal-layout">
-        <div className="admin-card">
-          <div className="cal-bar">
-            <div className="cal-nav">
-              <Link href={`/operasional/kalender?bulan=${shiftMonth(month, -1)}`} aria-label="Bulan sebelumnya" scroll={false}>&lsaquo;</Link>
-              <h2>{monthLabel(month)}</h2>
-              <Link href={`/operasional/kalender?bulan=${shiftMonth(month, 1)}`} aria-label="Bulan berikutnya" scroll={false}>&rsaquo;</Link>
-              <Link href="/operasional/kalender" scroll={false}>Hari ini</Link>
-            </div>
-            <div className="cal-filters" role="group" aria-label="Saring acara">
-              {FILTERS.map((f) => (
-                <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>{f === "semua" ? "Semua" : TYPE_LABEL[f]}</button>
-              ))}
-              <button type="button" aria-pressed={mine} onClick={() => setMine(!mine)}>Undangan saya</button>
-            </div>
+    <div className="cs">
+      {detail && (
+        <div className="cal-pop" onClick={(e) => { if (e.target === e.currentTarget) setDetailId(null); }}>
+          <Detail event={detail} canManage={canManage} onClose={() => setDetailId(null)} />
+        </div>
+      )}
+      <aside className="cs-side">
+        {canManage && <Link href={`/operasional/kalender/baru?tanggal=${selected}`} className="btn btn-primary">+ Buat acara</Link>}
+        <section className="cs-mini" aria-label="Pilih tanggal">
+          <div className="cs-mini-head">
+            <b>{monthLabel(gridMonth)}</b>
+            <Link href={href(mode, `${shiftMonth(gridMonth, -1)}-01`)} aria-label="Bulan sebelumnya" scroll={false}>&lsaquo;</Link>
+            <Link href={href(mode, `${shiftMonth(gridMonth, 1)}-01`)} aria-label="Bulan berikutnya" scroll={false}>&rsaquo;</Link>
           </div>
+          <div className="cs-mini-grid">
+            {WEEKDAYS.map((d) => <span key={d}>{d[0]}</span>)}
+            {days.map((d) => <Link key={d} href={href(mode, d)} scroll={false} aria-label={longDay(d)} aria-current={d === selected ? "date" : undefined} className={`${d.slice(0, 7) !== gridMonth ? "out" : ""}${d === today ? " today" : ""}${byDay.get(d)?.length ? " has" : ""}`}>{Number(d.slice(8))}</Link>)}
+          </div>
+        </section>
+        <section className="cs-cals" aria-label="Saring acara">
+          <h2>Kalender</h2>
+          {TYPES.map((t) => <label key={t} className={`cal-tone-${t}`}><input type="checkbox" checked={!hidden.includes(t)} onChange={() => setHidden((h) => (h.includes(t) ? h.filter((x) => x !== t) : [...h, t]))} />{TYPE_LABEL[t]}</label>)}
+          <label><input type="checkbox" checked={mine} onChange={() => setMine(!mine)} />Hanya undangan saya</label>
+        </section>
+        <section className="cs-next">
+          <h2>Akan datang</h2>
+          <div className="cal-list">
+            {agenda.length ? agenda.map((e) => <EventRow key={e.id} event={e} onOpen={() => setDetailId(e.id)} />) : <p className="cs-empty">Belum ada acara 60 hari ke depan.</p>}
+          </div>
+        </section>
+      </aside>
 
-          <div className="cal-grid" aria-label={`Kalender ${monthLabel(month)}`}>
-            {WEEKDAYS.map((d) => <div key={d} className="cal-wd">{d}</div>)}
-            {days.map((day) => {
-              const list = byDay.get(day) ?? [];
-              return (
-                <button key={day} type="button" aria-label={`${longDay(day)}, ${list.length} acara`} className={`cal-day${day.slice(0, 7) !== month ? " out" : ""}${day === selected ? " sel" : ""}${day === today ? " today" : ""}`} onClick={() => setSelected(day)}>
-                  <span className="n">{Number(day.slice(8))}</span>
-                  <span className="cal-dots">{list.slice(0, 4).map((e) => <i key={e.id} className={`cal-tone-${e.type}`} />)}</span>
-                  <span className="cal-chips">
-                    {list.slice(0, 3).map((e) => (
-                      <span key={e.id} className={`cal-chip cal-tone-${e.type}`}>{wibKey(e.startAt) === day ? `${wibTime(e.startAt)} ` : "↳ "}{e.title}</span>
-                    ))}
-                    {list.length > 3 && <span className="cal-more">+{list.length - 3} lagi</span>}
-                  </span>
-                </button>
-              );
-            })}
+      <div className="admin-card cs-main">
+        <div className="cal-bar">
+          <div className="cs-nav">
+            <Link href={href(mode, today)} scroll={false}>Hari ini</Link>
+            <Link href={href(mode, shiftDay(mode, initialDay, -1))} aria-label="Sebelumnya" scroll={false}>&lsaquo;</Link>
+            <Link href={href(mode, shiftDay(mode, initialDay, 1))} aria-label="Berikutnya" scroll={false}>&rsaquo;</Link>
+            <h2>{rangeTitle(mode, mode === "hari" ? initialDay : mode === "minggu" ? initialDay : `${gridMonth}-01`)}</h2>
           </div>
-
-          <div style={{ marginTop: 16 }}>
-            <div className="card-head">
-              <h2>{longDay(selected)}</h2>
-              {canManage && <Link href={`/operasional/kalender/baru?tanggal=${selected < today ? today : selected}`} className="btn btn-primary btn-sm">+ Tambah di tanggal ini</Link>}
-            </div>
-            <div className="cal-list">
-              {selectedEvents.length ? selectedEvents.map((e) => <div key={e.id} className={`cal-tone-${e.type}`}><EventRow event={e} onOpen={() => open(e.id)} /></div>) : <p className="cal-empty">Tidak ada acara.</p>}
-            </div>
-          </div>
+          <nav className="seg" aria-label="Rentang tampilan">
+            {MODES.map(([m, label]) => <Link key={m} href={href(m, selected)} scroll={false} aria-current={m === mode ? "page" : undefined}>{label}</Link>)}
+          </nav>
         </div>
 
-        <aside>
-          <div className="card-head"><h2>Akan datang</h2></div>
-          <div className="cal-list" style={{ marginTop: 0 }}>
-            {agenda.length ? agenda.map((e) => <div key={e.id} className={`cal-tone-${e.type}`}><EventRow event={e} onOpen={() => open(e.id)} /></div>) : <p className="cal-empty">Belum ada acara 60 hari ke depan.</p>}
+        {(move || error) && (
+          <div className="cs-confirm" role="alert">
+            {move && <span>Pindahkan <b>{move.event.title}</b> ke <b>{longDay(move.day)}, {toTime(move.start)}{move.event.endAt ? `–${toTime(move.end % 1440)}` : ""}</b>? Pengingat peserta ikut menyesuaikan.{move.event.seriesId ? " Hanya tanggal ini yang pindah." : ""}</span>}
+            {error && <span className="text-bahaya">{error}</span>}
+            <span className="cs-confirm-act">
+              {move && <button type="button" className="btn btn-primary btn-sm" disabled={saving} onClick={saveMove}>{saving ? "Menyimpan…" : "Pindahkan"}</button>}
+              <button type="button" className="btn btn-ghost btn-sm" disabled={saving} onClick={() => { setMove(null); setError(null); }}>Batal</button>
+            </span>
           </div>
-        </aside>
+        )}
+
+        {mode !== "bulan" ? (
+          <>
+            <div className={`cw-wrap cw-${mode}`}>
+              <WeekGrid days={weekDays(initialDay)} selected={selected} today={today} events={visible} canEdit={canManage} pending={move} onSelect={setSelected} onOpen={setDetailId} onCreate={create} onMove={(m) => { setError(null); setMove(m); }} />
+            </div>
+            {canManage && <p className="small muted cs-hint">Klik jam yang kosong untuk membuat acara.<span className="cs-hint-mouse"> Dengan mouse, tarik acara untuk memindah jadwalnya.</span></p>}
+          </>
+        ) : (
+          <>
+            <div className="cs-grid" aria-label={`Kalender ${monthLabel(gridMonth)}`}>
+              {WEEKDAYS.map((d) => <div key={d} className="cal-wd">{d}</div>)}
+              {days.map((day) => {
+                const list = byDay.get(day) ?? [];
+                return (
+                  <button key={day} type="button" aria-label={`${longDay(day)}, ${list.length} acara`} className={`cs-day${day.slice(0, 7) !== gridMonth ? " out" : ""}${day === selected ? " sel" : ""}${day === today ? " today" : ""}`} onClick={() => setSelected(day)}>
+                    <span className="n">{Number(day.slice(8))}</span>
+                    <span className="cal-dots">{list.slice(0, 4).map((e) => <i key={e.id} className={`cal-tone-${e.type}`} />)}</span>
+                    <span className="cal-chips">
+                      {list.slice(0, 3).map((e) => (
+                        <span key={e.id} className={`cal-chip cal-tone-${e.type}`}>{wibKey(e.startAt) === day ? `${wibTime(e.startAt)} ` : "↳ "}{e.title}</span>
+                      ))}
+                      {list.length > 3 && <span className="cal-more">+{list.length - 3} lagi</span>}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div style={{ marginTop: 16 }}>
+              <div className="card-head">
+                <h2>{longDay(selected)}</h2>
+                {canManage && <Link href={`/operasional/kalender/baru?tanggal=${selected}`} className="btn btn-primary btn-sm">+ Tambah di tanggal ini</Link>}
+              </div>
+              <div className="cal-list">
+                {selectedEvents.length ? selectedEvents.map((e) => <EventRow key={e.id} event={e} onOpen={() => setDetailId(e.id)} />) : <p className="cs-empty">Tidak ada acara.</p>}
+              </div>
+            </div>
+          </>
+        )}
       </div>
-    </>
+    </div>
   );
 }

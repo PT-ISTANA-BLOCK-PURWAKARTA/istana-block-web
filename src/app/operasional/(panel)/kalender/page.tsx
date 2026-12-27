@@ -10,12 +10,13 @@ import { getDb } from "@/db";
 import { requirePerm } from "@/lib/auth";
 import { addDays, isDate, tgl, today as todayWib } from "@/lib/erp/util";
 import { getEvent, guestNames, listEvents, listRecap, type RecapItem } from "@/lib/ops/calendar";
-import { can } from "@/lib/roles";
+import { can, canWrite } from "@/lib/roles";
+import type { CalMode } from "@/components/ops/calendar/schedule";
 import "./kalender.css";
 
 export const metadata = { title: "Kalender" };
 
-type SP = { ok?: string; tab?: string; bulan?: string; tanggal?: string; acara?: string; from?: string; to?: string; jenis?: string };
+type SP = { ok?: string; tab?: string; bulan?: string; tanggal?: string; acara?: string; from?: string; to?: string; jenis?: string; tampilan?: string };
 
 /** Awal hari WIB (00.00) untuk tanggal YYYY-MM-DD. */
 const wibStart = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 7 * 3600_000);
@@ -35,11 +36,10 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
           <Link href="/operasional/kalender" aria-current={tab === "kalender" ? "page" : undefined}>Kalender</Link>
           <Link href="/operasional/kalender?tab=rekap" aria-current={tab === "rekap" ? "page" : undefined}>Rekap rapat &amp; training</Link>
         </nav>
-        {canManage && tab === "kalender" && <Link href={`/operasional/kalender/baru?tanggal=${isDate(sp.tanggal) && sp.tanggal >= now ? sp.tanggal : now}`} className="btn btn-primary btn-sm">+ Tambah acara</Link>}
       </PageHead>
       <Ok ok={sp.ok} />
       <div style={{ marginBottom: 16 }}><PushToggle description="Aktifkan agar pengingat rapat & training muncul di HP/komputer ini." /></div>
-      {tab === "rekap" ? <RecapTab sp={sp} meId={me.id} canManage={canManage} canIso={can(me.roles, "iso")} now={now} /> : <CalendarTab sp={sp} meId={me.id} canManage={canManage} now={now} />}
+      {tab === "rekap" ? <RecapTab sp={sp} meId={me.id} canManage={canManage} canIso={can(me.roles, "iso")} now={now} /> : <CalendarTab sp={sp} meId={me.id} canManage={canWrite(me.roles, "kalender_kelola")} now={now} />}
     </>
   );
 }
@@ -48,7 +48,8 @@ async function CalendarTab({ sp, meId, canManage, now }: { sp: SP; meId: number;
   const db = await getDb();
   const deep = sp.acara ? await getEvent(db, meId, sp.acara) : null;
   const deepDay = deep ? wibKey(deep.startAt) : null;
-  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.bulan ?? "") ? sp.bulan! : (deepDay ?? now).slice(0, 7);
+  const mode: CalMode = sp.tampilan === "hari" || sp.tampilan === "bulan" ? sp.tampilan : "minggu";
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.bulan ?? "") ? sp.bulan! : (isDate(sp.tanggal) ? sp.tanggal : deepDay ?? now).slice(0, 7);
   const selected = isDate(sp.tanggal) && sp.tanggal.slice(0, 7) === month ? sp.tanggal : deepDay && deepDay.slice(0, 7) === month ? deepDay : now.slice(0, 7) === month ? now : `${month}-01`;
   // Satu kueri untuk kotak bulan (42 hari) sekaligus agenda 60 hari ke depan.
   const grid = monthGrid(month);
@@ -56,7 +57,7 @@ async function CalendarTab({ sp, meId, canManage, now }: { sp: SP; meId: number;
   const toDay = addDays(now, 61) > addDays(grid[41], 1) ? addDays(now, 61) : addDays(grid[41], 1);
   const list = await listEvents(db, meId, wibStart(fromDay), new Date(wibStart(toDay).getTime() - 1));
   const events: EventView[] = deep && !list.some((e) => e.id === deep.id) ? [...list, deep] : list;
-  return <CalendarView key={month} month={month} today={now} events={events} canManage={canManage} initialDay={selected} initialEvent={deep?.id ?? null} />;
+  return <CalendarView key={`${mode}:${selected}`} mode={mode} today={now} events={events} canManage={canManage} initialDay={selected} initialEvent={deep?.id ?? null} />;
 }
 
 async function RecapTab({ sp, meId, canManage, canIso, now }: { sp: SP; meId: number; canManage: boolean; canIso: boolean; now: string }) {
@@ -109,7 +110,7 @@ async function RecapTab({ sp, meId, canManage, canIso, now }: { sp: SP; meId: nu
       </div>
       <div className="stack" style={{ gap: 10 }}>
         {items.map((i) => <RecapCard key={i.id} item={i} canManage={canManage} nowMs={nowMs} meId={meId} />)}
-        {items.length === 0 && <p className="cal-empty">Tidak ada rapat atau training pada periode ini.</p>}
+        {items.length === 0 && <p className="cs-empty">Tidak ada rapat atau training pada periode ini.</p>}
       </div>
     </>
   );

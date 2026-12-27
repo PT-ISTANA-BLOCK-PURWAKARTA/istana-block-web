@@ -10,17 +10,18 @@ import "../kalender.css";
 
 export const metadata = { title: "Tambah acara" };
 
-export default async function AcaraBaru({ searchParams }: { searchParams: Promise<{ tanggal?: string }> }) {
+export default async function AcaraBaru({ searchParams }: { searchParams: Promise<{ tanggal?: string; jam?: string; selesai?: string }> }) {
   const me = await requirePerm("kalender");
   if (!can(me.roles, "kalender_kelola")) redirect("/operasional/kalender");
-  const { tanggal } = await searchParams;
+  const { tanggal, jam, selesai } = await searchParams;
+  const time = (v?: string) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v ?? "") ? v : undefined);
   const db = await getDb();
   const people = await calendarPeople(db);
   return (
     <>
       <BackLink href="/operasional/kalender">Kalender</BackLink>
       <PageHead title="Tambah acara" sub="Rapat, training, atau acara lain. Peserta yang dipilih mendapat pengingat." />
-      <EventForm people={people} date={isDate(tanggal) ? tanggal : today()} />
+      <EventForm people={people} date={isDate(tanggal) ? tanggal : today()} startTime={time(jam)} endTime={time(selesai)} />
     </>
   );
 }

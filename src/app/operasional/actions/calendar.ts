@@ -156,6 +156,28 @@ export async function saveEvent(_prev: FormState, form: FormData): Promise<FormS
   redirect(`${BASE}?bulan=${res.date.slice(0, 7)}&tanggal=${res.date}&acara=${res.id}&ok=${encodeURIComponent(res.ok)}`);
 }
 
+/** Pindahkan SATU acara ke tanggal & jam lain (tarik di tampilan jadwal). Lama acara tetap; pengingat yang belum terkirim dihitung ulang. */
+export async function moveEvent(id: string, date: string, time: string): Promise<FormState> {
+  const me = await requirePermWrite("kalender_kelola");
+  const res = await guard(async () => {
+    const db = await getDb();
+    const event = await db.query.calendarEvents.findFirst({ where: eq(calendarEvents.id, String(id)) });
+    if (!event) throw new UserError("Acara tidak ditemukan. Muat ulang halaman.");
+    const startAt = wibInstant(requireDate(date, "Tanggal"), requireTime(time, "Jam mulai"));
+    const endAt = event.endAt ? new Date(startAt.getTime() + event.endAt.getTime() - event.startAt.getTime()) : null;
+    await runBatch(db, [
+      db.update(calendarEvents).set({ startAt, endAt, updatedAt: new Date() }).where(eq(calendarEvents.id, event.id)),
+      db.delete(calendarReminders).where(and(eq(calendarReminders.eventId, event.id), isNull(calendarReminders.sentAt))),
+      ...insertMany(db, calendarReminders, reminderRows(event.id, startAt, event.reminderMinutes)),
+    ]);
+    return { title: event.title };
+  });
+  if ("error" in res) return res;
+  await logActivity(me, { action: "kalender.pindah", label: "Memindah jadwal acara", summary: `${res.title} → ${date} ${time}`.slice(0, 160) });
+  revalidatePath(BASE);
+  return { ok: "~Jadwal dipindah." };
+}
+
 /** Hapus satu acara, atau seluruh jadwal berulangnya. Hasil rapat ikut terhapus; baris F-IB-14 hasil keputusan tetap (catatan mutu). */
 export async function deleteEvent(id: string, wholeSeries = false): Promise<FormState> {
   const me = await requirePermWrite("kalender_kelola");

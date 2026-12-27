@@ -11,7 +11,7 @@ import { REMINDER_OPTIONS, TYPE_LABEL, wibKey, wibTime, type CalType, type Event
 const TYPES: CalType[] = ["rapat", "training", "lainnya"];
 
 /** Form acara. Baru: boleh berulang. Ubah: hanya satu acara ini. */
-export function EventForm({ people, event, date: initialDate }: { people: Person[]; event?: EventView; date: string }) {
+export function EventForm({ people, event, date: initialDate, startTime = "09:00", endTime = "10:00" }: { people: Person[]; event?: EventView; date: string; startTime?: string; endTime?: string }) {
   const [date, setDate] = useState(event ? wibKey(event.startAt) : initialDate);
   const [endDate, setEndDate] = useState(event?.endAt ? wibKey(event.endAt) : initialDate);
   const [ids, setIds] = useState<number[]>(() => (event ? event.participants.map((p) => p.userId) : people.filter((p) => p.role === ROLE_SHORT.owner || p.role === ROLE_SHORT.operasional).map((p) => p.id)));
@@ -42,9 +42,9 @@ export function EventForm({ people, event, date: initialDate }: { people: Person
             </div>
           </div>
           <div className="field"><label htmlFor="ev-date">Tanggal mulai</label><DateField id="ev-date" name="date" required value={date} onChange={(v) => { setDate(v); if (!endDate || endDate < v) setEndDate(v); }} /></div>
-          <div className="field"><label htmlFor="ev-start">Jam mulai (WIB)</label><input id="ev-start" name="startTime" type="time" required defaultValue={event ? wibTime(event.startAt) : "09:00"} /></div>
+          <div className="field"><label htmlFor="ev-start">Jam mulai (WIB)</label><input id="ev-start" name="startTime" type="time" required defaultValue={event ? wibTime(event.startAt) : startTime} /></div>
           <div className="field"><label htmlFor="ev-edate">Tanggal selesai</label><DateField id="ev-edate" name="endDate" min={date} value={endDate} onChange={setEndDate} /></div>
-          <div className="field"><label htmlFor="ev-end">Jam selesai (WIB) <span className="help">kosongkan bila tak ditentukan</span></label><input id="ev-end" name="endTime" type="time" defaultValue={event?.endAt ? wibTime(event.endAt) : event ? "" : "10:00"} /></div>
+          <div className="field"><label htmlFor="ev-end">Jam selesai (WIB) <span className="help">kosongkan bila tak ditentukan</span></label><input id="ev-end" name="endTime" type="time" defaultValue={event?.endAt ? wibTime(event.endAt) : event ? "" : endTime} /></div>
           <div className="field span-2"><label htmlFor="ev-loc">Tempat</label><input id="ev-loc" name="location" maxLength={120} defaultValue={event?.location} placeholder="Contoh: Ruang rapat kantor / Pabrik / Online (Zoom)" /></div>
           <div className="field span-2"><label htmlFor="ev-desc">Agenda / keterangan</label><textarea id="ev-desc" name="description" maxLength={2000} defaultValue={event?.description} placeholder="Materi, yang perlu dibawa, pemateri training, dll." /></div>
         </div>
