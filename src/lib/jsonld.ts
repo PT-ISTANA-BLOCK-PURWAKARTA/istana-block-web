@@ -1,5 +1,6 @@
 import type { PriceRow } from "@/db/schema";
 import type { Settings } from "./settings";
+import { ongkirNote } from "./format";
 
 /** "0264 200476" → "+62264200476" (format internasional untuk data terstruktur). */
 function intlPhone(n: string) {
@@ -129,7 +130,7 @@ const isPrice = (n: number | null | undefined): n is number => typeof n === "num
  * availability: tidak ada tanggal berlaku atau info stok di data maupun di halaman.
  */
 export function productOffers(
-  p: { priceFrom: number | null; priceTo: number | null; unit: string; priceRows: PriceRow[] },
+  p: { slug: string; priceFrom: number | null; priceTo: number | null; unit: string; priceRows: PriceRow[] },
   siteUrl: string,
 ) {
   const rows = p.priceRows.flatMap((r) => (isPrice(r.price) ? [{ price: r.price, unit: (r.unit || p.unit).trim() }] : []));
@@ -158,7 +159,7 @@ export function productOffers(
     ...(high !== undefined ? { highPrice: high } : {}),
     ...(count ? { offerCount: count } : {}),
     // Satuan tertulis eksplisit: lowPrice/highPrice tidak punya kolom satuan.
-    description: `Harga${unit ? ` per ${unit}` : ""}, belum termasuk ongkir.`,
+    description: `Harga${unit ? ` per ${unit}` : ""}, ${ongkirNote(p)}.`,
     seller: { "@id": `${siteUrl}/#business` },
   };
 }

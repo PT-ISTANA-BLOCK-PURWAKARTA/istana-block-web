@@ -84,7 +84,7 @@ export default async function ProdukPage() {
       </nav>
       <header className="pk-head">
         <h1>Produk dan daftar harga</h1>
-        <p className="pk-note">Harga belum termasuk ongkir. Penawaran tertulis yang berlaku.</p>
+        <p className="pk-note">Harga belum termasuk ongkir, kecuali paket jasa pasang paving (gratis ongkir). Penawaran tertulis yang berlaku.</p>
       </header>
       <ProdukShowcase products={items} barTop={barTop} />
     </div>

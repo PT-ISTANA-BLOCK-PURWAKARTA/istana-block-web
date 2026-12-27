@@ -11,7 +11,7 @@ import { responsif } from "@/lib/img";
 import specSheets from "@/data/spec-sheets.json";
 import { getEnv } from "@/db";
 import type { PriceRow, Product } from "@/db/schema";
-import { imageUrl, priceLabel, rupiah, tanggal, telLink, waLink } from "@/lib/format";
+import { imageUrl, ongkirNote, priceLabel, rupiah, tanggal, telLink, waLink } from "@/lib/format";
 import { productOffers } from "@/lib/jsonld";
 import { getProductBySlug, listProducts } from "@/lib/queries";
 import { getSettings } from "@/lib/settings";
@@ -174,7 +174,7 @@ export default async function ProductPage({ params }: Props) {
             <p className="hero-lead" style={{ fontSize: 18 }}>{p.summary}</p>
             {p.priceFrom != null && (
               <p className="tabular" style={{ fontSize: 18, margin: 0 }}>
-                <b style={{ color: "var(--biru-tua)" }}>{priceLabel(p)}</b> <span className="muted">· belum termasuk ongkir</span>
+                <b style={{ color: "var(--biru-tua)" }}>{priceLabel(p)}</b> <span className="muted">· {ongkirNote(p)}</span>
               </p>
             )}
             {(p.specs.length > 0 || p.tkdn) && (
@@ -219,7 +219,7 @@ export default async function ProductPage({ params }: Props) {
                   "Ukuran dan jenis yang tersedia. Harga dikonfirmasi lewat penawaran tertulis, belum termasuk ongkir."
                 ) : (
                   <>
-                    Belum termasuk ongkir. Harga dapat berubah; penawaran tertulis yang berlaku.
+                    {ongkirNote(p) === "gratis ongkir" ? "Gratis ongkir." : "Belum termasuk ongkir."} Harga dapat berubah; penawaran tertulis yang berlaku.
                     <span style={{ display: "block" }}>
                       Harga diperbarui <time dateTime={p.updatedAt.toISOString()}>{tanggal(p.updatedAt)}</time>
                     </span>

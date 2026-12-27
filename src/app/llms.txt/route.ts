@@ -1,5 +1,5 @@
 import { getEnv } from "@/db";
-import { priceLabel, waLink } from "@/lib/format";
+import { ongkirNote, priceLabel, waLink } from "@/lib/format";
 import { listArticles, listPages, listProducts } from "@/lib/queries";
 import { getSettings } from "@/lib/settings";
 
@@ -29,7 +29,7 @@ export async function GET() {
   const goods = products.filter((p) => p.category !== "Jasa");
   const services = products.filter((p) => p.category === "Jasa");
   const productItem = (p: (typeof products)[number]) =>
-    item(p.name, `/produk/${p.slug}`, p.summary, p.priceFrom != null ? `Harga ${priceLabel(p)}, belum termasuk ongkir` : null);
+    item(p.name, `/produk/${p.slug}`, p.summary, p.priceFrom != null ? `Harga ${priceLabel(p)}, ${ongkirNote(p)}` : null);
 
   const facts = [
     ["Perusahaan", `${s.legal_name}${s.founded_year ? `, berdiri ${s.founded_year}` : ""}`],

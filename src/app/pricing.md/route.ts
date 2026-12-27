@@ -1,5 +1,5 @@
 import { getEnv } from "@/db";
-import { priceLabel, rupiah, tanggal, waLink } from "@/lib/format";
+import { ongkirNote, priceLabel, rupiah, tanggal, waLink } from "@/lib/format";
 import { listProducts } from "@/lib/queries";
 import { getSettings } from "@/lib/settings";
 
@@ -28,7 +28,7 @@ export async function GET() {
   const lines = [
     `# Daftar harga ${oneLine(s.company_name)}`,
     "",
-    "> Harga pabrik per produk dan satuan, dalam rupiah (IDR), belum termasuk ongkir. Harga dapat berubah; penawaran tertulis yang berlaku.",
+    "> Harga pabrik per produk dan satuan, dalam rupiah (IDR), belum termasuk ongkir kecuali paket jasa pasang paving (gratis ongkir). Harga dapat berubah; penawaran tertulis yang berlaku.",
     "",
     ...(latest ? [`- Diperbarui: ${tanggal(latest)}`] : []),
     ...(contact ? [`- Minta penawaran (harga, ongkir, dan jadwal kirim): ${contact}`] : []),
@@ -41,7 +41,7 @@ export async function GET() {
     const priced = p.priceRows.filter((r) => typeof r.price === "number" && r.price > 0);
     const unpriced = p.priceRows.length - priced.length;
     lines.push("", `## ${oneLine(p.name)}`, "", `- Halaman: ${base}/produk/${p.slug}`);
-    if (p.priceFrom != null) lines.push(`- Harga ${priceLabel(p)}, belum termasuk ongkir`);
+    if (p.priceFrom != null) lines.push(`- Harga ${priceLabel(p)}, ${ongkirNote(p)}`);
     lines.push(`- Diperbarui: ${tanggal(p.updatedAt)}`);
     if (priced.length) {
       lines.push(

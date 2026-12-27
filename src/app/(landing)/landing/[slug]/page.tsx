@@ -9,7 +9,7 @@ import { SpecSheetGrid } from "@/components/SpecSheetGrid";
 import specSheets from "@/data/spec-sheets.json";
 import { getEnv } from "@/db";
 import type { PriceRow, Product } from "@/db/schema";
-import { imageUrl, priceLabel, rupiah, tanggal, telLink, waLink } from "@/lib/format";
+import { imageUrl, ongkirNote, priceLabel, rupiah, tanggal, telLink, waLink } from "@/lib/format";
 import { productOffers } from "@/lib/jsonld";
 import { getProductBySlug, listProducts } from "@/lib/queries";
 import { responsif } from "@/lib/img";
@@ -285,7 +285,7 @@ export default async function ProductLandingPage({ params }: Props) {
                 <div style={{ fontSize: 13, color: "#64748b" }}>Harga acuan pabrik:</div>
                 <div className="tabular" style={{ fontSize: 22, margin: 0, fontWeight: 700 }}>
                   <span style={{ color: "var(--biru-tua, #0e2a6b)" }}>{priceLabel(p)}</span>{" "}
-                  <span className="muted" style={{ fontSize: 14, fontWeight: 400 }}>· belum termasuk ongkir</span>
+                  <span className="muted" style={{ fontSize: 14, fontWeight: 400 }}>· {ongkirNote(p)}</span>
                 </div>
               </div>
             )}
@@ -349,7 +349,7 @@ export default async function ProductLandingPage({ params }: Props) {
                   "Ukuran dan jenis yang tersedia. Harga dikonfirmasi lewat penawaran tertulis, belum termasuk ongkir."
                 ) : (
                   <>
-                    Harga langsung pabrik Purwakarta (belum termasuk ongkir). Penawaran tertulis mengikat yang berlaku untuk proyek.
+                    Harga langsung pabrik Purwakarta ({ongkirNote(p)}). Penawaran tertulis mengikat yang berlaku untuk proyek.
                     <span style={{ display: "block" }}>
                       Harga diperbarui <time dateTime={p.updatedAt.toISOString()}>{tanggal(p.updatedAt)}</time>
                     </span>
