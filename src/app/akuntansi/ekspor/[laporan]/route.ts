@@ -5,7 +5,7 @@ import { SOURCE_LABEL } from "@/lib/erp/links";
 import { aging, balanceSheet, cashFlow, ledger, profitLoss, salesSummary, trialBalance } from "@/lib/erp/reports";
 import { loadAccounts } from "@/lib/erp/server";
 import { isDate, monthStart, today } from "@/lib/erp/util";
-import { canOpen } from "@/lib/roles";
+import { canOpen, salesOnly } from "@/lib/roles";
 
 type Cell = string | number | null | undefined;
 
@@ -22,7 +22,7 @@ function csv(rows: Cell[][]) {
 
 export async function GET(req: Request, { params }: { params: Promise<{ laporan: string }> }) {
   const me = await getCurrentAdmin();
-  if (!me || !canOpen(me.roles, "keuangan")) return new Response("Tidak diizinkan", { status: 403 });
+  if (!me || !canOpen(me.roles, "keuangan") || salesOnly(me.roles)) return new Response("Tidak diizinkan", { status: 403 });
   const { laporan } = await params;
   const q = new URL(req.url).searchParams;
   const to = isDate(q.get("to")) ? (q.get("to") as string) : today();

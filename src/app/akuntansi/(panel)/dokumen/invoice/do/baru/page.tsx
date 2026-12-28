@@ -3,14 +3,14 @@ import { asc, eq } from "drizzle-orm";
 import { DeliveryOrderForm } from "@/components/erp/DeliveryOrderForms";
 import { BackLink, PageHead } from "@/components/erp/ui";
 import { getDb, schema } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { today } from "@/lib/erp/util";
 
 export const metadata = { title: "DO baru" };
 export const dynamic = "force-dynamic";
 
 export default async function DoBaru() {
-  await requireModule("keuangan");
+  await requireSales();
   const db = await getDb();
   const catalog = await db.select({ id: schema.items.id, code: schema.items.code, name: schema.items.name, unit: schema.items.unit }).from(schema.items).where(eq(schema.items.active, true)).orderBy(asc(schema.items.name));
   return (

@@ -23,7 +23,7 @@ export default async function CetakInvoice({ params, searchParams }: { params: P
   const inv = await db.query.salesInvoices.findFirst({ where: eq(schema.salesInvoices.id, id) });
   if (!inv) notFound();
   // Tiap perusahaan terpisah: U-Ditch (ud) hanya PIC U-Ditch, angkutan (eib) hanya PIC Kendaraan, invoice IB hanya Keuangan/Operasional.
-  const boleh = can(me.roles, "keuangan") || ((inv.issuer === "ud" || inv.issuer === "ibn") ? can(me.roles, "uditch") : inv.issuer === "eib" ? can(me.roles, "ekspedisi") : canOpen(me.roles, "operasional"));
+  const boleh = can(me.roles, "keuangan") || ((inv.issuer === "ud" || inv.issuer === "ibn") ? can(me.roles, "uditch") : inv.issuer === "eib" ? can(me.roles, "ekspedisi") : canOpen(me.roles, "operasional") || can(me.roles, "jual"));
   if (!boleh) notFound();
   const [site, signer] = await Promise.all([getSettings(), inv.signerId ? db.query.users.findFirst({ where: eq(schema.users.id, inv.signerId) }) : undefined]);
   return <InvoicePrintView inv={inv} site={site} signer={signer} a4={a4} noKop={noKop} qs={qs} dari={sp.dari} />;

@@ -13,10 +13,10 @@ import { InvoiceTerminForm, type TerminFormValue } from "@/components/erp/Invoic
 import { quotationTerminPlan, terminLabel, terminPercent, terminRows } from "@/lib/erp/termin";
 import { getDb, schema } from "@/db";
 import { orderProgress } from "@/lib/erp/orders";
-import { requireModule } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { INVOICE_STATUS_LABEL, invoiceTotals, issuerOf, lineAmount, netUnitPrice, paidRows, paymentsOf, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { today } from "@/lib/erp/util";
-import { shippedInvoiceIds } from "@/lib/erp/deliveryApproval";
+import { shipmentsByOrder, shippedInvoiceIds } from "@/lib/erp/deliveryApproval";
 import { invoiceStanding } from "@/lib/erp/invoiceStanding";
 import { isServiceName } from "@/lib/erp/services";
 import { DELIVERY_MODE_LABEL, deliveryModeOf } from "@/lib/erp/deliveryMode";
@@ -28,7 +28,7 @@ const rp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
 const pct = (v: number) => `${v.toLocaleString("id-ID", { maximumFractionDigits: 2 })}%`;
 
 export default async function InvoiceDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; t?: string; ubahTermin?: string }> }) {
-  await requireModule("keuangan");
+  await requireSales();
   const { id } = await params;
   const sp = await searchParams;
   const db = await getDb();
@@ -37,6 +37,7 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
   // Invoice U-Ditch terpisah dari keuangan IB: dibuka di Anak Perusahaan.
   if (inv.issuer === "ud") redirect(`/anak-usaha/invoice-uditch/${inv.id}`);
   if (inv.issuer === "eib") redirect(`/anak-usaha/invoice-angkutan/${inv.id}`);
+  if (inv.issuer === "ibn") redirect(`/anak-usaha/invoice-ibn/${inv.id}`);
   const q = inv.quotationId ? await db.query.quotations.findFirst({ where: eq(schema.quotations.id, inv.quotationId) }) : undefined;
   const deliveries = inv.orderId ? await db.all<{ id: string; number: string; date: string; status: string; driver: string | null; plate: string | null; note: string | null; muatan: string | null }>(sql`
     select d.id, d.number, d.date, d.status, dr.name driver, v.plate, d.note,
@@ -47,9 +48,8 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
   const progress = inv.orderId ? await orderProgress(db, inv.orderId) : [];
   const items = inv.items as unknown as InvoiceLine[];
   // "Buat PO & sopir" (19/12/2026, sama dengan app kirim) hilang bila semua barang sudah ada surat jalannya; baris jasa / ongkos tidak dihitung.
-  const orderStatus = inv.orderId ? (await db.get<{ status: string }>(sql`select status from ops_orders where id = ${inv.orderId}`))?.status : undefined;
   const hasGoods = items.some((it) => !isServiceName(it.name) && (Number(it.quantity) || 0) > 0);
-  const canShip = inv.status !== "batal" && hasGoods && (!orderStatus || orderStatus === "batal" || progress.some((p) => p.qty - p.scheduled > 1e-9));
+  const canShip = inv.status !== "batal" && hasGoods && (!inv.orderId || (await shipmentsByOrder(db, [inv.orderId])).open.has(inv.orderId));
   const t = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
   const standing = invoiceStanding(inv, t.grandTotal, (await shippedInvoiceIds(db, [inv])).has(inv.id));
   const date = inv.invoiceDate.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });

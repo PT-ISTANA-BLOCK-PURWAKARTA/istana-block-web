@@ -21,20 +21,19 @@ export const OPS_MENU: Entry[] = [
     { href: "/operasional/pesanan", label: "Pesanan (PO)" },
     { href: "/operasional/pending-order", label: "Pending Order" },
     { href: "/operasional/rencana-pesanan", label: "Rencana pesanan", perm: ["pesanan", "keuangan"] },
-    { href: "/operasional/penawaran", label: "Penawaran", perm: ["pesanan", "keuangan"] },
   ] },
   { label: "Pengiriman", icon: "truck", group: "Penjualan", tabs: [
     { href: "/operasional/pengiriman", label: "Pengiriman" },
     { href: "/operasional/muatan", label: "Muatan", perm: "muat" },
     { href: "/operasional/lacak", label: "Lacak truk", perm: "lacak" },
-    { href: "/operasional/surat-jalan", label: "Surat jalan", perm: ["pesanan", "pengiriman", "keuangan"] },
   ] },
   { label: "Tugas antar saya", icon: "route", group: "Penjualan", tabs: [{ href: "/sopir", label: "Tugas antar saya", perm: "antar" }] },
   { label: "Pelanggan", icon: "users", group: "Penjualan", tabs: [
     { href: "/operasional/pelanggan", label: "Pelanggan", perm: ["pesanan", "pengiriman", "keuangan"] },
     { href: "/operasional/rekap-pelanggan", label: "Rekap Pelanggan", perm: "rekap_pelanggan" },
   ] },
-  { label: "Faktur penjualan", icon: "invoice", group: "Penjualan", tabs: [{ href: "/operasional/faktur-jual", label: "Faktur penjualan", perm: "keuangan" }] },
+  // Penawaran, invoice & surat jalan hanya di Keuangan (pemilik 28/12/2026); menu ini membukanya langsung dari Operasional.
+  { label: "Penawaran & invoice", icon: "invoice", group: "Penjualan", tabs: [{ href: "/akuntansi/dokumen/invoice", label: "Penawaran & invoice (Keuangan)", perm: "jual" }] },
   { label: "Stok", icon: "stack", group: "Gudang", tabs: [
     { href: "/operasional/stok", label: "Stok barang" },
     { href: "/operasional/stok/penyesuaian", label: "Penyesuaian", perm: ["stok", "keuangan"] },
@@ -83,6 +82,16 @@ export const allowed = (roles: readonly Role[], t: { perm?: Perm | Perm[] }) => 
  * Dashboard · Data · Buku Besar · Penjualan · Pembelian · Kas & Bank · Persediaan · Laporan · Lainnya.
  * Akses "Akun saya" (/akuntansi/profil) tersedia langsung di menu profil kanan atas TopNav.
  */
+/** Dokumen penjualan di Keuangan: tab di atas halaman, dan satu-satunya menu untuk peran Penjualan (Salsa). */
+export const SALES_TABS = [
+  { href: "/akuntansi/dokumen/penawaran", label: "Surat penawaran harga" },
+  { href: "/akuntansi/dokumen/invoice", label: "Invoice" },
+  { href: "/akuntansi/dokumen/surat-jalan", label: "Surat jalan" },
+];
+export const SALES_ITEMS: ShellItem[] = [
+  { href: "/akuntansi/dokumen/invoice", label: "Penawaran · Invoice · Surat Jalan", icon: "doc", also: ["/akuntansi/dokumen/penawaran", "/akuntansi/dokumen/surat-jalan"] },
+];
+
 export const KEUANGAN_ITEMS: ShellItem[] = [
   { href: "/akuntansi", label: "Dashboard", icon: "home" },
   { href: "/akuntansi/menu/data", label: "Semua menu Data", group: "Data", icon: "menu" },

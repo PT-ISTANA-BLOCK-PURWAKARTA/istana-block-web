@@ -7,7 +7,7 @@ import { ActionButton } from "@/components/erp/ActionButton";
 import { BackLink, PageHead } from "@/components/erp/ui";
 import { deleteQuotation, setQuotationStatus } from "@/app/akuntansi/actions/documents";
 import { getDb, schema } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { QUOTATION_STATUS_LABEL } from "@/lib/erp/quotation";
 
 export const metadata = { title: "Surat Penawaran" };
@@ -17,7 +17,7 @@ type Item = { name: string; size?: string | null; note?: string | null; unit: st
 const rp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
 
 export default async function PenawaranDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
-  await requireModule("keuangan");
+  await requireSales();
   const { id } = await params;
   const sp = await searchParams;
   const db = await getDb();

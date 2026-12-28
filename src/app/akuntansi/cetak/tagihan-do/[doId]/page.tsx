@@ -3,7 +3,7 @@
 import { notFound } from "next/navigation";
 import { InvoicePrintView, type PrintableInvoice } from "@/components/erp/InvoicePrintView";
 import { getDb } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { getDeliveryOrder } from "@/lib/erp/deliveryOrders";
 import { BANK_ACCOUNTS } from "@/lib/erp/quotation";
 import { getSettings } from "@/lib/settings";
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 const num = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
 
 export default async function CetakTagihanDo({ params, searchParams }: { params: Promise<{ doId: string }>; searchParams: Promise<{ kertas?: string; kop?: string }> }) {
-  await requireModule("keuangan");
+  await requireSales();
   const { doId } = await params;
   const sp = await searchParams;
   const a4 = sp.kertas === "a4";

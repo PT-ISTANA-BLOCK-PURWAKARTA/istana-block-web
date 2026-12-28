@@ -69,7 +69,7 @@ export function TopNav({
   const root = items[0]?.href;
   const best = items
     .flatMap((i) => [i.href, ...(i.also ?? [])].map((h) => ({ i, h })))
-    .filter(({ h, i }) => (i.href === root && h === root ? path === root : matches(path, h)))
+    .filter(({ h, i }) => (i.href === root && h === root && root.lastIndexOf("/") === 0 ? path === root : matches(path, h)))
     .sort((a, b) => b.h.length - a.h.length)[0]?.i;
   const loose = items.filter((i) => !i.group);
   const groups: { name: string; items: NavItem[] }[] = [];

@@ -1949,3 +1949,8 @@ table.signs6 img { max-height: 44px; max-width: 100%; display: block; margin: 0 
 .ss-track::before { content: ""; position: absolute; inset: calc(50% - 5px) 0 auto; height: 10px; border-radius: 99px; background: var(--p-line); }
 .ss-track span { position: absolute; top: calc(50% - 5px); height: 10px; border-radius: 99px; background: #7b88a3; }
 .ss-track:hover span, .ss-track:active span { background: var(--biru); }
+
+/* Kolom pengiriman di daftar invoice (Keuangan) */
+.inv-kirim { min-width: 210px; }
+.inv-kirim .is-batal { text-decoration: line-through; opacity: .6; }
+.inv-kirim .btn { margin-top: 4px; white-space: nowrap; }

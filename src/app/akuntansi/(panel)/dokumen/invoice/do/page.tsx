@@ -3,7 +3,7 @@ import Link from "next/link";
 import { InvoiceSubTabs } from "@/components/erp/InvoiceSubTabs";
 import { PageHead } from "@/components/erp/ui";
 import { getDb } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { listDeliveryOrders } from "@/lib/erp/deliveryOrders";
 
 export const metadata = { title: "DO toko / material" };
@@ -13,7 +13,7 @@ const STATUS: Record<string, string> = { aktif: "Aktif", selesai: "Selesai", bat
 const num = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
 
 export default async function DaftarDo({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
-  await requireModule("keuangan");
+  await requireSales();
   const sp = await searchParams;
   const db = await getDb();
   const status = sp.status ?? "aktif";

@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import { STATUS_LABEL } from "@/components/ops/delivery/status";
 import { BackLink, PageHead } from "@/components/erp/ui";
 import { getDb, schema } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { deliveryItems, isPosted } from "@/lib/erp/ops";
 import { formatQty } from "@/lib/erp/util";
 import { deliveryModeOf } from "@/lib/erp/deliveryMode";
@@ -16,7 +16,7 @@ export const metadata = { title: "Surat Jalan" };
 export const dynamic = "force-dynamic";
 
 export default async function SuratJalanDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
-  await requireModule("keuangan");
+  await requireSales();
   const { id } = await params;
   const sp = await searchParams;
   const db = await getDb();

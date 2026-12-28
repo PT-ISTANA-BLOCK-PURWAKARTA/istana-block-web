@@ -32,7 +32,7 @@ export default async function CetakPenawaran({ params, searchParams }: { params:
   const withQty = items.some((i) => i.quantity);
   const total = items.reduce((s, i) => s + (i.quantity ?? 0) * i.price, 0);
   const sig = signatureUrl(signer?.signatureKey);
-  const back = sp.dari === "ops" ? "/operasional/penawaran" : `/akuntansi/dokumen/penawaran/${q.id}`;
+  const back = sp.dari === "ops" ? "/operasional/pesanan" : `/akuntansi/dokumen/penawaran/${q.id}`;
   return (
     <PrintDoc site={site} title="SURAT PENAWARAN" subtitle={q.number} back={back}>
       <div className="qhead">

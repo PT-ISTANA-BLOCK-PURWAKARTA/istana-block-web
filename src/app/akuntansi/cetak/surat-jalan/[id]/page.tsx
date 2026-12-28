@@ -23,7 +23,7 @@ export default async function CetakSuratJalan({ params }: { params: Promise<{ id
   if (!d) notFound();
   // Surat jalan U-Ditch (SJ-UD/…) boleh dicetak PIC U-Ditch; surat jalan IB hanya Keuangan.
   const ud = d.number.startsWith("SJ-UD/");
-  if (!can(me.roles, "keuangan") && !(ud && can(me.roles, "uditch"))) notFound();
+  if (!can(me.roles, "keuangan") && !(can(me.roles, "jual") && !ud) && !(ud && can(me.roles, "uditch"))) notFound();
   const order = await db.query.orders.findFirst({ where: eq(schema.orders.id, d.orderId) });
   const [site, contact, vehicle, driver, items, inv] = await Promise.all([
     getSettings(),

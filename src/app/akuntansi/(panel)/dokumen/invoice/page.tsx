@@ -10,12 +10,17 @@ import { resyncInvoiceLedger } from "@/app/akuntansi/actions/documents";
 import { getDb, schema } from "@/db";
 import { TanggalInput } from "@/components/erp/TanggalInput";
 import { dateBounds, dateRange } from "@/lib/erp/dateFilter";
-import { requireModule } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { InvoiceStatusMenu } from "@/components/erp/InvoiceStatusMenu";
 import { INVOICE_ISSUERS, INVOICE_STATUS_LABEL, invoiceTotals, PAYMENT_METHODS, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { today } from "@/lib/erp/util";
-import { shippedInvoiceIds } from "@/lib/erp/deliveryApproval";
+import { shipmentsByOrder, shippedInvoiceIds } from "@/lib/erp/deliveryApproval";
 import { invoiceStanding } from "@/lib/erp/invoiceStanding";
+import { DELIVERY_MODE_LABEL, deliveryModeOf } from "@/lib/erp/deliveryMode";
+import { isServiceName } from "@/lib/erp/services";
+import { STATUS_LABEL } from "@/components/ops/delivery/status";
+import type { DeliveryStatus } from "@/db/erp";
+import { can } from "@/lib/roles";
 
 export const metadata = { title: "Invoice Penjualan" };
 export const dynamic = "force-dynamic";
@@ -24,7 +29,7 @@ const rp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
 const tanggal = (d: Date) => d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 
 export default async function DaftarInvoice({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; penerbit?: string; tagihan?: string; bulan?: string; dari?: string; sampai?: string }> }) {
-  await requireModule("keuangan");
+  const me = await requireSales();
   const sp = await searchParams;
   const db = await getDb();
   const term = sp.q?.trim();
@@ -38,10 +43,14 @@ export default async function DaftarInvoice({ searchParams }: { searchParams: Pr
     sp.penerbit ? eq(schema.salesInvoices.issuer, sp.penerbit) : undefined,
   )).orderBy(desc(schema.salesInvoices.invoiceDate), desc(schema.salesInvoices.seq)).limit(1000);
   // "Jadi" = sudah DP / dibayar atau barang sudah dikirim; piutang = dikirim tetapi belum lunas (pemilik 26/12/2026).
-  const shipped = await shippedInvoiceIds(db, all);
+  const [shipped, kirim] = await Promise.all([shippedInvoiceIds(db, all), shipmentsByOrder(db, all.map((r) => r.orderId))]);
   const rows = (sp.status ? all.filter((r) => r.status === sp.status) : all).map((r) => {
     const t = invoiceTotals(r.items as unknown as InvoiceLine[], r.ppnPercent, r.downPaymentPercent, r.downPaymentAmount, r);
-    return { ...r, t, st: invoiceStanding(r, t.grandTotal, shipped.has(r.id)) };
+    // "Buat PO & sopir" langsung dari daftar (sama dengan app kirim): selama masih ada barang yang belum dibuatkan surat jalan.
+    // Invoice yang barangnya sudah dikirim di luar PO web (app kirim, surat jalan manual, DO) tidak ditawari, supaya stok tidak terpotong dua kali.
+    const goods = (r.items as unknown as InvoiceLine[]).some((it) => !isServiceName(it.name) && (Number(it.quantity) || 0) > 0);
+    const canShip = r.status !== "batal" && goods && (r.orderId ? kirim.open.has(r.orderId) : !shipped.has(r.id));
+    return { ...r, t, canShip, ships: (r.orderId && kirim.ships.get(r.orderId)) || [], st: invoiceStanding(r, t.grandTotal, shipped.has(r.id)) };
   }).filter((r) => !sp.tagihan || (sp.tagihan === "piutang" ? r.st.receivable > 0 : r.st.state === sp.tagihan));
   const calon = rows.filter((r) => r.st.state === "calon");
   const piutang = rows.filter((r) => r.st.receivable > 0);
@@ -50,7 +59,7 @@ export default async function DaftarInvoice({ searchParams }: { searchParams: Pr
     <>
       <PageHead title="Invoice Penjualan" sub="Nomor otomatis melanjutkan IN-IB-0001256 · bisa diisi dari surat penawaran · cetak Utama + Copy · invoice IN-IB sejak 1/12/2026 otomatis masuk buku besar (faktur & penerimaan)">
         <Link href="/akuntansi/dokumen/invoice/baru" className="btn btn-blue btn-sm">+ Invoice baru</Link>
-        <ActionButton action={resyncInvoiceLedger} label="Bukukan ulang (sejak 1/12)" confirmText="Samakan buku besar dengan semua invoice IN-IB sejak 1 Desember 2026? Faktur & penerimaan otomatis dibuat ulang." className="btn btn-ghost btn-sm" />
+        {can(me.roles, "keuangan") && <ActionButton action={resyncInvoiceLedger} label="Bukukan ulang (sejak 1/12)" confirmText="Samakan buku besar dengan semua invoice IN-IB sejak 1 Desember 2026? Faktur & penerimaan otomatis dibuat ulang." className="btn btn-ghost btn-sm" />}
       </PageHead>
       <InvoiceSubTabs active="invoice" />
       <form className="filter-bar" method="get">
@@ -71,7 +80,7 @@ export default async function DaftarInvoice({ searchParams }: { searchParams: Pr
       </div>
       <div className="admin-table">
         <table>
-          <thead><tr><th>Nomor</th><th>Tanggal</th><th>Kepada</th><th>No. PO</th><th className="num">Grand total</th><th className="num">Dibayar</th><th className="num">Sisa</th><th>Status</th><th>Invoice</th></tr></thead>
+          <thead><tr><th>Nomor</th><th>Tanggal</th><th>Kepada</th><th>No. PO</th><th className="num">Grand total</th><th className="num">Dibayar</th><th className="num">Sisa</th><th>Status</th><th>Pengiriman</th><th>Invoice</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
@@ -83,10 +92,15 @@ export default async function DaftarInvoice({ searchParams }: { searchParams: Pr
                 <td className="num">{r.paidAmount ? rp(r.paidAmount) : "-"}</td>
                 <td className="num">{r.status === "batal" ? "-" : rp(Math.max(0, r.t.grandTotal - (r.paidAmount ?? 0)))}</td>
                 <td><InvoiceStatusMenu id={r.id} number={r.number} status={r.status} grandTotal={r.t.grandTotal} paid={r.paidAmount ?? 0} methods={PAYMENT_METHODS} today={today()} canEdit />{r.st.receivable > 0 ? <span className="inv-tag inv-tag-piutang">Piutang</span> : r.st.state === "calon" ? <span className="inv-tag">Belum jadi</span> : null}</td>
+                <td className="small inv-kirim">
+                  {r.ships.map((s, i) => <div key={s.id} className={s.status === "batal" ? "is-batal" : ""}>Kirim ke-{i + 1} · <Link href={`/akuntansi/dokumen/surat-jalan/${s.id}`}>{s.number}</Link> · {deliveryModeOf(s.note) !== "kirim" ? DELIVERY_MODE_LABEL[deliveryModeOf(s.note)] : s.driver ?? "sopir belum dipilih"} · {STATUS_LABEL[s.status as DeliveryStatus] ?? s.status}</div>)}
+                  {!r.orderId && r.orderPoNumber && <div className="muted">PO {r.orderPoNumber} (app kirim)</div>}
+                  {r.canShip && <Link href={`/akuntansi/dokumen/invoice/${r.id}/kirim`} className="btn btn-blue btn-sm">Buat PO &amp; sopir</Link>}
+                </td>
                 <td><Link href={`/akuntansi/cetak/invoice/${r.id}`} target="_blank" className="btn btn-ghost btn-sm">Lihat</Link> <ShareButton href={`/akuntansi/cetak/invoice/${r.id}`} /></td>
               </tr>
             ))}
-            {!rows.length && <tr><td colSpan={9} className="muted">Belum ada invoice.</td></tr>}
+            {!rows.length && <tr><td colSpan={10} className="muted">Belum ada invoice.</td></tr>}
           </tbody>
         </table>
       </div>

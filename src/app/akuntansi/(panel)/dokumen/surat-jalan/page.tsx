@@ -8,7 +8,7 @@ import { getDb } from "@/db";
 import type { DeliveryStatus } from "@/db/erp";
 import { TanggalInput } from "@/components/erp/TanggalInput";
 import { dateRange } from "@/lib/erp/dateFilter";
-import { requireModule } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 
 export const metadata = { title: "Surat Jalan" };
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ type Row = { id: string; number: string; date: string; status: DeliveryStatus; p
 type Note = { id: string; issuer: string; number: string; note_date: string; customer_name: string; po_number: string | null; driver_name: string | null; plate: string | null; pickup: number };
 
 export default async function DaftarSuratJalan({ searchParams }: { searchParams: Promise<{ q?: string; bulan?: string; dari?: string; sampai?: string; tab?: string; status?: string }> }) {
-  await requireModule("keuangan");
+  await requireSales();
   const sp = await searchParams;
   const db = await getDb();
   const { dari, sampai } = dateRange(sp);

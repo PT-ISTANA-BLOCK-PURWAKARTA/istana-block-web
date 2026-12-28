@@ -19,7 +19,7 @@ export default async function CetakSuratJalanManual({ params }: { params: Promis
   const n = await db.query.deliveryNotes.findFirst({ where: eq(schema.deliveryNotes.id, id) });
   if (!n) notFound();
   // Surat Jalan IBN (U-Ditch): Keuangan atau PIC U-Ditch; surat jalan IB: hanya Keuangan.
-  if (!can(me.roles, "keuangan") && !(n.issuer === "ibn" && can(me.roles, "uditch"))) notFound();
+  if (!can(me.roles, "keuangan") && !(can(me.roles, "jual") && n.issuer !== "ibn") && !(n.issuer === "ibn" && can(me.roles, "uditch"))) notFound();
   const [site, signer] = await Promise.all([getSettings(), n.signerId ? db.query.users.findFirst({ where: eq(schema.users.id, n.signerId) }) : undefined]);
   return (
     <SuratJalanSheet

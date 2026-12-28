@@ -30,7 +30,7 @@ export default async function CetakTermin({ params, searchParams }: { params: Pr
   const db = await getDb();
   const inv = await db.query.salesInvoices.findFirst({ where: eq(schema.salesInvoices.id, id) });
   if (!inv) notFound();
-  const boleh = can(me.roles, "keuangan") || ((inv.issuer === "ud" || inv.issuer === "ibn") ? can(me.roles, "uditch") : inv.issuer === "eib" ? can(me.roles, "ekspedisi") : canOpen(me.roles, "operasional"));
+  const boleh = can(me.roles, "keuangan") || ((inv.issuer === "ud" || inv.issuer === "ibn") ? can(me.roles, "uditch") : inv.issuer === "eib" ? can(me.roles, "ekspedisi") : canOpen(me.roles, "operasional") || can(me.roles, "jual"));
   if (!boleh) notFound();
   const items = inv.items as unknown as InvoiceLine[];
   const t = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);

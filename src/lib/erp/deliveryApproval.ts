@@ -1,7 +1,7 @@
 import "server-only";
-import { and, inArray, like, ne } from "drizzle-orm";
+import { and, inArray, like, ne, sql } from "drizzle-orm";
 import { schema } from "@/db";
-import { invoiceRefs } from "@/lib/erp/invoiceStanding";
+import { invoiceRefs, stillOpen, type OrderLeft } from "@/lib/erp/invoiceStanding";
 import type { DB } from "@/lib/erp/server";
 
 /** Invoice sudah pernah dikirim (surat jalan yang tidak batal / tidak dihapus): persetujuan kirim tanpa DP tidak ditanya lagi. */
@@ -32,4 +32,29 @@ export async function shippedInvoiceIds(db: DB, invs: ShipSource[]): Promise<Set
   return new Set(invs.filter((inv) =>
     idsOf(inv).some((id) => live.has(id)) || refs.has(inv.number) || !!inv.orderDoneAt || /tagihan DO\b/i.test(inv.note ?? "") || (!inv.orderId && !!inv.orderPoNumber),
   ).map((inv) => inv.id));
+}
+
+export type InvoiceShipment = { orderId: string; id: string; number: string; date: string; status: string; driver: string | null; plate: string | null; note: string | null };
+
+/** Pengiriman per PO untuk daftar invoice (seperti kartu invoice app kirim): surat jalannya, dan apakah masih ada barang yang belum dibuatkan surat jalan. */
+export async function shipmentsByOrder(db: DB, orderIds: (string | null)[]) {
+  const ids = JSON.stringify([...new Set(orderIds.filter(Boolean))]);
+  const ships = new Map<string, InvoiceShipment[]>();
+  const open = new Set<string>();
+  if (ids === "[]") return { ships, open };
+  const [rows, left] = await Promise.all([
+    db.all<InvoiceShipment>(sql`
+      select d.order_id orderId, d.id, d.number, d.date, d.status, dr.name driver, v.plate, d.note
+      from ops_deliveries d left join ops_drivers dr on dr.id = d.driver_id left join ops_vehicles v on v.id = d.vehicle_id
+      where d.order_id in (select value from json_each(${ids})) order by d.date, d.number`),
+    db.all<OrderLeft>(sql`
+      select o.id, o.status, coalesce(nullif(ol.description, ''), i.name, '') name,
+        ol.qty - coalesce((select sum(dl.qty) from ops_delivery_lines dl join ops_deliveries d on d.id = dl.delivery_id where dl.order_line_id = ol.id and d.status <> 'batal'), 0) rest,
+        exists (select 1 from ops_deliveries d where d.order_id = o.id and d.status <> 'batal' and not exists (select 1 from ops_delivery_lines dl where dl.delivery_id = d.id)) blind
+      from ops_orders o left join ops_order_lines ol on ol.order_id = o.id left join fin_items i on i.id = ol.item_id
+      where o.id in (select value from json_each(${ids}))`),
+  ]);
+  for (const r of rows) ships.set(r.orderId, [...(ships.get(r.orderId) ?? []), r]);
+  for (const r of left) if (stillOpen(r)) open.add(r.id);
+  return { ships, open };
 }

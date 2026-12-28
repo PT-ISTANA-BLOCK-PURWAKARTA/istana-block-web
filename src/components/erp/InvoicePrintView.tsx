@@ -29,7 +29,7 @@ export function InvoicePrintView({ inv, site, signer, a4, noKop, qs, dari, backH
   const sig = signatureUrl(signer?.signatureKey);
   const totals: [string, number][] = [...(t.discount ? [["Subtotal", t.subtotal] as [string, number], [inv.discountAmount || !inv.discountPercent ? "Diskon" : `Diskon ${pct(inv.discountPercent)}`, -t.discount] as [string, number]] : []), ["Total", t.total], ...(inv.ppnPercent ? [[`PPN ${pct(inv.ppnPercent)}`, t.ppn] as [string, number]] : []), ["Grand Total", t.grandTotal],
     ...paidRows(inv, t)];
-  const back = backHref ?? (dari === "ops" ? "/operasional/faktur-jual" : eib ? `/anak-usaha/invoice-angkutan/${inv.id}` : inv.issuer === "ud" ? `/anak-usaha/invoice-uditch/${inv.id}` : inv.issuer === "ibn" ? `/anak-usaha/invoice-ibn/${inv.id}` : `/akuntansi/dokumen/invoice/${inv.id}`);
+  const back = backHref ?? (dari === "ops" ? "/operasional/pesanan" : eib ? `/anak-usaha/invoice-angkutan/${inv.id}` : inv.issuer === "ud" ? `/anak-usaha/invoice-uditch/${inv.id}` : inv.issuer === "ibn" ? `/anak-usaha/invoice-ibn/${inv.id}` : `/akuntansi/dokumen/invoice/${inv.id}`);
   const company = inv.issuer === "ibn" ? "CV. ISTANA BANGUN NUSANTARA" : eib ? "EKSPEDISI ISTANA BLOCK" : site.legal_name || site.company_name || "PT. Istana Block Purwakarta";
   // Cap LUNAS bulat (IB / U-Ditch / IBN) dengan tanggal dilunasi; invoice angkutan tetap cap kotak.
   const stampKind = stampKindOf(inv.issuer);

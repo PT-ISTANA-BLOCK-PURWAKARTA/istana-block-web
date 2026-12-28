@@ -2,7 +2,7 @@ import Link from "next/link";
 import { logout } from "@/app/internal/actions/auth";
 import type { CurrentUser } from "@/lib/auth";
 import { Suspense } from "react";
-import { can, canOpen, canWrite, MODULES, readOnlyIn, ROLE_SHORT, type ModuleKey } from "@/lib/roles";
+import { can, canOpen, canWrite, moduleHome, MODULES, readOnlyIn, ROLE_SHORT, type ModuleKey } from "@/lib/roles";
 import { ReadOnlyNotice } from "./ReadOnlyNotice";
 import { TeamBadge } from "@/components/team/TeamBadge";
 import { AppRefresh } from "./AppRefresh";
@@ -47,10 +47,10 @@ export function PanelShell({
       <div className={`admin admin-top panel-${module}`}>
         <TopNav
           items={visible}
-          modules={mods.map((m) => ({ key: m.key, href: m.href, label: m.label }))}
+          modules={mods.map((m) => ({ key: m.key, href: moduleHome(user.roles, m.key), label: m.label }))}
           current={module}
           user={{ name: user.name, role: user.roles.map((r) => ROLE_SHORT[r]).join(", ") || "Tanpa peran" }}
-          homeHref={MODULES.find((m) => m.key === module)?.href ?? "/internal"}
+          homeHref={moduleHome(user.roles, module)}
           profileHref={PROFILE_HREF[module] ?? "/internal"}
           logout={logout}
           roles={user.roles}
@@ -69,7 +69,7 @@ export function PanelShell({
         <div className="side-top">
           <div className="side-brand-row">
             <div className="side-brand-head">
-              <Link href={MODULES.find((m) => m.key === module)?.href ?? "/internal"} className="brand">
+              <Link href={moduleHome(user.roles, module)} className="brand">
                 <img src="/brand/lambang-istana-block-putih.webp" alt="" width={129} height={150} />
                 <span>Istana Block</span>
               </Link>
@@ -88,7 +88,7 @@ export function PanelShell({
           {mods.length > 1 ? (
             <nav aria-label="Pilih modul" className="module-switch">
               {mods.map((m) => (
-                <Link key={m.key} href={m.href} aria-current={m.key === module ? "page" : undefined}>
+                <Link key={m.key} href={moduleHome(user.roles, m.key)} aria-current={m.key === module ? "page" : undefined}>
                   {m.label}
                 </Link>
               ))}

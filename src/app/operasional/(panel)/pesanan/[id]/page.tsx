@@ -28,7 +28,7 @@ export const metadata = { title: "Pesanan" };
 const EPS = 1e-9;
 
 export default async function PesananDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
-  const { canOrders, canShip: canShipAccess, canFinance, canLoad, perms } = await opsAccess();
+  const { canOrders, canShip: canShipAccess, canFinance, canSales, canLoad, perms } = await opsAccess();
   // Harga terlihat oleh keuangan dan peran yang mengisi harga di form PO (izin pesanan).
   const canPrice = canFinance || canOrders;
   const { id } = await params;
@@ -64,7 +64,6 @@ export default async function PesananDetail({ params, searchParams }: { params: 
   const t = docTotals(prog, { discount: o.discount, ongkir: o.ongkir, taxable: o.taxable, taxRate: fin.ppnRate });
   const open = o.status === "dikonfirmasi" || o.status === "dikirim_sebagian" || o.status === "terkirim";
   const canSchedule = (o.status === "dikonfirmasi" || o.status === "dikirim_sebagian") && prog.some((p) => p.scheduled + EPS < p.qty);
-  const canInvoice = canFinance && !archived && o.status !== "draft" && o.status !== "batal" && prog.some((p) => p.invoiced + EPS < (p.delivered > EPS ? p.delivered : p.qty));
   // Surat jalan belum selesai: dijadwalkan, dimuat, berangkat, tiba, tertunda.
   const activeTrips = deliveries.some((x) => x.d.status !== "terkirim" && x.d.status !== "batal");
   // Barang sudah keluar gudang (terposting) atau terkirim.
@@ -96,7 +95,6 @@ export default async function PesananDetail({ params, searchParams }: { params: 
       <PageHead title={o.number} sub={<><Status s={o.status} /> <PaymentBadge status={o.paymentStatus} long /></>}>
         <ShareButton />
         {canShip && canSchedule && <Link href={`/operasional/pengiriman/baru?pesanan=${o.id}`} className="btn btn-primary btn-sm">+ Jadwalkan pengiriman</Link>}
-        {canInvoice && <Link href={`/akuntansi/penjualan/baru?pesanan=${o.id}`} className="btn btn-blue btn-sm">Buat faktur</Link>}
         {canFinance && o.status !== "batal" && <Link href={`/akuntansi/penerimaan/baru?kontak=${o.contactId}`} className="btn btn-ghost btn-sm">Catat DP / pembayaran</Link>}
         {canEdit && o.status !== "batal" && o.status !== "selesai" && <Link href={`/operasional/pesanan/${o.id}/ubah`} className="btn btn-ghost btn-sm">Ubah</Link>}
       </PageHead>
@@ -215,7 +213,7 @@ export default async function PesananDetail({ params, searchParams }: { params: 
               <tbody>
                 {docInvoices.map((iv) => (
                   <tr key={iv.id}>
-                    <td>{canFinance ? <Link href={`/akuntansi/dokumen/invoice/${iv.id}`}><b>{iv.number}</b></Link> : <b>{iv.number}</b>}</td>
+                    <td>{canSales ? <Link href={`/akuntansi/dokumen/invoice/${iv.id}`}><b>{iv.number}</b></Link> : <b>{iv.number}</b>}</td>
                     <td>{tgl(wibDay(iv.date))}</td>
                     <td><span className={`badge badge-${iv.status}`}>{iv.statusLabel}</span></td>
                     <td className="num"><Rp n={iv.grandTotal} /></td>

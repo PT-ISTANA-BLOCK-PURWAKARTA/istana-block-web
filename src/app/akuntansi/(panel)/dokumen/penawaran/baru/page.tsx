@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { QuotationForm } from "@/components/erp/QuotationForm";
 import { BackLink, PageHead } from "@/components/erp/ui";
 import { getDb, schema } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { emptyQuotation, LAST_MANUAL_QUOTATION_SEQ, quotationFormOf, quotationNumber } from "@/lib/erp/quotation";
 import { documentSigners, productNames } from "@/lib/erp/signers";
 import { today } from "@/lib/erp/util";
@@ -13,7 +13,7 @@ export const metadata = { title: "Surat Penawaran" };
 export const dynamic = "force-dynamic";
 
 export default async function PenawaranBaru({ searchParams }: { searchParams: Promise<{ id?: string; salin?: string }> }) {
-  await requireModule("keuangan");
+  await requireSales();
   const sp = await searchParams;
   const db = await getDb();
   const srcId = sp.id || sp.salin;

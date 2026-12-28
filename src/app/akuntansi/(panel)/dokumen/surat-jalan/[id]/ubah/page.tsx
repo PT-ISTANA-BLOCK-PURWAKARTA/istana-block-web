@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { DeliveryEditForm } from "@/components/erp/DeliveryEditForm";
 import { BackLink, PageHead } from "@/components/erp/ui";
 import { getDb, schema } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { deliveryModeOf } from "@/lib/erp/deliveryMode";
 import { assignOptions } from "@/lib/ops/assignOptions";
 
@@ -13,7 +13,7 @@ export const metadata = { title: "Ubah surat jalan" };
 export const dynamic = "force-dynamic";
 
 export default async function UbahSuratJalan({ params }: { params: Promise<{ id: string }> }) {
-  await requireModule("keuangan");
+  await requireSales();
   const { id } = await params;
   const db = await getDb();
   const d = await db.query.deliveries.findFirst({ where: eq(schema.deliveries.id, id) });

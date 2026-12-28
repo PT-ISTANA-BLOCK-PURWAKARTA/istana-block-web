@@ -1,9 +1,9 @@
 // Surat Penawaran (Keuangan): daftar + cari + status. Pembuatan surat hanya di Keuangan; Operasional melihat saja.
 import Link from "next/link";
-import { desc, like, or } from "drizzle-orm";
+import { desc, like, or, sql } from "drizzle-orm";
 import { PageHead } from "@/components/erp/ui";
 import { getDb, schema } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { QUOTATION_STATUS_LABEL } from "@/lib/erp/quotation";
 
 export const metadata = { title: "Surat Penawaran" };
@@ -13,7 +13,7 @@ const tanggal = (d: Date) => d.toLocaleDateString("id-ID", { day: "2-digit", mon
 type Item = { price: number; quantity?: number | null };
 
 export default async function DaftarPenawaran({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
-  await requireModule("keuangan");
+  await requireSales();
   const sp = await searchParams;
   const db = await getDb();
   const term = sp.q?.trim();
@@ -21,6 +21,9 @@ export default async function DaftarPenawaran({ searchParams }: { searchParams: 
     .where(term ? or(like(schema.quotations.number, `%${term}%`), like(schema.quotations.customerName, `%${term}%`), like(schema.quotations.projectName, `%${term}%`), like(schema.quotations.location, `%${term}%`)) : undefined)
     .orderBy(desc(schema.quotations.seq), desc(schema.quotations.quoteDate)).limit(500);
   const rows = sp.status ? all.filter((r) => r.status === sp.status) : all;
+  // Invoice yang sudah dibuat dari tiap surat (tombol "Buat invoice" sama dengan app kirim).
+  const made = new Map<string, { id: string; number: string }[]>();
+  for (const i of await db.all<{ id: string; number: string; q: string }>(sql`select id, number, quotation_id q from ops_sales_invoices where quotation_id is not null and issuer not in ('ud', 'eib', 'ibn') order by seq`)) made.set(i.q, [...(made.get(i.q) ?? []), i]);
   const count = (s: string) => all.filter((r) => r.status === s).length;
   return (
     <>
@@ -37,7 +40,7 @@ export default async function DaftarPenawaran({ searchParams }: { searchParams: 
       </form>
       <div className="admin-table">
         <table>
-          <thead><tr><th>Nomor</th><th>Tanggal</th><th>Kepada</th><th>Proyek / pekerjaan</th><th className="num">Barang</th><th className="num">Total (bila ada volume)</th><th>Status</th><th>Penanda tangan</th></tr></thead>
+          <thead><tr><th>Nomor</th><th>Tanggal</th><th>Kepada</th><th>Proyek / pekerjaan</th><th className="num">Barang</th><th className="num">Total (bila ada volume)</th><th>Status</th><th>Penanda tangan</th><th>Invoice</th></tr></thead>
           <tbody>
             {rows.map((r) => {
               const items = (r.items ?? []) as unknown as Item[];
@@ -52,10 +55,14 @@ export default async function DaftarPenawaran({ searchParams }: { searchParams: 
                   <td className="num">{total ? `Rp ${Math.round(total).toLocaleString("id-ID")}` : "-"}</td>
                   <td><span className={`badge badge-${r.status}`}>{QUOTATION_STATUS_LABEL[r.status] ?? r.status}</span></td>
                   <td>{r.signerName || "-"}</td>
+                  <td className="small">
+                    {(made.get(r.id) ?? []).map((i) => <div key={i.id}><Link href={`/akuntansi/dokumen/invoice/${i.id}`}>{i.number}</Link></div>)}
+                    <Link href={`/akuntansi/dokumen/invoice/baru?penawaran=${r.id}`} className="btn btn-ghost btn-sm">Buat invoice</Link>
+                  </td>
                 </tr>
               );
             })}
-            {!rows.length && <tr><td colSpan={8} className="muted">Belum ada surat penawaran.</td></tr>}
+            {!rows.length && <tr><td colSpan={9} className="muted">Belum ada surat penawaran.</td></tr>}
           </tbody>
         </table>
       </div>
