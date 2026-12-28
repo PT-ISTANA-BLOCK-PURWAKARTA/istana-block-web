@@ -16,14 +16,13 @@ export function invoiceStanding(inv: { status: string; paidAmount?: number | nul
 /** Nomor invoice yang tertulis di catatan surat jalan manual ("Faktur IN-IB-0001329"). */
 export const invoiceRefs = (note: string | null | undefined) => note?.match(/\bIN-[A-Z]+-\d+/g) ?? [];
 
-export type OrderLeft = { id: string; status: string; name: string; rest: number | null; blind: number };
+export type RemainingLine = { index: number; name: string; unit: string; quantity: number; left: number };
 
-/**
- * Baris PO yang masih boleh dibuatkan surat jalan. PO yang sudah terkirim / selesai tidak; begitu juga PO impor app lama yang surat jalannya
- * tanpa rincian barang (blind) — sisanya tidak bisa dihitung, dan mengirim ulang akan memotong stok dua kali. Baris jasa / ongkos tidak dihitung.
- */
-export function stillOpen(r: Omit<OrderLeft, "id">) {
-  if (r.status === "batal") return true;
-  if (r.status === "terkirim" || r.status === "selesai" || r.blind) return false;
-  return (r.rest ?? 0) > 1e-9 && !isServiceName(r.name);
+/** Sisa kirim per baris invoice = jumlah − surat jalan web − kiriman app kirim. Baris jasa / ongkos bukan barang. */
+export function remainingLines(items: { name: string; unit?: string; quantity: number }[], sent: number[], elsewhere: number[]): RemainingLine[] {
+  return items.flatMap((it, index) => {
+    const quantity = Number(it.quantity) || 0;
+    if (isServiceName(it.name) || quantity <= 0) return [];
+    return [{ index, name: it.name, unit: it.unit ?? "", quantity, left: Math.max(0, Math.round((quantity - (sent[index] ?? 0) - (elsewhere[index] ?? 0)) * 1e6) / 1e6) }];
+  });
 }

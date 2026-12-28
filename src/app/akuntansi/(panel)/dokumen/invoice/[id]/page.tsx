@@ -1,9 +1,7 @@
 // Detail invoice penjualan: ringkasan, status, catat pembayaran (DP / lunas), ubah / cetak / hapus (draft).
 import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
-import { eq, sql } from "drizzle-orm";
-import { STATUS_LABEL } from "@/components/ops/delivery/status";
-import type { DeliveryStatus } from "@/db/erp";
+import { eq } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
 import { ActionButton } from "@/components/erp/ActionButton";
 import { SalesInvoicePaymentForm } from "@/components/erp/SalesInvoiceForm";
@@ -12,14 +10,15 @@ import { deleteInvoiceTermin, deleteSalesInvoice, setSalesInvoiceStatus } from "
 import { InvoiceTerminForm, type TerminFormValue } from "@/components/erp/InvoiceTerminForm";
 import { quotationTerminPlan, terminLabel, terminPercent, terminRows } from "@/lib/erp/termin";
 import { getDb, schema } from "@/db";
-import { orderProgress } from "@/lib/erp/orders";
 import { requireSales } from "@/lib/auth";
 import { INVOICE_STATUS_LABEL, invoiceTotals, issuerOf, lineAmount, netUnitPrice, paidRows, paymentsOf, wibDay, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { today } from "@/lib/erp/util";
-import { shipmentsByOrder, shippedInvoiceIds } from "@/lib/erp/deliveryApproval";
+import { shippedInvoiceIds } from "@/lib/erp/deliveryApproval";
+import { invoiceShipping } from "@/lib/erp/invoiceTrips";
+import { assignOptions } from "@/lib/ops/assignOptions";
+import { AssignProvider } from "@/components/erp/AssignInline";
+import { InvoiceShips } from "@/components/erp/InvoiceShips";
 import { invoiceStanding } from "@/lib/erp/invoiceStanding";
-import { isServiceName } from "@/lib/erp/services";
-import { DELIVERY_MODE_LABEL, deliveryModeOf } from "@/lib/erp/deliveryMode";
 
 export const metadata = { title: "Invoice Penjualan" };
 export const dynamic = "force-dynamic";
@@ -39,17 +38,10 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
   if (inv.issuer === "eib") redirect(`/anak-usaha/invoice-angkutan/${inv.id}`);
   if (inv.issuer === "ibn") redirect(`/anak-usaha/invoice-ibn/${inv.id}`);
   const q = inv.quotationId ? await db.query.quotations.findFirst({ where: eq(schema.quotations.id, inv.quotationId) }) : undefined;
-  const deliveries = inv.orderId ? await db.all<{ id: string; number: string; date: string; status: string; driver: string | null; plate: string | null; note: string | null; muatan: string | null }>(sql`
-    select d.id, d.number, d.date, d.status, dr.name driver, v.plate, d.note,
-      (select group_concat(replace(printf('%g', dl.qty), '.', ',') || ' ' || ol.unit || ' ' || coalesce(nullif(ol.description, ''), i.name), ', ') from ops_delivery_lines dl join ops_order_lines ol on ol.id = dl.order_line_id left join fin_items i on i.id = dl.item_id where dl.delivery_id = d.id) muatan
-    from ops_deliveries d left join ops_drivers dr on dr.id = d.driver_id left join ops_vehicles v on v.id = d.vehicle_id
-    where d.order_id = ${inv.orderId} order by d.date, d.number`) : [];
-  // Sisa per barang (pesanan dari invoice − surat jalan yang tidak batal), seperti kotak "Kirim ke-n" app lama.
-  const progress = inv.orderId ? await orderProgress(db, inv.orderId) : [];
+  // Rincian "Kirim ke-n" (surat jalan web + app kirim) dan sisa per barang.
+  const [ship, options] = await Promise.all([invoiceShipping(db, [inv]).then((m) => m.get(inv.id)!), assignOptions(db)]);
   const items = inv.items as unknown as InvoiceLine[];
-  // "Buat PO & sopir" (19/12/2026, sama dengan app kirim) hilang bila semua barang sudah ada surat jalannya; baris jasa / ongkos tidak dihitung.
-  const hasGoods = items.some((it) => !isServiceName(it.name) && (Number(it.quantity) || 0) > 0);
-  const canShip = inv.status !== "batal" && hasGoods && (!inv.orderId || (await shipmentsByOrder(db, [inv.orderId])).open.has(inv.orderId));
+  const canShip = ship.canShip;
   const t = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
   const standing = invoiceStanding(inv, t.grandTotal, (await shippedInvoiceIds(db, [inv])).has(inv.id));
   const date = inv.invoiceDate.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
@@ -59,7 +51,7 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
       <PageHead title={inv.number} sub={`${issuerOf(inv.issuer).label} · ${inv.customerName} · ${date} · ${INVOICE_STATUS_LABEL[inv.status] ?? inv.status}`}>
         <Link href={`/akuntansi/cetak/invoice/${inv.id}`} className="btn btn-blue btn-sm">Cetak / PDF</Link>
         <ShareButton href={`/akuntansi/cetak/invoice/${inv.id}`} />
-        {canShip && <Link href={`/akuntansi/dokumen/invoice/${inv.id}/kirim`} className="btn btn-blue btn-sm" title="PO, surat jalan & tugas sopir sekaligus (atau diambil tamu / sewa mobil)">Buat PO &amp; sopir</Link>}
+        {canShip && <Link href={`/akuntansi/dokumen/invoice/${inv.id}/kirim`} className="btn btn-blue btn-sm" title="PO, surat jalan & tugas sopir sekaligus (atau diambil tamu / sewa mobil)">{ship.trips.some((t) => !t.batal) ? "Kirim sisa (PO baru)" : "Buat PO & sopir"}</Link>}
         <Link href={`/akuntansi/dokumen/invoice/baru?id=${inv.id}`} className="btn btn-ghost btn-sm">Ubah</Link>
         {inv.status === "draft" && <ActionButton action={deleteSalesInvoice.bind(null, inv.id)} label="Hapus" confirmText={`Hapus invoice ${inv.number}?${((inv.shipments ?? []) as unknown[]).length ? " Surat jalan / tugas kirim dari invoice ini ikut dihapus (stok kembali); yang sudah terkirim tidak diubah." : ""}`} className="btn btn-ghost btn-sm" />}
       </PageHead>
@@ -93,19 +85,7 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
         </table>
       </div>
       <h2 className="form-sub">Surat jalan</h2>
-      {deliveries.length ? (
- <div className="inv-ships">
-          {deliveries.map((d, i) => (
- <div key={d.id} className={d.status === "batal" ? "is-batal" : ""}>
-              <b>Kirim ke-{i + 1}</b> · <Link href={`/akuntansi/dokumen/surat-jalan/${d.id}`}><b>{d.number}</b></Link> ({STATUS_LABEL[d.status as DeliveryStatus] ?? d.status}) · {d.muatan ?? "-"}
-              {deliveryModeOf(d.note) !== "kirim" ? ` · ${DELIVERY_MODE_LABEL[deliveryModeOf(d.note)]}` : d.driver ? ` · ${d.driver}${d.plate ? ` / ${d.plate}` : ""}` : " · belum ditugaskan"} · {d.date}
-              <Link href={`/akuntansi/cetak/surat-jalan/${d.id}`} target="_blank" className="inv-ship-btn">Surat jalan</Link>
-              {d.status !== "batal" && <Link href={`/akuntansi/dokumen/surat-jalan/${d.id}/ubah`} className="inv-ship-btn">Ubah</Link>}
-            </div>
-          ))}
-          {progress.map((p) => <div key={p.id} className="inv-ship-sisa">{p.name}: sisa {Math.max(0, p.qty - p.scheduled).toLocaleString("id-ID")} dari {p.qty.toLocaleString("id-ID")} {p.unit}</div>)}
-        </div>
-      ) : <p className="small muted">Belum ada surat jalan. Tekan <b>Buat PO &amp; sopir</b>: PO, surat jalan &amp; tugas sopir jadi sekaligus (sopir boleh dipilih nanti), atau diambil tamu / sewa mobil yang langsung selesai. Stok berkurang saat surat jalan dibuat.</p>}
+      {ship.trips.length ? <AssignProvider options={options}><InvoiceShips ship={ship} /></AssignProvider> : <p className="small muted">Belum ada surat jalan. Tekan <b>Buat PO &amp; sopir</b>: PO, surat jalan &amp; tugas sopir jadi sekaligus (sopir boleh dipilih nanti), atau diambil tamu / sewa mobil yang langsung selesai. Stok berkurang saat surat jalan dibuat.</p>}
       <h2 className="form-sub">Pengajuan pembayaran termin</h2>
       {(() => {
         // Termin 1 = uang muka invoice; termin ke-2 dst. persen diatur (20/12/2026, sama dengan app kirim). Status invoice tidak berubah.

@@ -2,6 +2,8 @@
 // Bisa dibuat ulang dengan `npm run cf-typegen` setelah wrangler.jsonc diubah.
 interface CloudflareEnv {
   DB: D1Database;
+  /** Database app kirim (istana-block-db): hanya dibaca, untuk rincian kiriman invoice. */
+  KIRIM?: D1Database;
   MEDIA: R2Bucket;
   /** Cloudflare Email Service (kirim email dari @istanablock.com). Belum aktif → undefined. */
   EMAIL?: { send(message: Record<string, unknown>): Promise<{ messageId: string }> };

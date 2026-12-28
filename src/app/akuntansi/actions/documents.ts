@@ -26,6 +26,7 @@ import { syncUditchIncome } from "@/lib/ops/uditchIncome";
 import { LEDGER_START, syncAllInvoiceLedger, syncInvoiceLedger, syncLedgerForShipping } from "@/lib/erp/invoiceLedger";
 import { isServiceName } from "@/lib/erp/services";
 import { shippedBefore } from "@/lib/erp/deliveryApproval";
+import { invoiceShipping } from "@/lib/erp/invoiceTrips";
 import { terminRows, type InvoiceTermin } from "@/lib/erp/termin";
 import { parseDeliveryMode, PICKUP_TAG, RENTAL_TAG } from "@/lib/erp/deliveryMode";
 
@@ -471,6 +472,10 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
     // PO pengiriman invoice ini (dibuat sekali; dipakai lagi untuk kirim bertahap).
     let order = inv.orderId ? await db.query.orders.findFirst({ where: eq(schema.orders.id, inv.orderId) }) : undefined;
     if (order && (order.status === "batal" || order.status === "selesai")) order = undefined;
+    // Barang yang sudah dikirim lewat app kirim ikut dikurangkan, supaya stok tidak terpotong dua kali (28/12/2026).
+    const ship = (await invoiceShipping(db, [inv])).get(inv.id)!;
+    if (!ship.elsewhere) throw new UserError("Rincian kiriman invoice ini di app kirim tidak terbaca atau barangnya berbeda, jadi sisanya tidak pasti. Muat ulang halaman; bila tetap begini, kirim dari app kirim.");
+    const elsewhere = ship.elsewhere;
     const ops: Parameters<typeof runBatch>[1] = [];
     let orderLines: { id: string; itemId: string; sort: number }[] = [];
     if (order) {
@@ -482,10 +487,11 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
       // Baris jasa / ongkos (mis. Jasa pemasangan kanstin, Ongkos bongkar) bukan barang kirim: tidak masuk PO / surat jalan,
       // walaupun ada barang stok yang terpilih untuknya (19/12/2026, sama dengan app kirim).
       const lines = items.flatMap((it, idx) => {
-        if (isServiceName(it.name)) return [];
+        const open = Math.max(0, (Number(it.quantity) || 0) - elsewhere[idx]);
+        if (isServiceName(it.name) || (elsewhere[idx] > 0 && open <= 1e-9 && !(want.get(idx)?.qty))) return [];
         const item = byId.get(want.get(idx)?.itemId ?? "");
         if (!item) throw new UserError(`Pilih barang stok untuk "${it.name}".`);
-        return [{ id: crypto.randomUUID(), orderId, itemId: item.id, description: [it.name, it.keterangan].filter(Boolean).join(" — ").slice(0, 300), qty: Number(it.quantity) || 0, unit: it.unit || item.unit, price: netPrice(it), sort: idx }];
+        return [{ id: crypto.randomUUID(), orderId, itemId: item.id, description: [it.name, it.keterangan].filter(Boolean).join(" — ").slice(0, 300), qty: open, unit: it.unit || item.unit, price: netPrice(it), sort: idx }];
       });
       if (!lines.length) throw new UserError("Tidak ada barang yang dikirim (hanya jasa).");
       // Pelanggan: lewat nomor HP, atau nama persis; bila belum ada dibuat baru.
@@ -518,7 +524,8 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
       const it = items[ol.sort];
       if (it && isServiceName(it.name)) continue;
       const p = prog.find((x) => x.id === ol.id);
-      const left = p ? p.qty - p.scheduled : Number(it?.quantity ?? 0);
+      const unsent = Math.max(0, Number(it?.quantity ?? 0) - (elsewhere[ol.sort] ?? 0));
+      const left = p ? Math.max(0, Math.min(p.qty - p.scheduled, ship.rest.find((r) => r.index === ol.sort)?.left ?? 0)) : unsent;
       if (!allowOver && qty > left + 1e-9) throw new UserError(`${it?.name ?? "Barang"}: sisa hanya ${left.toLocaleString("id-ID")} ${it?.unit ?? ""}.`);
       dl.push({ deliveryId, orderLineId: ol.id, itemId: ol.itemId, qty });
       shipped.push({ index: ol.sort, quantity: qty });

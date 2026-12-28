@@ -1589,6 +1589,18 @@ table.signs6 img { max-height: 44px; max-width: 100%; display: block; margin: 0 
 .inv-ships { background: var(--info-bg); border: 1px solid #c5d6f4; border-radius: var(--p-radius-sm); padding: 10px 12px; display: grid; gap: 4px; font-size: 13px; color: var(--biru-tua); }
 .inv-ships .is-batal { text-decoration: line-through; opacity: .6; }
 .inv-ship-btn { margin-left: 8px; display: inline-block; padding: 1px 9px; border-radius: 999px; background: #fff; border: 1px solid #b5c6ea; font-size: 12px; font-weight: 600; text-decoration: none; color: var(--biru); }
+button.inv-ship-btn { cursor: pointer; font-family: inherit; line-height: inherit; }
+.inv-ship-btn.is-edit { color: #b4531a; border-color: #efc9ae; }
+.inv-ship-btn.is-todo { background: var(--biru); border-color: var(--biru); color: #fff; }
+.inv-trip { line-height: 1.75; }
+.inv-ships details .inv-trip { margin-top: 4px; }
+.inv-ships summary { cursor: pointer; font-weight: 600; color: var(--biru); }
+.admin-table tr.has-ships > td { border-bottom: 0; }
+.admin-table tr.inv-ships-row > td { padding-top: 0; }
+.inv-ships-row .inv-ships { position: sticky; left: 14px; width: min(100%, calc(100vw - 72px)); white-space: normal; }
+.inv-assign { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 4px 8px; }
+.inv-assign select { min-height: 34px; max-width: 220px; padding: 4px 8px; border: 1px solid #b5c6ea; border-radius: 8px; background: #fff; font: inherit; }
+.inv-assign-err { color: #b42318; font-weight: 600; }
 .inv-ship-sisa { font-weight: 700; color: var(--biru-tua); }
 
 /* Email @istanablock.com (/internal/email) — selaras token Istana Block */
