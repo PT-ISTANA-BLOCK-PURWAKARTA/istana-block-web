@@ -1,6 +1,7 @@
 import { PageHead } from "@/components/erp/ui";
 import { PayslipWorkspace } from "@/components/ops/payslip/PayslipWorkspace";
 import { getDb } from "@/db";
+import { requireModule } from "@/lib/auth";
 import { opsAccess } from "@/lib/erp/ops";
 import {
   getKasbonBalances,
@@ -15,6 +16,7 @@ import {
 export const metadata = { title: "Gaji & Rekap Kamis" };
 
 export default async function Gaji() {
+  await requireModule("keuangan");
   const { user, canFinance } = await opsAccess();
   const db = await getDb();
   const today = toDay();

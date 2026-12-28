@@ -5,7 +5,9 @@
 import { useSearchParams } from "next/navigation";
 
 export function ReadOnlyNotice({ readOnly, appName, except = "" }: { readOnly: boolean; appName: string; except?: string }) {
-  const tried = useSearchParams().get("e") === "lihat";
+  const e = useSearchParams().get("e");
+  if (e === "penjualan") return <p className="alert alert-error" role="alert" style={{ marginBottom: 14 }}>Akun Anda di Keuangan hanya untuk penawaran, invoice, DO, dan surat jalan. Bagian lain tidak bisa dibuka.</p>;
+  const tried = e === "lihat";
   if (!readOnly && !tried) return null;
   return (
     <p className={`alert ${tried ? "alert-error" : "alert-warn"}`} role={tried ? "alert" : "status"} style={{ marginBottom: 14 }}>

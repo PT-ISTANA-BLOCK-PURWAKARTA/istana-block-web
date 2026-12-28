@@ -18,6 +18,7 @@ const MATRIX: [string, Partial<Record<Role, Cell>>][] = [
   ["Membuat & mengubah pesanan (PO), data pelanggan", { owner: "ya", operasional: "ya", keuangan: "lihat", gudang: "lihat" }],
   ["Menjadwalkan surat jalan, armada, sopir, konfirmasi terkirim", { owner: "ya", operasional: "ya", keuangan: "lihat", gudang: "lihat" }],
   ["Menandai truk berangkat (barang keluar gudang), tombol Sudah dimuat", { owner: "ya", operasional: "ya", gudang: "ya", mandor: "ya", satpam: "ya" }],
+  ["Penawaran, invoice & pembayarannya, DO, surat jalan (Keuangan)", { owner: "ya", keuangan: "ya", penjualan: "ya", pimpinan: "lihat" }],
   ["Hasil produksi, penyesuaian & saldo awal stok", { owner: "ya", gudang: "ya", keuangan: "lihat" }],
   ["Mengisi hasil produksi lapangan (mandor & QC Beton: precast, QC: paving, kantor: keduanya)", { owner: "ya", operasional: "ya", mandor: "ya", qc: "ya", qcbeton: "ya" }],
   ["Mencatat barang masuk di gerbang", { owner: "ya", operasional: "ya", satpam: "ya" }],
@@ -52,7 +53,7 @@ const MATRIX: [string, Partial<Record<Role, Cell>>][] = [
   ["Ekspedisi: biaya armada, invoice angkutan, Dana & Piutang Cepi, kasbon sopir", { owner: "ya", keuangan: "ya", ekspedisi: "ya" }],
   ["Mengelola pengguna & peran", { owner: "ya" }],
 ];
-const HOW: Record<Role, string> = { owner: "email / user", web: "email / user", keuangan: "email / user", operasional: "email / user / HP", gudang: "HP & PIN", sopir: "HP & PIN",
+const HOW: Record<Role, string> = { owner: "email / user", penjualan: "email / user", web: "email / user", keuangan: "email / user", operasional: "email / user / HP", gudang: "HP & PIN", sopir: "HP & PIN",
   qc: "HP & PIN / user", mandor: "HP & PIN", satpam: "HP & PIN", manajer_qc: "email / user", pimpinan: "email / user",
   ekspedisi: "email / user", absensi: "HP & PIN / user", qcbeton: "HP & PIN / user", tutup_buku: "email / user", uditch: "email / user",
 };

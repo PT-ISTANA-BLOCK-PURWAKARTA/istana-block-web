@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getDb, getEnv, schema } from "@/db";
-import { can, canOpen, canWrite, effectiveRoles, homeFor, MODULE_WRITE, moduleOf, normalizeRoles, type ModuleKey, type Perm, type Role, type Via } from "./roles";
+import { can, canOpen, canWrite, effectiveRoles, homeFor, MODULE_WRITE, moduleOf, normalizeRoles, SALES_HOME, salesOnly, type ModuleKey, type Perm, type Role, type Via } from "./roles";
 import { SESSION_COOKIE, verifySession } from "./session";
 
 export type CurrentUser = {
@@ -79,7 +79,15 @@ export async function requireModule(module: ModuleKey) {
     if (user.via === "pin" && canOpen(user.allRoles, module)) redirect(`${mod.login}?e=email`);
     denied(user);
   }
+  // Peran Penjualan: seluruh Keuangan tertutup kecuali halaman & aksi yang memakai requireSales*.
+  if (module === "keuangan" && salesOnly(user.roles)) redirect(`${SALES_HOME}?e=penjualan`);
   return user;
+}
+
+/** Dokumen penjualan di Keuangan (penawaran, invoice, DO, surat jalan): peran Penjualan atau siapa pun yang boleh membuka Keuangan. */
+export async function requireSales() {
+  const user = await requireUser(moduleOf("keuangan").login);
+  return salesOnly(user.roles) ? user : requireModule("keuangan");
 }
 
 /** Aplikasi situs (/situs). */
@@ -133,6 +141,13 @@ function readOnlyDenied(module: ModuleKey): never {
 export async function requireModuleWrite(module: ModuleKey, opts: { allow?: Perm[] } = {}) {
   const user = await requireModule(module);
   if (![...MODULE_WRITE[module], ...(opts.allow ?? [])].some((p) => canWrite(user.roles, p))) readOnlyDenied(module);
+  return user;
+}
+
+/** Aksi dokumen penjualan. `allow` = izin tulis tambahan (mis. "penawaran" untuk pimpinan). */
+export async function requireSalesWrite(opts: { allow?: Perm[] } = {}) {
+  const user = await requireSales();
+  if (!(["keuangan", "jual", ...(opts.allow ?? [])] as Perm[]).some((p) => canWrite(user.roles, p))) readOnlyDenied("keuangan");
   return user;
 }
 

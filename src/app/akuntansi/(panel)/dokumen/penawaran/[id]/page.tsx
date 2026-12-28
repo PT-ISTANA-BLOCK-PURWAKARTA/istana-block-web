@@ -1,4 +1,5 @@
 // Detail surat penawaran: ringkasan, ubah status, ubah / salin / cetak / hapus (draft), buat invoice dari penawaran.
+import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { eq, sql } from "drizzle-orm";
 import { notFound } from "next/navigation";
@@ -6,7 +7,7 @@ import { ActionButton } from "@/components/erp/ActionButton";
 import { BackLink, PageHead } from "@/components/erp/ui";
 import { deleteQuotation, setQuotationStatus } from "@/app/akuntansi/actions/documents";
 import { getDb, schema } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { QUOTATION_STATUS_LABEL } from "@/lib/erp/quotation";
 
 export const metadata = { title: "Surat Penawaran" };
@@ -16,7 +17,7 @@ type Item = { name: string; size?: string | null; note?: string | null; unit: st
 const rp = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
 
 export default async function PenawaranDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
-  await requireModule("keuangan");
+  await requireSales();
   const { id } = await params;
   const sp = await searchParams;
   const db = await getDb();
@@ -31,6 +32,7 @@ export default async function PenawaranDetail({ params, searchParams }: { params
       <BackLink href="/akuntansi/dokumen/penawaran">Surat Penawaran</BackLink>
       <PageHead title={q.number} sub={`${q.customerName} · ${date} · ${QUOTATION_STATUS_LABEL[q.status] ?? q.status}`}>
         <Link href={`/akuntansi/cetak/penawaran/${q.id}`} className="btn btn-blue btn-sm">Cetak / PDF</Link>
+        <ShareButton />
         <Link href={`/akuntansi/dokumen/penawaran/baru?id=${q.id}`} className="btn btn-ghost btn-sm">Ubah</Link>
         <Link href={`/akuntansi/dokumen/penawaran/baru?salin=${q.id}`} className="btn btn-ghost btn-sm">Salin jadi surat baru</Link>
         <Link href={`/akuntansi/dokumen/invoice/baru?penawaran=${q.id}`} className="btn btn-ghost btn-sm">Buat invoice</Link>

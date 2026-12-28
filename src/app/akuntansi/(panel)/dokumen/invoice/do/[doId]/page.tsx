@@ -1,4 +1,5 @@
 // Detail DO toko / material: sisa per barang, ambil barang (surat jalan), pindahkan surat jalan lama, log ambil barang. 10/12/2026.
+import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
@@ -11,7 +12,7 @@ import { BackLink, PageHead } from "@/components/erp/ui";
 import { STATUS_LABEL } from "@/components/ops/delivery/status";
 import type { DeliveryStatus } from "@/db/erp";
 import { getDb, schema } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { getDeliveryOrder, looseDeliveries } from "@/lib/erp/deliveryOrders";
 import { today } from "@/lib/erp/util";
 import { deleteDeliveryOrder, moveDeliveriesToDo, setDeliveryOrderStatus } from "@/app/akuntansi/actions/deliveryOrders";
@@ -23,7 +24,7 @@ const num = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 2 
 const rp = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
 
 export default async function DetailDo({ params, searchParams }: { params: Promise<{ doId: string }>; searchParams: Promise<{ ubah?: string; cari?: string }> }) {
-  await requireModule("keuangan");
+  await requireSales();
   const { doId } = await params;
   const sp = await searchParams;
   const db = await getDb();
@@ -38,6 +39,7 @@ export default async function DetailDo({ params, searchParams }: { params: Promi
       <BackLink href="/akuntansi/dokumen/invoice/do">DO toko / material</BackLink>
       <PageHead title={`${d.number} · ${d.customerName}`} sub={`${d.doDate} · ${d.terms ?? "Tempo"}${d.customerPhone ? ` · ${d.customerPhone}` : ""}${d.address ? ` · ${d.address}` : ""}${d.note ? ` · ${d.note}` : ""}`}>
         <Link href={`/akuntansi/dokumen/invoice/do/${d.id}?ubah=1`} className="btn btn-ghost btn-sm">Ubah</Link>
+        <ShareButton />
         {d.log.length > 0 && <Link href={`/akuntansi/cetak/tagihan-do/${d.id}`} className="btn btn-ghost btn-sm">Cetak tagihan</Link>}
         {d.status !== "aktif" && <ActionButton action={setDeliveryOrderStatus.bind(null, d.id, "aktif")} label="Aktifkan" className="btn btn-ghost btn-sm" />}
         {d.status === "aktif" && <ActionButton action={setDeliveryOrderStatus.bind(null, d.id, "selesai")} label="Tandai selesai" confirmText={`Tandai ${d.number} selesai?`} className="btn btn-ghost btn-sm" />}

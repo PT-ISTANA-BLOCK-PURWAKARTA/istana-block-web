@@ -20,7 +20,7 @@ describe("cari fitur", () => {
     expect(all.filter((f) => !patterns.some((p) => p.test(f.href.split(/[?#]/)[0]))).map((f) => f.href)).toEqual([]);
   });
   it("menemukan lewat nama dan sebutan sehari-hari", () => {
-    expect(top(["owner"], "surat jalan")[0]).toBe("/operasional/surat-jalan");
+    expect(top(["owner"], "surat jalan")).toContain("/akuntansi/dokumen/surat-jalan");
     expect(top(["owner"], "surat jalan", "keuangan")[0]).toBe("/akuntansi/dokumen/surat-jalan");
     expect(top(["owner"], "opnam")[0]).toBe("/operasional/stok/opname");
     expect(top(["owner"], "PO")).toContain("/operasional/pesanan");

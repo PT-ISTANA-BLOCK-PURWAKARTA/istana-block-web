@@ -112,16 +112,29 @@ export async function saveDelivery(_prev: FormState, form: FormData): Promise<Fo
 
 /** Ganti sopir/armada surat jalan yang belum berangkat (dijadwalkan atau sudah dimuat). */
 export async function assignDelivery(_prev: FormState, form: FormData): Promise<FormState> {
-  // Keuangan juga boleh menugaskan sopir langsung dari surat jalan (permintaan pemilik 30/11/2026).
-  const me = await requirePermWrite("pengiriman", "keuangan");
-  const res = await guard(async () => {
+  const res = await assignTo(String(form.get("id") ?? ""), String(form.get("driverId") ?? "") || null, String(form.get("vehicleId") ?? "") || null);
+  if ("error" in res) return res;
+  redirect(`/operasional/pengiriman/${res.id}?ok=${encodeURIComponent("~Sopir/armada diperbarui.")}`);
+}
+
+/** Tugaskan sopir langsung dari rincian kiriman di daftar invoice (tetap di halaman yang sama). */
+export async function assignFromInvoice(id: string, driverId: string, vehicleId: string): Promise<{ ok?: string; error?: string }> {
+  const res = await assignTo(String(id), String(driverId || "") || null, String(vehicleId || "") || null);
+  if ("error" in res) return res;
+  revalidatePath("/akuntansi/dokumen/invoice", "layout");
+  return { ok: "Tersimpan" };
+}
+
+async function assignTo(id: string, driverId: string | null, vehicleId: string | null) {
+  // Keuangan (30/11/2026) dan Penjualan (28/12/2026) juga boleh menugaskan sopir langsung dari surat jalan / invoice.
+  const me = await requirePermWrite("pengiriman", "keuangan", "jual");
+  return guard(async () => {
     const db = await getDb();
-    const d = await db.query.deliveries.findFirst({ where: eq(schema.deliveries.id, String(form.get("id") ?? "")) });
+    const d = await db.query.deliveries.findFirst({ where: eq(schema.deliveries.id, id) });
     if (!d) throw new UserError("Surat jalan tidak ditemukan.");
+    if (d.number.startsWith("SJ-UD/") && !can(me.roles, "pengiriman") && !can(me.roles, "keuangan")) throw new UserError("Surat jalan U-Ditch ditugaskan oleh PIC U-Ditch.");
     assertLive(d.id, "Surat jalan");
     if (d.status !== "dijadwalkan" && d.status !== "dimuat") throw new UserError("Sopir dan armada hanya bisa diganti sebelum truk berangkat.");
-    const vehicleId = String(form.get("vehicleId") ?? "") || null;
-    const driverId = String(form.get("driverId") ?? "") || null;
     if (vehicleId === d.vehicleId && driverId === d.driverId) return { id: d.id };
     await checkAssignees(db, d, driverId, vehicleId);
     await runBatch(db, [
@@ -133,8 +146,6 @@ export async function assignDelivery(_prev: FormState, form: FormData): Promise<
     await logActivity(me, { action: "pengiriman.tugaskan", label: "Mengganti sopir/armada surat jalan", summary: d.number });
     return { id: d.id };
   });
-  if ("error" in res) return res;
-  redirect(`/operasional/pengiriman/${res.id}?ok=${encodeURIComponent("~Sopir/armada diperbarui.")}`);
 }
 
 /** Tabel transisi status yang sah (kantor dengan izin pengiriman boleh semuanya; muat & antar dibatasi di bawah). */

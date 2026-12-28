@@ -5,8 +5,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { shrinkImage } from "@/components/admin/shrinkImage";
 import { PushToggle } from "@/components/ops/push/PushToggle";
 import { Icon } from "@/components/panel/Icon";
-import { cardRef, linkify, MAX_BODY, MAX_FILES, pollDelay, type CardView, type Feed, type MessageView, type Person, type RoomView } from "@/lib/team/core";
+import { isDoc, linkify, MAX_BODY, MAX_FILES, pageCard, pollDelay, splitTags, suggestTags, TAG_ALL, tagQuery, type CardView, type Feed, type MessageView, type Person, type RoomView } from "@/lib/team/core";
 import { DocPicker } from "./DocPicker";
+import { teamPost } from "./post";
 import { TeamDialog } from "./TeamDialog";
 
 const API = "/api/pesan";
@@ -20,19 +21,11 @@ const when = (at: number) => (day(at) === TGL.format(Date.now()) ? JAM.format(at
 const size = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB`);
 const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((w) => w[0] ?? "").join("").toUpperCase();
 
-export async function teamPost<T = object>(body: object | FormData): Promise<T> {
-  const form = body instanceof FormData;
-  const res = await fetch(API, { method: "POST", ...(form ? { body } : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) }).catch(() => null);
-  if (!res) throw new Error("Sinyal terputus. Coba lagi.");
-  const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-  if (!data.ok) throw new Error(data.error ?? "Gagal. Coba lagi.");
-  return data as T;
-}
-
 const cards = new Map<string, Promise<CardView>>();
 function LinkCard({ path }: { path: string }) {
-  const [card, setCard] = useState<CardView>(null);
+  const [card, setCard] = useState<CardView>(() => pageCard(path));
   useEffect(() => {
+    if (pageCard(path)) return;
     let alive = true;
     if (!cards.has(path)) cards.set(path, fetch(`${API}?kartu=${encodeURIComponent(path)}`).then(async (r) => ((await r.json()) as { card?: CardView }).card ?? null).catch(() => { cards.delete(path); return null; }));
     void cards.get(path)!.then((c) => alive && setCard(c));
@@ -48,15 +41,15 @@ function LinkCard({ path }: { path: string }) {
 
 const hosts = () => ["istanablock.com", "www.istanablock.com", window.location.host];
 
-function Body({ text }: { text: string }) {
+function Body({ text, names, myName }: { text: string; names: string[]; myName: string }) {
   const parts = useMemo(() => linkify(text, hosts()), [text]);
   // Tautan dokumen yang berdiri sendiri di satu baris cukup tampil sebagai kartu.
-  const rest = useMemo(() => text.split("\n").filter((l) => { const p = linkify(l.trim(), hosts()); return !(p.length === 1 && p[0].internal && cardRef(p[0].href!)); }).join("\n").trim(), [text]);
+  const rest = useMemo(() => text.split("\n").filter((l) => { const p = linkify(l.trim(), hosts()); return !(p.length === 1 && p[0].internal && isDoc(p[0].href!)); }).join("\n").trim(), [text]);
   const shown = useMemo(() => linkify(rest, hosts()), [rest]);
-  const paths = [...new Set(parts.filter((p) => p.internal && cardRef(p.href!)).map((p) => p.href!))].slice(0, 5);
+  const paths = [...new Set(parts.filter((p) => p.internal && isDoc(p.href!)).map((p) => p.href!))].slice(0, 5);
   return (
     <>
-      {rest && <p className="tc-text">{shown.map((p, i) => (p.href ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer">{p.text}</a> : p.text))}</p>}
+      {rest && <p className="tc-text">{shown.map((p, i) => (p.href ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer">{p.text}</a> : splitTags(p.text, names).map((t, n) => (t.tag ? <b key={`${i}-${n}`} className={`tc-tag${t.tag === myName || t.tag === TAG_ALL ? " is-me" : ""}`}>{t.text}</b> : t.text))))}</p>}
       {paths.map((p) => <LinkCard key={p} path={p} />)}
     </>
   );
@@ -77,6 +70,8 @@ export function TeamChat({ me, people, initialRooms }: { me: { id: number; owner
   const [files, setFiles] = useState<File[]>([]);
   const [sending, setSending] = useState(false);
   const [filter, setFilter] = useState("");
+  const [caret, setCaret] = useState<number | null>(null); // posisi kursor; null = saran tag ditutup
+  const [pick, setPick] = useState(0);
   const [dialog, setDialog] = useState<null | "baru" | "grup" | "info" | "dokumen">(null);
 
   const current = useRef(roomId);
@@ -88,10 +83,12 @@ export function TeamChat({ me, people, initialRooms }: { me: { id: number; owner
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const keep = useRef<number | null>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const drafts = useRef<Record<string, string>>({});
 
   const names = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
+  const allNames = useMemo(() => people.map((p) => p.name), [people]);
   const nameOf = useCallback((id: number | null) => (id && names.get(id)?.name) || "Akun lama", [names]);
   const titleOf = (r: RoomView) => (r.kind === "grup" ? r.name : nameOf(r.otherId));
   const room = rooms.find((r) => r.id === roomId) ?? null;
@@ -141,7 +138,7 @@ export function TeamChat({ me, people, initialRooms }: { me: { id: number; owner
   // Ganti percakapan: kosongkan lalu muat.
   useEffect(() => {
     cursor.current = 0; readSent.current = 0; stick.current = true; keep.current = null; active.current = Date.now();
-    setMessages([]); setReads({}); setMore(false); setError(""); setFiles([]);
+    setMessages([]); setReads({}); setMore(false); setError(""); setFiles([]); setCaret(null);
     setText(roomId ? drafts.current[roomId] ?? "" : "");
   }, [roomId]);
 
@@ -244,6 +241,16 @@ export function TeamChat({ me, people, initialRooms }: { me: { id: number; owner
   const shown = rooms.filter((r) => !filter.trim() || titleOf(r).toLowerCase().includes(filter.trim().toLowerCase()));
   const members = Object.keys(reads).map(Number);
   const lastMine = messages.findLast((m) => m.userId === me.id && !m.deleted)?.id;
+  const typing = caret === null ? null : tagQuery(text, caret);
+  const tags = typing ? suggestTags(typing.q, [...members.filter((id) => id !== me.id && names.has(id)).map(nameOf), ...(room?.kind === "grup" ? [TAG_ALL] : [])]) : [];
+  const at = Math.min(pick, tags.length - 1);
+  const addTag = (name: string) => {
+    if (!typing || !roomId) return;
+    const end = typing.start + name.length + 2;
+    const next = `${text.slice(0, typing.start)}@${name} ${text.slice(caret!).replace(/^ /, "")}`.slice(0, MAX_BODY);
+    nonce.current = ""; setText(next); drafts.current[roomId] = next; setCaret(null);
+    requestAnimationFrame(() => { box.current?.focus(); box.current?.setSelectionRange(end, end); });
+  };
   const phone = () => window.matchMedia("(pointer: coarse)").matches;
 
   return (
@@ -297,7 +304,7 @@ export function TeamChat({ me, people, initialRooms }: { me: { id: number; owner
                       {head && !mine && room?.kind === "grup" && <b className="tc-from">{nameOf(m.userId)}</b>}
                       <div className="tc-row">
                       <div className={`tc-bubble${m.deleted ? " is-gone" : ""}`}>
-                        {m.deleted ? <p className="tc-text">Pesan dihapus</p> : <Body text={m.body} />}
+                        {m.deleted ? <p className="tc-text">Pesan dihapus</p> : <Body text={m.body} names={allNames} myName={nameOf(me.id)} />}
                         {m.files.map((f, n) => {
                           const url = `/internal/pesan/berkas/${m.id}/${n}`;
                           return /^image\//.test(f.type)
@@ -322,13 +329,31 @@ export function TeamChat({ me, people, initialRooms }: { me: { id: number; owner
             {room && (
               <form className="tc-form" onSubmit={(e) => { e.preventDefault(); void send(); }}>
                 {files.length > 0 && <ul className="tc-files">{files.map((f, i) => <li key={i}><span>{f.name}</span><button type="button" disabled={sending} aria-label={`Batalkan ${f.name}`} onClick={() => { nonce.current = ""; setFiles(files.filter((_, x) => x !== i)); }}><Icon name="close" size={14} /></button></li>)}</ul>}
+                {tags.length > 0 && (
+                  <ul className="tc-tags" id="tc-tags" role="listbox" aria-label="Tandai orang">
+                    {tags.map((n, i) => (
+                      <li key={n} id={`tc-tag-${i}`} role="option" aria-selected={i === at} onMouseDown={(e) => e.preventDefault()} onClick={() => addTag(n)}>
+                        <b>@{n}</b><small>{n === TAG_ALL ? "Semua anggota grup" : people.find((p) => p.name === n)?.title}</small>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <button type="button" className="tc-attach" aria-label="Lampirkan foto atau berkas" title="Lampirkan foto atau berkas" disabled={sending} onClick={() => picker.current?.click()}><Icon name="clip" size={20} /></button>
                 <button type="button" className="tc-attach" aria-label="Bagikan dokumen" title="Bagikan uji tekan, invoice, form, PO, atau surat jalan" disabled={sending} onClick={() => setDialog("dokumen")}><Icon name="doc" size={20} /></button>
                 <input ref={picker} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = ""; }} />
                 <textarea
-                  rows={Math.min(5, text.split("\n").length + (text.length > 60 ? 1 : 0))} maxLength={MAX_BODY} placeholder="Tulis pesan" aria-label="Tulis pesan" value={text} readOnly={sending}
-                  onChange={(e) => { nonce.current = ""; active.current = Date.now(); setText(e.target.value); drafts.current[roomId] = e.target.value; }}
-                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !phone()) { e.preventDefault(); void send(); } }}
+                  ref={box} aria-autocomplete="list" aria-controls={tags.length ? "tc-tags" : undefined} aria-activedescendant={tags.length ? `tc-tag-${at}` : undefined}
+                  rows={Math.min(5, text.split("\n").length + (text.length > 60 ? 1 : 0))} maxLength={MAX_BODY} placeholder="Tulis pesan, @ untuk tag" aria-label="Tulis pesan" value={text} readOnly={sending}
+                  onChange={(e) => { nonce.current = ""; active.current = Date.now(); setText(e.target.value); drafts.current[roomId] = e.target.value; setCaret(e.target.selectionStart); setPick(0); }}
+                  onBlur={() => setCaret(null)}
+                  onKeyDown={(e) => {
+                    if (tags.length && !e.nativeEvent.isComposing) {
+                      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setPick((at + (e.key === "ArrowDown" ? 1 : tags.length - 1)) % tags.length); return; }
+                      if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") { e.preventDefault(); addTag(tags[at]); return; }
+                      if (e.key === "Escape") { e.preventDefault(); setCaret(null); return; }
+                    }
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !phone()) { e.preventDefault(); void send(); }
+                  }}
                   onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); addFiles(f); } }}
                 />
                 <button type="submit" className="btn btn-blue tc-send" disabled={sending || (!text.trim() && !files.length)}><Icon name="send" size={18} /> <span>{sending ? "Mengirim…" : "Kirim"}</span></button>

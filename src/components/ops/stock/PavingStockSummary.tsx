@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatQty, tgl } from "@/lib/erp/util";
-import { PAVING_COLORS, PAVING_MODELS, parsePaving } from "@/lib/ops/shared/paving";
+import { PAVING_COLORS, PAVING_GRADES, PAVING_MODELS, parsePaving, pavingGradeOf } from "@/lib/ops/shared/paving";
 
 export type PavingSummaryItem = {
   id: string;
@@ -26,26 +26,29 @@ type CellData = {
 };
 
 /**
- * Matriks ringkasan stok paving per model & ukuran × warna.
+ * Matriks ringkasan stok paving per model, ukuran & mutu × warna.
  * Menggunakan kelas UI panel (`admin-card`, `num`, `tabular`, `text-bahaya`).
  */
 export function PavingStockSummary({ items }: { items: PavingSummaryItem[] }) {
   if (!items.length) return null;
 
   const kinds = PAVING_MODELS.flatMap((model) =>
-    model.sizes.map((size) => ({
-      key: `${model.key}|${size}`,
-      label: `${model.label} ${size}`,
-      model: model.key,
-      size,
-    })),
+    model.sizes.flatMap((size) =>
+      PAVING_GRADES.map((grade) => ({
+        key: `${model.key}|${size}|${grade}`,
+        label: `${model.label} ${size} · ${grade}`,
+        model: model.key,
+        size,
+        grade,
+      })),
+    ),
   );
 
   const matchedIds = new Set<string>();
-  const getCell = (model: string, size: string, color: string): CellData | null => {
+  const getCell = (model: string, size: string, color: string, grade: string): CellData | null => {
     const matched = items.filter((item) => {
       const choice = parsePaving(item.name);
-      return choice.model === model && choice.size === size && choice.color === color;
+      return choice.model === model && choice.size === size && choice.color === color && pavingGradeOf(item.name) === grade;
     });
     if (!matched.length) return null;
     for (const m of matched) matchedIds.add(m.id);
@@ -66,7 +69,7 @@ export function PavingStockSummary({ items }: { items: PavingSummaryItem[] }) {
   const rows = kinds
     .map((kind) => ({
       ...kind,
-      cells: PAVING_COLORS.map((color) => getCell(kind.model, kind.size, color)),
+      cells: PAVING_COLORS.map((color) => getCell(kind.model, kind.size, color, kind.grade)),
     }))
     .filter((kind) => kind.cells.some((c) => c && c.hasActivity));
 

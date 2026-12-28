@@ -1,4 +1,5 @@
 // Detail surat jalan (Keuangan): isi muatan, status perjalanan, penugasan sopir (oleh Operasional), riwayat, cetak.
+import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { asc, desc, eq, or, sql } from "drizzle-orm";
 import { AssignForm } from "@/components/ops/delivery/AssignForm";
@@ -6,7 +7,7 @@ import { notFound } from "next/navigation";
 import { STATUS_LABEL } from "@/components/ops/delivery/status";
 import { BackLink, PageHead } from "@/components/erp/ui";
 import { getDb, schema } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { deliveryItems, isPosted } from "@/lib/erp/ops";
 import { formatQty } from "@/lib/erp/util";
 import { deliveryModeOf } from "@/lib/erp/deliveryMode";
@@ -15,7 +16,7 @@ export const metadata = { title: "Surat Jalan" };
 export const dynamic = "force-dynamic";
 
 export default async function SuratJalanDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
-  await requireModule("keuangan");
+  await requireSales();
   const { id } = await params;
   const sp = await searchParams;
   const db = await getDb();
@@ -50,6 +51,7 @@ export default async function SuratJalanDetail({ params, searchParams }: { param
       <BackLink href="/akuntansi/dokumen/surat-jalan">Surat Jalan</BackLink>
       <PageHead title={d.number} sub={`${contact?.name ?? "-"} · ${d.date} · ${STATUS_LABEL[d.status] ?? d.status}`}>
         <Link href={`/akuntansi/cetak/surat-jalan/${d.id}`} className="btn btn-blue btn-sm">Cetak / PDF</Link>
+        <ShareButton />
         {d.status !== "batal" && <Link href={`/akuntansi/dokumen/surat-jalan/${d.id}/ubah`} className="btn btn-ghost btn-sm">Ubah</Link>}
         {inv && <Link href={`/akuntansi/dokumen/invoice/${inv.id}`} className="btn btn-ghost btn-sm">Invoice {inv.number}</Link>}
       </PageHead>

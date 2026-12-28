@@ -9,7 +9,7 @@ import { redirect } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
-import { requireModuleWrite } from "@/lib/auth";
+import { requireSalesWrite } from "@/lib/auth";
 import { guard, insertMany, parseRows, requireDate, runBatch, UserError } from "@/lib/erp/server";
 import { refreshOrderStatus, repostDelivery } from "@/lib/erp/ops";
 import { logActivity } from "@/lib/ops/activity";
@@ -19,7 +19,7 @@ import { notifyDriver } from "@/lib/ops/driverNotify";
 
 export async function updateDeliveryNote(_prev: FormState, form: FormData): Promise<FormState> {
   const res = await guard(async () => {
-    const me = await requireModuleWrite("keuangan");
+    const me = await requireSalesWrite();
     const db = await getDb();
     const d = await db.query.deliveries.findFirst({ where: eq(schema.deliveries.id, String(form.get("id") ?? "")) });
     if (!d) throw new UserError("Surat jalan tidak ditemukan.");

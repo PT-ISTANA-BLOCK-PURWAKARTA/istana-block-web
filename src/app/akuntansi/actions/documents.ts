@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { eq, sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
-import { requireAnyModuleWrite, requireModuleWrite } from "@/lib/auth";
+import { requireAnyModuleWrite, requireModuleWrite, requireSalesWrite } from "@/lib/auth";
 import { can } from "@/lib/roles";
 import { guard, insertMany, nextNumber, parseRows, requireDate, runBatch, UserError } from "@/lib/erp/server";
 import { orderProgress } from "@/lib/erp/orders";
@@ -20,12 +20,14 @@ import { findCustomerByPhone, normPhone } from "@/lib/ops/orders";
 import { hidePrices } from "@/lib/ops/shared/prices";
 import { isDate, parseQty, parseRupiah } from "@/lib/erp/util";
 import { LAST_MANUAL_QUOTATION_SEQ as LAST_MANUAL_SEQ, quotationNumber } from "@/lib/erp/quotation";
-import { EIB_BANK, invoiceNumber, invoiceTotals, issuerOf, lineAmount, LAST_MANUAL_INVOICE_SEQ, paymentsOf, type InvoiceLine, type InvoicePayment } from "@/lib/erp/salesInvoice";
+import { EIB_BANK, invoiceTotals, lineAmount, paymentsOf, type InvoiceLine, type InvoicePayment } from "@/lib/erp/salesInvoice";
 import { parseSetName } from "@/lib/erp/uditchSet";
 import { syncUditchIncome } from "@/lib/ops/uditchIncome";
 import { LEDGER_START, syncAllInvoiceLedger, syncInvoiceLedger, syncLedgerForShipping } from "@/lib/erp/invoiceLedger";
 import { isServiceName } from "@/lib/erp/services";
 import { shippedBefore } from "@/lib/erp/deliveryApproval";
+import { invoiceShipping } from "@/lib/erp/invoiceTrips";
+import { assertNumberFree, nextInvoiceNumber } from "@/lib/erp/invoiceNumbering";
 import { terminRows, type InvoiceTermin } from "@/lib/erp/termin";
 import { parseDeliveryMode, PICKUP_TAG, RENTAL_TAG } from "@/lib/erp/deliveryMode";
 
@@ -40,7 +42,7 @@ const wibMidnight = (day: string) => new Date(`${day}T00:00:00+07:00`);
 const STATUSES = ["draft", "terkirim", "diterima", "ditolak"];
 
 export async function saveQuotation(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requireModuleWrite("keuangan", { allow: ["penawaran"] });
+  const me = await requireSalesWrite({ allow: ["penawaran"] });
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -82,7 +84,7 @@ export async function saveQuotation(_prev: FormState, form: FormData): Promise<F
 }
 
 export async function setQuotationStatus(id: string, status: string): Promise<{ ok?: string; error?: string }> {
-  await requireModuleWrite("keuangan", { allow: ["penawaran"] });
+  await requireSalesWrite({ allow: ["penawaran"] });
   const res = await guard(async () => {
     if (!STATUSES.includes(status)) throw new UserError("Status tidak dikenal.");
     const db = await getDb();
@@ -94,7 +96,7 @@ export async function setQuotationStatus(id: string, status: string): Promise<{ 
 }
 
 export async function deleteQuotation(id: string): Promise<{ ok?: string; error?: string }> {
-  await requireModuleWrite("keuangan", { allow: ["penawaran"] });
+  await requireSalesWrite({ allow: ["penawaran"] });
   const res = await guard(async () => {
     const db = await getDb();
     const q = await db.query.quotations.findFirst({ where: eq(schema.quotations.id, id) });
@@ -118,7 +120,7 @@ const invoiceBase = (issuer: string) => (issuer === "eib" ? "/anak-usaha/invoice
  * Invoice U-Ditch PT. Istana Block (ud) dibuat PIC U-Ditch (Lina) atau Keuangan. Masing-masing hanya menyentuh invoice bagiannya.
  */
 async function invoiceEditor(issuer: string) {
-  if (issuer !== "eib" && issuer !== "ud" && issuer !== "ibn") return requireModuleWrite("keuangan");
+  if (issuer !== "eib" && issuer !== "ud" && issuer !== "ibn") return requireSalesWrite();
   const me = await requireAnyModuleWrite("anak", "keuangan");
   if (!can(me.roles, "keuangan") && !can(me.roles, issuer === "eib" ? "ekspedisi" : "uditch"))
     throw new UserError(issuer === "eib" ? "Invoice angkutan hanya dibuat PIC Kendaraan atau Keuangan." : "Invoice U-Ditch / IBN hanya dibuat PIC U-Ditch (Lina) atau Keuangan.");
@@ -185,8 +187,7 @@ export async function saveSalesInvoice(_prev: FormState, form: FormData): Promis
     // Nomor boleh diisi sendiri (mis. disamakan dengan faktur Zahir); harus unik.
     const custom = s("number")?.toUpperCase();
     if (custom) {
-      const taken = await db.get<{ id: string }>(sql`select id from ops_sales_invoices where number = ${custom} limit 1`);
-      if (taken && taken.id !== id) throw new UserError(`Nomor ${custom} sudah dipakai invoice lain.`);
+      await assertNumberFree(db, custom, id);
     }
     if (id) {
       await db.update(schema.salesInvoices).set({ ...values, ...(custom ? { number: custom } : {}) }).where(eq(schema.salesInvoices.id, id));
@@ -194,11 +195,11 @@ export async function saveSalesInvoice(_prev: FormState, form: FormData): Promis
       await logActivity(me, { action: "keuangan.invoice.ubah", label: "Mengubah invoice", summary: custom ?? id });
       return { id };
     }
-    const m = await db.get<{ s: number }>(sql`select coalesce(max(seq), 0) s from ops_sales_invoices where issuer = ${issuer} and number like ${`${issuerOf(issuer).prefix}%`}`);
-    const seq = Math.max(issuer === "ib" ? LAST_MANUAL_INVOICE_SEQ : 0, Number(m?.s ?? 0)) + 1;
+    // Melanjutkan nomor tertinggi di web dan app kirim, supaya dua invoice tidak bernomor sama.
+    const next = custom ? { seq: 0, number: custom } : await nextInvoiceNumber(db, issuer);
     const newId = crypto.randomUUID();
-    const number = custom ?? invoiceNumber(seq, issuer);
-    await db.insert(schema.salesInvoices).values({ id: newId, issuer, seq: custom ? 0 : seq, number, shipments: [], status: "draft", ...values, createdBy: me.id, createdByName: me.name });
+    const number = next.number;
+    await db.insert(schema.salesInvoices).values({ id: newId, issuer, seq: next.seq, number, shipments: [], status: "draft", ...values, createdBy: me.id, createdByName: me.name });
     await syncBooks(db, newId, issuer, me.id);
     await logActivity(me, { action: "keuangan.invoice.buat", label: "Membuat invoice", summary: number });
     return { id: newId };
@@ -471,6 +472,10 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
     // PO pengiriman invoice ini (dibuat sekali; dipakai lagi untuk kirim bertahap).
     let order = inv.orderId ? await db.query.orders.findFirst({ where: eq(schema.orders.id, inv.orderId) }) : undefined;
     if (order && (order.status === "batal" || order.status === "selesai")) order = undefined;
+    // Barang yang sudah dikirim lewat app kirim ikut dikurangkan, supaya stok tidak terpotong dua kali (28/12/2026).
+    const ship = (await invoiceShipping(db, [inv])).get(inv.id)!;
+    if (!ship.elsewhere) throw new UserError("Rincian kiriman invoice ini di app kirim tidak terbaca atau barangnya berbeda, jadi sisanya tidak pasti. Muat ulang halaman; bila tetap begini, kirim dari app kirim.");
+    const elsewhere = ship.elsewhere;
     const ops: Parameters<typeof runBatch>[1] = [];
     let orderLines: { id: string; itemId: string; sort: number }[] = [];
     if (order) {
@@ -482,10 +487,11 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
       // Baris jasa / ongkos (mis. Jasa pemasangan kanstin, Ongkos bongkar) bukan barang kirim: tidak masuk PO / surat jalan,
       // walaupun ada barang stok yang terpilih untuknya (19/12/2026, sama dengan app kirim).
       const lines = items.flatMap((it, idx) => {
-        if (isServiceName(it.name)) return [];
+        const open = Math.max(0, (Number(it.quantity) || 0) - elsewhere[idx]);
+        if (isServiceName(it.name) || (elsewhere[idx] > 0 && open <= 1e-9 && !(want.get(idx)?.qty))) return [];
         const item = byId.get(want.get(idx)?.itemId ?? "");
         if (!item) throw new UserError(`Pilih barang stok untuk "${it.name}".`);
-        return [{ id: crypto.randomUUID(), orderId, itemId: item.id, description: [it.name, it.keterangan].filter(Boolean).join(" — ").slice(0, 300), qty: Number(it.quantity) || 0, unit: it.unit || item.unit, price: netPrice(it), sort: idx }];
+        return [{ id: crypto.randomUUID(), orderId, itemId: item.id, description: [it.name, it.keterangan].filter(Boolean).join(" — ").slice(0, 300), qty: open, unit: it.unit || item.unit, price: netPrice(it), sort: idx }];
       });
       if (!lines.length) throw new UserError("Tidak ada barang yang dikirim (hanya jasa).");
       // Pelanggan: lewat nomor HP, atau nama persis; bila belum ada dibuat baru.
@@ -518,7 +524,8 @@ export async function createDeliveryFromInvoice(_prev: FormState, form: FormData
       const it = items[ol.sort];
       if (it && isServiceName(it.name)) continue;
       const p = prog.find((x) => x.id === ol.id);
-      const left = p ? p.qty - p.scheduled : Number(it?.quantity ?? 0);
+      const unsent = Math.max(0, Number(it?.quantity ?? 0) - (elsewhere[ol.sort] ?? 0));
+      const left = p ? Math.max(0, Math.min(p.qty - p.scheduled, ship.rest.find((r) => r.index === ol.sort)?.left ?? 0)) : unsent;
       if (!allowOver && qty > left + 1e-9) throw new UserError(`${it?.name ?? "Barang"}: sisa hanya ${left.toLocaleString("id-ID")} ${it?.unit ?? ""}.`);
       dl.push({ deliveryId, orderLineId: ol.id, itemId: ol.itemId, qty });
       shipped.push({ index: ol.sort, quantity: qty });

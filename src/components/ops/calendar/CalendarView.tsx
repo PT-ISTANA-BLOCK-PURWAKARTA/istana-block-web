@@ -10,6 +10,7 @@ import { downloadIcs } from "./ics";
 import { toTime, weekDays, type CalMode } from "./schedule";
 import { WeekGrid, type Move } from "./WeekGrid";
 import { addDays } from "@/lib/erp/util";
+import { linkify } from "@/lib/team/core";
 
 const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const TYPES: CalType[] = ["rapat", "training", "lainnya"];
@@ -47,7 +48,7 @@ function Detail({ event, canManage, onClose }: { event: EventView; canManage: bo
       <p className="muted">{whenText(event)}</p>
       <dl>
         {event.location && <div><dt>Tempat</dt><dd>{event.location}</dd></div>}
-        {event.description && <div><dt>Agenda</dt><dd style={{ whiteSpace: "pre-wrap" }}>{event.description}</dd></div>}
+        {event.description && <div><dt>Agenda</dt><dd style={{ whiteSpace: "pre-wrap" }}>{linkify(event.description).map((p, i) => (p.internal ? <Link key={i} href={p.href!}>Buka halaman terkait</Link> : p.href ? <a key={i} href={p.href} target="_blank" rel="noreferrer">{p.text}</a> : p.text))}</dd></div>}
         <div>
           <dt>Peserta ({event.participants.length}){event.isMine ? " · Anda diundang" : ""}</dt>
           <dd>{groups.length ? groups.map(([role, names]) => <div key={role} className="small"><b>{role}:</b> {names.join(", ")}</div>) : <span className="muted">Belum ada peserta</span>}</dd>

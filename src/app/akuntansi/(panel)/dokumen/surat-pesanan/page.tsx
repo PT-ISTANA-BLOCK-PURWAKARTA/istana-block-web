@@ -1,4 +1,5 @@
 // Surat pesanan barang ke pemasok (eksternal) — dibuat kantor dari baris F-IB-10 Permintaan Bahan Baku & Alat.
+import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { inArray } from "drizzle-orm";
 import { deletePurchaseLetter } from "@/app/operasional/actions/purchaseLetters";
@@ -86,6 +87,7 @@ export default async function SuratPesanan({ searchParams }: { searchParams: Pro
                   <td>
                     <div className="qc-row-actions">
                       <Link href={`/akuntansi/cetak/surat-pesanan/${l.id}`} target="_blank" className="btn btn-ghost btn-sm">Cetak</Link>
+                      <ShareButton href={`/akuntansi/cetak/surat-pesanan/${l.id}`} />
                       {l.status !== "draft" && <Link href={`/internal/email/tulis?surat=${l.id}`} className="btn btn-ghost btn-sm" title="Tulis email ke pemasok: isi & PDF surat ini sudah terisi, periksa dulu sebelum dikirim">✉ Kirim email</Link>}
                       <Link href={`${BASE}?aksi=ubah&id=${l.id}`} className="btn btn-ghost btn-sm">{l.status === "draft" ? "Lanjutkan" : "Ubah"}</Link>
                       <Link href={`${BASE}?aksi=duplikat&id=${l.id}`} className="btn btn-ghost btn-sm" title="Buat surat baru dengan isi yang sama (nomor baru, tanggal hari ini)">Duplikat</Link>

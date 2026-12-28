@@ -4,8 +4,8 @@ import { getCurrentAdmin } from "@/lib/auth";
 import { UserError } from "@/lib/erp/server";
 import { deleteImage, saveFile, UploadError } from "@/lib/media";
 import { pushToUsers } from "@/lib/ops/push";
-import { canCreateGroup, MAX_BODY, MAX_FILES, previewOf } from "@/lib/team/core";
-import { addMessage, leaveGroup, markRead, openDirect, removeMessage, requireMember, roomMemberIds, saveGroup, teamFeed, teamUnread } from "@/lib/team/server";
+import { canCreateGroup, MAX_BODY, MAX_FILES, previewOf, taggedIds } from "@/lib/team/core";
+import { addMessage, leaveGroup, markRead, openDirect, removeMessage, requireMember, roomMembers, saveGroup, teamFeed, teamPeople, teamRoomsOf, teamUnread } from "@/lib/team/server";
 import { linkCard, searchDocs } from "@/lib/team/docs";
 import type { TeamFile } from "@/db/schema";
 
@@ -29,13 +29,17 @@ async function run(fn: () => Promise<Response>) {
   }
 }
 
-/** ?hitung=1 → angka menu; ?kartu=/alamat → kartu tautan; ?dokumen=uji&cari= → pilihan dokumen; selain itu daftar percakapan + isi ?ruang (sejak ?sejak, atau sebelum ?sebelum). */
+/** ?hitung=1 → angka menu; ?kartu=/alamat → kartu tautan; ?dokumen=uji&cari= → pilihan dokumen; ?tujuan=1 → grup & orang tujuan berbagi; selain itu daftar percakapan + isi ?ruang (sejak ?sejak, atau sebelum ?sebelum). */
 export async function GET(req: Request) {
   const me = await user();
   if (!me) return json(401, { ok: false, error: "Sesi berakhir. Masuk lagi." });
   const q = new URL(req.url).searchParams;
   return run(async () => {
     if (q.has("hitung")) return json(200, { ok: true, n: await teamUnread(me.id) });
+    if (q.has("tujuan")) {
+      const [rooms, people] = await Promise.all([teamRoomsOf(me.id), teamPeople()]);
+      return json(200, { ok: true, rooms, people: people.filter((p) => p.id !== me.id) });
+    }
     if (q.has("kartu")) return json(200, { ok: true, card: await linkCard(me.roles, q.get("kartu") ?? "") });
     if (q.has("dokumen")) return json(200, { ok: true, items: await searchDocs(me.roles, q.get("dokumen") ?? "", (q.get("cari") ?? "").slice(0, 80)) });
     return json(200, { ok: true, ...(await teamFeed(me.id, q.get("ruang"), int(q.get("sejak")), int(q.get("sebelum")))) });
@@ -85,9 +89,13 @@ export async function POST(req: Request) {
     if (!fresh) for (const f of files) await deleteImage(f.key); // kiriman ulang: berkas pertama sudah tersimpan
     if (fresh) {
       const notify = (async () => {
-        const [db, env, to] = await Promise.all([getDb(), getEnv(), roomMemberIds(roomId, me.id)]);
+        const [db, env, to] = await Promise.all([getDb(), getEnv(), roomMembers(roomId, me.id)]);
         const text = previewOf(body, files.length, false);
-        await pushToUsers(db, env, to, { title: room.kind === "grup" ? room.name : me.name, body: room.kind === "grup" ? `${me.name}: ${text}` : text, url: `/internal/pesan?r=${roomId}`, tag: `pesan-${roomId}` });
+        const group = room.kind === "grup";
+        const send = (ids: number[], title: string) => pushToUsers(db, env, ids, { title, body: group ? `${me.name}: ${text}` : text, url: `/internal/pesan?r=${roomId}`, tag: `pesan-${roomId}` });
+        const tagged = group ? taggedIds(body, to) : [];
+        await send(tagged, `${me.name} menandai Anda · ${room.name}`);
+        await send(to.map((u) => u.id).filter((id) => !tagged.includes(id)), group ? room.name : me.name);
       })().catch((e) => console.error("[pesan] notifikasi:", e));
       // Pengirim tidak menunggu notifikasi selesai terkirim.
       const { ctx } = await getCloudflareContext({ async: true });

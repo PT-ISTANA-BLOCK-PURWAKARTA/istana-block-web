@@ -30,7 +30,7 @@ export default async function OperasionalLayout({ children }: { children: React.
     const tabs = e.tabs.filter((t) => allowed(user.roles, t));
     if (!tabs.length) continue;
     const badge = tabs.map((t) => badges[t.href]).find(Boolean);
-    items.push({ href: tabs[0].href, label: e.label, icon: e.icon, group: e.group, also: tabs.slice(1).map((t) => t.href), ...(badge ? { badge } : {}) });
+    items.push({ href: tabs[0].href, label: e.label, icon: e.icon, group: e.group, bottom: e.bottom, also: tabs.slice(1).map((t) => t.href), ...(badge ? { badge } : {}) });
     if (tabs.length > 1) clusters.push({ tabs: tabs.map((t) => ({ href: t.href, label: t.label })) });
   }
   return (

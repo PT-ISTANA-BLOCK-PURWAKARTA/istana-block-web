@@ -1,6 +1,6 @@
 "use client";
 
-// Pilih barang dengan tombol seperti input Hasil Produksi: kategori → ukuran / tipe → warna → mutu (K-350 / K-400 / K-450 / Grade B / Reject).
+// Pilih barang dengan tombol seperti input Hasil Produksi: kategori → ukuran / tipe → warna → mutu (K-300 / K-350 / K-400 / K-450 / Grade B / Reject).
 // Pemilik 21–22/12/2026: "untuk cara input barang di invoice samakan dengan input produksi" + "untuk do, sistem input barang nya seperti buat invoice"
 // — sama dengan app kirim. Kotak cari (Select) tetap ada di bawahnya untuk mencari cepat.
 import { useEffect, useMemo, useState, type CSSProperties } from "react";

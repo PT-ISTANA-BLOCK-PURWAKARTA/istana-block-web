@@ -28,6 +28,8 @@ export async function opsAccess() {
     canStock: p.has("stok"),
     /** Melihat nilai rupiah (harga pokok, faktur, jurnal). */
     canFinance: p.has("keuangan"),
+    /** Membuka dokumen penjualan (invoice, surat jalan) di Keuangan. */
+    canSales: p.has("jual"),
   };
 }
 

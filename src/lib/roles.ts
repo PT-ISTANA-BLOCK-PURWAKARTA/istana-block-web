@@ -1,6 +1,6 @@
 /** Peran pengguna, izin per aksi, dan aplikasi yang boleh dibuka. Dipakai di server dan klien (tanpa import server). */
 
-export const ROLES = ["owner", "web", "keuangan", "operasional", "gudang", "sopir", "qc", "mandor", "satpam", "manajer_qc", "pimpinan", "ekspedisi", "absensi", "qcbeton", "tutup_buku", "uditch"] as const;
+export const ROLES = ["owner", "web", "keuangan", "operasional", "gudang", "sopir", "qc", "mandor", "satpam", "manajer_qc", "pimpinan", "ekspedisi", "absensi", "qcbeton", "tutup_buku", "uditch", "penjualan"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_SHORT: Record<Role, string> = {
@@ -20,6 +20,7 @@ export const ROLE_SHORT: Record<Role, string> = {
   qcbeton: "QC Beton",
   tutup_buku: "Tutup Buku",
   uditch: "U-Ditch",
+  penjualan: "Penjualan",
 };
 
 /** Penjelasan singkat di halaman pengguna. */
@@ -40,6 +41,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   qcbeton: "QC Beton: mix desain & uji mutu beton, waktu terbuang, hasil produksi precast, stok opname, kalender, form ISO",
   tutup_buku: "Tutup Buku: menutup & membuka kembali periode akuntansi (beri hanya ke beberapa orang; gabungkan dengan peran Keuangan)",
   uditch: "U-Ditch (Lina): hanya area Proyek U-Ditch di Anak Perusahaan — Operational U-Ditch, Invoice U-Ditch, Surat Jalan IBN; terpisah dari keuangan IB",
+  penjualan: "Penjualan: hanya penawaran, invoice (termasuk pembayarannya), DO & surat jalan di Keuangan; tidak bisa membuka buku besar, kas & bank, pembelian, atau laporan",
 };
 
 /**
@@ -93,20 +95,22 @@ export function needsShift(roles: readonly Role[]) {
  * - penawaran: membuat & mengubah surat penawaran (juga untuk pimpinan yang keuangannya hanya-lihat)
  * - uditch: Proyek U-Ditch (CV. Istana Bangun Nusantara) di Anak Perusahaan: Operational U-Ditch, Invoice U-Ditch, Surat Jalan IBN.
  *   Pembukuannya terpisah dari keuangan IB; peran U-Ditch (Lina) tidak bisa membuka aplikasi lain.
+ * - jual: dokumen penjualan di Keuangan (penawaran, invoice & pembayarannya, DO, surat jalan). Tanpa izin "keuangan" / "lihat_keuangan",
+ *   bagian Keuangan lain tertutup (requireModule menolak; halaman & aksi penjualan memakai requireSales / requireSalesWrite).
  */
 export const PERMS = [
   "web", "keuangan", "lihat_ops", "pesanan", "pengiriman", "muat", "stok", "lacak", "antar",
   "qc", "setujui_qc", "ttd_pimpinan", "uji_pasir", "lihat_uji_pasir", "barang_masuk", "lihat_barang_masuk",
   "nilai_mutu", "nilai_kirim", "nilai_harga", "produksi_lapangan", "kalender", "kalender_kelola", "laporan", "iso", "piket", "selesaikan", "keamanan",
   "rekap_pelanggan", "opname", "cat_genteng", "spesifikasi_produk", "ttd_sekretaris", "ekspedisi", "lihat_produksi", "qc_beton", "insiden", "absensi_pekerja", "tutup_buku", "uditch",
-  "lihat_keuangan", "lihat_web", "lihat_anak", "penawaran",
+  "lihat_keuangan", "lihat_web", "lihat_anak", "penawaran", "jual",
 ] as const;
 export type Perm = (typeof PERMS)[number];
 
 const ROLE_PERMS: Record<Role, readonly Perm[]> = {
   owner: PERMS.filter((p) => p !== "antar"),
   web: ["web"],
-  keuangan: ["keuangan", "lihat_ops"],
+  keuangan: ["keuangan", "jual", "lihat_ops"],
   operasional: ["lihat_ops", "pesanan", "pengiriman", "muat", "lacak", "qc", "barang_masuk", "lihat_barang_masuk", "nilai_kirim", "produksi_lapangan", "kalender", "kalender_kelola", "iso", "selesaikan", "rekap_pelanggan", "opname", "cat_genteng", "spesifikasi_produk", "ttd_sekretaris", "qc_beton", "insiden", "absensi_pekerja"],
   gudang: ["lihat_ops", "stok", "muat", "opname", "cat_genteng"],
   sopir: ["antar"],
@@ -116,7 +120,7 @@ const ROLE_PERMS: Record<Role, readonly Perm[]> = {
   manajer_qc: ["lihat_ops", "qc", "setujui_qc", "lihat_uji_pasir", "lihat_barang_masuk", "iso", "kalender"],
   // Pimpinan (Hamad Salim, Muhamad Abdulah Bajri; keputusan pemilik 07/12): boleh MELIHAT semua bagian (bukan super admin);
   // yang boleh diubah hanya PIMPINAN_WRITE (orderan, penawaran, tanda tangan, nilai harga). Lihat ROLE_WRITE.
-  pimpinan: PERMS.filter((p) => !["antar", "keuangan", "web", "ekspedisi", "uditch", "tutup_buku", "keamanan"].includes(p)),
+  pimpinan: PERMS.filter((p) => !["antar", "keuangan", "web", "ekspedisi", "uditch", "tutup_buku", "keamanan", "jual"].includes(p)),
   // PIC Kendaraan (Cepi) hanya area Ekspedisi di Anak Perusahaan (keputusan pemilik 28/11), tanpa Operasional.
   ekspedisi: ["ekspedisi"],
   absensi: ["lihat_ops", "lihat_produksi", "absensi_pekerja"],
@@ -125,6 +129,8 @@ const ROLE_PERMS: Record<Role, readonly Perm[]> = {
   tutup_buku: ["tutup_buku"],
   // Lina hanya area Proyek U-Ditch di Anak Perusahaan (keputusan pemilik 28/11).
   uditch: ["uditch"],
+  // Salsa (keputusan pemilik 28/12/2026): input penjualan lewat invoice saja, tanpa buku besar & kas lain.
+  penjualan: ["jual"],
 };
 
 /** Izin yang boleh dipakai untuk MENGUBAH data. Default = ROLE_PERMS; pimpinan hanya sebagian (sisanya lihat saja). */
@@ -145,8 +151,12 @@ export const MODULE_WRITE: Record<ModuleKey, readonly Perm[]> = {
   anak: ["ekspedisi", "uditch"],
 };
 
+/** Keuangan hanya bagian penjualan (peran Penjualan tanpa hak Keuangan penuh / lihat). */
+export const salesOnly = (roles: readonly Role[]) => can(roles, "jual") && !can(roles, "keuangan") && !can(roles, "lihat_keuangan");
+export const SALES_HOME = "/akuntansi/dokumen/invoice";
+
 /** Hanya bisa melihat aplikasi ini (membuka boleh, mengubah tidak). */
-export const readOnlyIn = (roles: readonly Role[], module: ModuleKey) => canOpen(roles, module) && !MODULE_WRITE[module].some((p) => canWrite(roles, p));
+export const readOnlyIn = (roles: readonly Role[], module: ModuleKey) => canOpen(roles, module) && !(module === "keuangan" && salesOnly(roles)) && !MODULE_WRITE[module].some((p) => canWrite(roles, p));
 
 /** Jabatan bawaan dari peran (dipakai bila jabatan akun belum diisi). */
 export function roleTitle(roles: readonly Role[]) {
@@ -181,7 +191,7 @@ export const MODULES: { key: ModuleKey; href: string; login: string; label: stri
   { key: "sopir", href: "/sopir", login: "/sopir/masuk", label: "Sopir", perms: ["antar"], pin: true },
   { key: "web", href: "/situs", login: "/situs/masuk", label: "Situs", perms: ["web", "lihat_web"], pin: false },
   { key: "operasional", href: "/operasional", login: "/operasional/masuk", label: "Operasional", perms: ["lihat_ops"], pin: true },
-  { key: "keuangan", href: "/akuntansi", login: "/akuntansi/masuk", label: "Keuangan", perms: ["keuangan", "lihat_keuangan"], pin: false },
+  { key: "keuangan", href: "/akuntansi", login: "/akuntansi/masuk", label: "Keuangan", perms: ["keuangan", "lihat_keuangan", "jual"], pin: false },
   { key: "anak", href: "/anak-usaha", login: "/anak-usaha/masuk", label: "Anak Perusahaan", perms: ["ekspedisi", "uditch", "lihat_anak"], pin: false },
 ];
 
@@ -203,7 +213,8 @@ export function canOpen(roles: readonly Role[], module: ModuleKey) {
 }
 
 /** Halaman awal sebuah aplikasi. */
-export function moduleHome(_roles: readonly Role[], module: ModuleKey) {
+export function moduleHome(roles: readonly Role[], module: ModuleKey) {
+  if (module === "keuangan" && salesOnly(roles)) return SALES_HOME;
   return moduleOf(module).href;
 }
 

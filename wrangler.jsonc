@@ -50,6 +50,12 @@
 			// D1 di akun Istana Block, dibuat 28 Okt 2026; migrasi 0000-0006 sudah terpasang.
 			"database_id": "2bd61157-3c54-4dfb-b06a-013499c67708",
 			"migrations_dir": "drizzle"
+		},
+		{
+			// Database app kirim (app.kirimistanablock.com). HANYA DIBACA: rincian "Kirim ke-n" invoice (src/lib/erp/kirimTrips.ts).
+			"binding": "KIRIM",
+			"database_name": "istana-block-db",
+			"database_id": "1acb30ac-2450-4386-aef6-66645d1705bf"
 		}
 	],
 	// Kirim email dari @istanablock.com (Cloudflare Email Service, domain di-onboard 03/12/2026) — dipakai /internal/email.

@@ -132,9 +132,9 @@ export async function leaveGroup(me: number, roomId: string) {
   await db.delete(M).where(and(eq(M.roomId, roomId), eq(M.userId, me)));
 }
 
-export async function roomMemberIds(roomId: string, except?: number) {
+export async function roomMembers(roomId: string, except: number): Promise<{ id: number; name: string }[]> {
   const db = await getDb();
-  return (await db.select({ u: M.userId }).from(M).where(and(eq(M.roomId, roomId), except ? ne(M.userId, except) : undefined))).map((x) => x.u);
+  return db.select({ id: U.id, name: U.name }).from(M).innerJoin(U, eq(U.id, M.userId)).where(and(eq(M.roomId, roomId), ne(M.userId, except)));
 }
 
 export async function addMessage(me: number, roomId: string, body: string, files: schema.TeamFile[], nonce: string): Promise<{ message: MessageView; fresh: boolean }> {

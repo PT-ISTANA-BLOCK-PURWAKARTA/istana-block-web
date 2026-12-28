@@ -1230,9 +1230,9 @@ export const calendarResults = sqliteTable(
 
 /**
  * record = baris form yang diisi langsung; supplement = kolom pelengkap untuk baris dari data aplikasi
- * (sourceKey mis. "order:<id>"); objective = angka Sasaran Mutu F-IB-16 per bulan (sourceKey "YYYY-MM:no").
+ * (sourceKey mis. "order:<id>"); task = pekerjaan open dengan penanggung jawab (lib/ops/iso-tasks); objective = angka Sasaran Mutu F-IB-16 per bulan (sourceKey "YYYY-MM:no").
  */
-export const isoRecordKinds = ["record", "supplement", "objective"] as const;
+export const isoRecordKinds = ["record", "supplement", "objective", "task"] as const;
 export type IsoRecordKind = (typeof isoRecordKinds)[number];
 export type IsoValues = Record<string, string | number | null>;
 

@@ -7,6 +7,13 @@ export const PAVING_MODELS = [
 
 export const PAVING_COLORS = ["Abu natural", "Merah", "Hitam"] as const;
 
+/** Mutu paving (sama dengan app kirim; K-300 ditambah 28/12/2026). Nama tanpa mutu = K-350. */
+export const PAVING_GRADES = ["K-300", "K-350", "K-400", "K-450"] as const;
+export function pavingGradeOf(name: string | null | undefined): string {
+  const m = (name ?? "").match(/k\s*-?\s*(350|400|450)|\bk\s*-?\s*(300)(?!\d)/i);
+  return m ? `K-${m[1] ?? m[2]}` : "K-350";
+}
+
 export type PavingModelKey = (typeof PAVING_MODELS)[number]["key"];
 export type PavingColor = (typeof PAVING_COLORS)[number];
 export type PavingChoice = { model?: PavingModelKey; size?: string; color?: PavingColor };
@@ -24,6 +31,8 @@ export function pavingName(choice: PavingChoice): string {
 export function parsePaving(text: string | null | undefined): PavingChoice {
   const t = (text ?? "").toLowerCase();
   if (!t.trim() || /gras/.test(t)) return {};
+  // Angka 30 pada "K-300" bukan ukuran ubin 30×30.
+  const sizeText = t.replace(/\bk\s*-?\s*300(?!\d)/g, " ");
   const model: PavingModelKey | undefined = /ubin|fullpave/.test(t)
     ? "ubin"
     : /hexa|segi ?enam/.test(t)
@@ -33,7 +42,7 @@ export function parsePaving(text: string | null | undefined): PavingChoice {
         : undefined;
   let size: string | undefined;
   if (model === "bata") size = /8\s*cm/.test(t) ? "8 cm" : /6\s*cm/.test(t) ? "6 cm" : undefined;
-  if (model === "ubin") size = /30/.test(t) ? "30×30" : /21/.test(t) ? "21×21" : undefined;
+  if (model === "ubin") size = /30/.test(sizeText) ? "30×30" : /21/.test(t) ? "21×21" : undefined;
   if (model === "hexagon") size = /setengah|belah|trapes/.test(t) ? "Setengah (trapesium)" : "Utuh";
   const color: PavingColor | undefined = /merah/.test(t)
     ? "Merah"

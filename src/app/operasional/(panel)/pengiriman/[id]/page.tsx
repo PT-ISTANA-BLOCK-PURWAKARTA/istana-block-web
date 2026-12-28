@@ -1,3 +1,4 @@
+import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, eq, or } from "drizzle-orm";
@@ -31,7 +32,7 @@ const stamp = (d: Date | number | null) =>
   d ? new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(typeof d === "number" ? new Date(d * 1000) : d) : "";
 
 export default async function PengirimanDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
-  const { canShip, canLoad: canLoadAccess, canFinance, perms } = await opsAccess();
+  const { canShip, canLoad: canLoadAccess, canFinance, canSales, perms } = await opsAccess();
   const { id } = await params;
   // Data arsip dari aplikasi lama: baca-saja, tanpa tombol ubah/status/sopir/bukti/tautan lacak/hapus.
   const archived = isArchive(id);
@@ -79,6 +80,7 @@ export default async function PengirimanDetail({ params, searchParams }: { param
       <p className="ohome-kicker">Surat jalan · {order?.number}</p>
       <PageHead title={d.number} sub={<DeliveryStatusBadge s={d.status} />}>
         <Link href={`/operasional/cetak/surat-jalan/${d.id}`} target="_blank" className="btn btn-ghost btn-sm">Cetak surat jalan</Link>
+        <ShareButton />
         {canEdit && d.status === "dijadwalkan" && <Link href={`/operasional/pengiriman/${d.id}/ubah`} className="btn btn-ghost btn-sm">Ubah jadwal</Link>}
       </PageHead>
       <Ok ok={ok} />
@@ -103,7 +105,7 @@ export default async function PengirimanDetail({ params, searchParams }: { param
               {docInvoices.length ? docInvoices.map((iv) => (
                 <div key={iv.id}>
                   <b>Rp {formatAmount(iv.grandTotal)}</b>
-                  <div className="small">{canFinance ? <Link href={`/akuntansi/dokumen/invoice/${iv.id}`}>{iv.number}</Link> : iv.number} · {iv.statusLabel}{iv.remaining > 0 ? ` · sisa Rp ${formatAmount(iv.remaining)}` : ""}</div>
+                  <div className="small">{canSales ? <Link href={`/akuntansi/dokumen/invoice/${iv.id}`}>{iv.number}</Link> : iv.number} · {iv.statusLabel}{iv.remaining > 0 ? ` · sisa Rp ${formatAmount(iv.remaining)}` : ""}</div>
                 </div>
               )) : <b className="muted">—</b>}
             </div>

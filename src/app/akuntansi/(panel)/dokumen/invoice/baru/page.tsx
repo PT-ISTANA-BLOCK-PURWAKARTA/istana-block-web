@@ -1,12 +1,13 @@
 // Invoice baru / ubah (?id=) / dari surat penawaran (?penawaran=).
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
 import { SalesInvoiceForm } from "@/components/erp/SalesInvoiceForm";
 import { BackLink, PageHead } from "@/components/erp/ui";
 import { getDb, schema } from "@/db";
-import { requireModule } from "@/lib/auth";
+import { requireSales } from "@/lib/auth";
 import { BANK_ACCOUNTS } from "@/lib/erp/quotation";
-import { INVOICE_ISSUERS, invoiceNumber, LAST_MANUAL_INVOICE_SEQ, wibDay, type InvoiceFormValue, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { nextInvoiceHint } from "@/lib/erp/invoiceNumbering";
+import { INVOICE_ISSUERS, wibDay, type InvoiceFormValue, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { customerPicks, documentSigners, productNames, stockProducts } from "@/lib/erp/signers";
 import { today } from "@/lib/erp/util";
 
@@ -16,18 +17,19 @@ export const dynamic = "force-dynamic";
 type QItem = { name: string; size?: string | null; unit: string; price: number; quantity?: number | null };
 
 export default async function InvoiceBaru({ searchParams }: { searchParams: Promise<{ id?: string; penawaran?: string }> }) {
-  await requireModule("keuangan");
+  await requireSales();
   const sp = await searchParams;
   const db = await getDb();
   const inv = sp.id ? await db.query.salesInvoices.findFirst({ where: eq(schema.salesInvoices.id, sp.id) }) : undefined;
   if (sp.id && !inv) notFound();
   if (inv?.issuer === "ud") redirect(`/anak-usaha/invoice-uditch/baru?id=${inv.id}`);
   if (inv?.issuer === "eib") redirect(`/anak-usaha/invoice-angkutan/baru?id=${inv.id}`);
+  if (inv?.issuer === "ibn") redirect(`/anak-usaha/invoice-ibn/${inv.id}`);
   const q = !inv && sp.penawaran ? await db.query.quotations.findFirst({ where: eq(schema.quotations.id, sp.penawaran) }) : undefined;
-  const [signers, products, seqs, stockItems, customers] = await Promise.all([documentSigners(db), productNames(db), db.all<{ issuer: string; s: number }>(sql`select issuer, max(seq) s from ops_sales_invoices group by issuer`), stockProducts(db), customerPicks(db)]);
+  const [signers, products, hint, stockItems, customers] = await Promise.all([documentSigners(db), productNames(db), nextInvoiceHint(db, inv?.issuer ?? "ib"), stockProducts(db), customerPicks(db)]);
   // Keuangan menerbitkan invoice PT. Istana Block; invoice angkutan (Ekspedisi IB) dibuat di Anak Perusahaan.
   const issuers = INVOICE_ISSUERS.filter((i) => i.key === "ib" || i.key === inv?.issuer).map((i) => ({ key: i.key, label: i.label }));
-  const nextNumber = Object.fromEntries(INVOICE_ISSUERS.map((i) => [i.key, invoiceNumber(Math.max(i.key === "ib" ? LAST_MANUAL_INVOICE_SEQ : 0, Number(seqs.find((s) => s.issuer === i.key)?.s ?? 0)) + 1, i.key)]));
+  const nextNumber = { [inv?.issuer ?? "ib"]: hint };
   const initial: InvoiceFormValue = inv
     ? {
         id: inv.id, number: inv.number, issuer: inv.issuer, invoiceDate: wibDay(inv.invoiceDate), quotationId: inv.quotationId ?? "", customerName: inv.customerName, customerAddress: inv.customerAddress ?? "", customerPhone: inv.customerPhone ?? "", poNumber: inv.poNumber ?? "",

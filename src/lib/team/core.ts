@@ -56,6 +56,7 @@ const CARD: [DocType, RegExp][] = [
   ["pesanan", /^\/operasional\/pesanan\/((?!baru$|impor$)[\w-]{1,64})$/],
   ["pengiriman", /^\/operasional\/pengiriman\/((?!baru$)[\w-]{1,64})$/],
   ["invoice", /^\/akuntansi\/(?:dokumen|cetak)\/invoice\/((?!baru$|do$)[\w-]{1,64})$/],
+  ["pengiriman", /^\/(?:akuntansi\/(?:dokumen|cetak)|operasional\/cetak)\/surat-jalan\/((?!baru$)[\w-]{1,64})$/],
   ["uji", /^\/operasional\/cetak\/qc\/uji-tekan\/([\w-]{1,64})$/],
 ];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -73,6 +74,75 @@ export function cardRef(href: string): { type: DocType; id: string; from?: strin
   return null;
 }
 
+const PAGE_TITLE: [string, RegExp][] = [
+  ["Laporan insiden (F-IB-18)", /^\/operasional\/cetak\/insiden\/[\w-]+$/],
+  ["Surat pesanan barang", /^\/(?:operasional|akuntansi)\/cetak\/surat-pesanan\/[\w-]+$/],
+  ["Uji lumpur pasir", /^\/operasional\/cetak\/uji-pasir\/[\w-]+$/],
+  ["Mix desain harian", /^\/operasional\/cetak\/qc\/mix$/],
+  ["Laporan ketidaksesuaian produksi", /^\/operasional\/cetak\/ketidaksesuaian-produksi$/],
+  ["Spesifikasi & berat produk", /^\/operasional\/cetak\/spesifikasi-produk$/],
+  ["Surat penawaran", /^\/akuntansi\/(?:dokumen|cetak)\/penawaran\/(?!baru$)[\w-]+$/],
+  ["Pengajuan termin invoice", /^\/akuntansi\/cetak\/invoice\/[\w-]+\/termin\/\d+$/],
+  ["DO & tagihan DO", /^\/akuntansi\/(?:dokumen\/invoice\/do|cetak\/tagihan-do)\/(?!baru$)[\w-]+$/],
+  ["Faktur", /^\/akuntansi\/cetak\/faktur\/[\w-]+$/],
+  ["Invoice U-Ditch", /^\/anak-usaha\/invoice-uditch\/(?!baru$)[\w-]+$/],
+  ["Invoice IBN", /^\/anak-usaha\/invoice-ibn\/(?!baru$)[\w-]+$/],
+  ["Invoice angkutan", /^\/anak-usaha\/invoice-angkutan\/(?!baru$)[\w-]+$/],
+  ["Bukti kas", /^\/akuntansi\/cetak\/kas\/[\w-]+$/],
+];
+
+/** Kartu sederhana (jenis dokumen + periode) untuk halaman form lain; tidak perlu bertanya ke server. */
+export function pageCard(href: string): CardView {
+  const [path, query = ""] = href.split("#")[0].split("?");
+  const title = PAGE_TITLE.find(([, re]) => re.test(path.replace(/\/$/, "")))?.[0];
+  if (!title) return null;
+  const q = new URLSearchParams(query), from = q.get("from") ?? "", to = q.get("to") ?? "";
+  const dmy = (d: string) => d.split("-").reverse().join("/");
+  return { title, lines: [DAY.test(from) && DAY.test(to) ? `Periode ${dmy(from)} – ${dmy(to)}` : "Buka dokumen"] };
+}
+export const isDoc = (href: string) => !!(cardRef(href) || pageCard(href));
+
+/** Tag orang ditulis apa adanya di isi pesan: "@Nama Lengkap", atau "@Semua" untuk seluruh grup. */
+export const TAG_ALL = "Semua";
+
+/** Pecah teks menjadi teks biasa & tag. Nama terpanjang menang ("Ahmad Rizziq" sebelum "Ahmad"). */
+export function splitTags(text: string, names: readonly string[]): { text: string; tag?: string }[] {
+  const sorted = [...new Set([...names, TAG_ALL])].filter(Boolean).sort((a, b) => b.length - a.length);
+  const low = text.toLowerCase();
+  const out: { text: string; tag?: string }[] = [];
+  let from = 0;
+  for (let i = low.indexOf("@"); i >= 0; i = low.indexOf("@", i + 1)) {
+    if (i > 0 && !/[\s(]/.test(text[i - 1])) continue;
+    const name = sorted.find((n) => low.startsWith(n.toLowerCase(), i + 1) && !/[\p{L}\p{N}]/u.test(text[i + 1 + n.length] ?? ""));
+    if (!name) continue;
+    if (i > from) out.push({ text: text.slice(from, i) });
+    from = i + 1 + name.length;
+    out.push({ text: text.slice(i, from), tag: name });
+    i = from - 1;
+  }
+  if (from < text.length) out.push({ text: text.slice(from) });
+  return out;
+}
+
+/** Anggota yang ditandai dalam pesan. */
+export function taggedIds(body: string, members: readonly { id: number; name: string }[]): number[] {
+  const tags = new Set(splitTags(body, members.map((m) => m.name)).map((p) => p.tag).filter(Boolean));
+  return members.filter((m) => tags.has(TAG_ALL) || tags.has(m.name)).map((m) => m.id);
+}
+
+/** Tag yang sedang diketik tepat sebelum kursor, atau null. */
+export function tagQuery(text: string, caret: number): { start: number; q: string } | null {
+  const m = /(?:^|[\s(])@([^\n@]{0,30})$/.exec(text.slice(0, caret));
+  return m ? { start: caret - m[1].length - 1, q: m[1] } : null;
+}
+
+/** Saran nama: awal nama atau awal salah satu katanya. Nama yang sudah lengkap + spasi dianggap selesai. */
+export function suggestTags(q: string, names: readonly string[]): string[] {
+  const s = q.toLowerCase();
+  if (s.endsWith(" ") && names.some((n) => n.toLowerCase() === s.trim())) return [];
+  return names.filter((n) => { const l = n.toLowerCase(); return l.startsWith(s) || l.split(/\s+/).some((w) => w.startsWith(s)); }).slice(0, 8);
+}
+
 /** Jeda cek pesan baru: cepat saat ramai, melambat saat diam. Notifikasi push memanggil cek seketika. */
 export function pollDelay(idleMs: number) {
   if (idleMs < 2 * 60_000) return 5_000;
@@ -82,6 +152,6 @@ export function pollDelay(idleMs: number) {
 
 export function previewOf(body: string, files: number, deleted: boolean) {
   if (deleted) return "Pesan dihapus";
-  const text = linkify(body).map((p) => (p.internal && cardRef(p.href!) ? "[dokumen]" : p.text)).join("").replace(/\s+/g, " ").trim();
+  const text = linkify(body).map((p) => (p.internal && isDoc(p.href!) ? "[dokumen]" : p.text)).join("").replace(/\s+/g, " ").trim();
   return text ? text.slice(0, 90) : files ? `${files} berkas` : "";
 }

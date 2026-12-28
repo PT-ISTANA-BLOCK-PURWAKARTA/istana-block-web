@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Kpis } from "@/components/erp/ui";
 import { FORM_BY_CODE, ISO_CODES, type IsoCode } from "@/lib/ops/shared/isoForms";
 import { dashboardItems, formatNumber, monthsInRange, type DayRange, type IsoOverview } from "@/lib/ops/shared/isoRecap";
@@ -6,7 +7,7 @@ import { RecapTable } from "./RecapTable";
 import { isoUrl } from "./url";
 
 /** Tab Ringkasan: peringatan, angka dashboard, dan tabel rekap per form (kolom per bulan diambil klien). */
-export function SummaryTab({ overview, range, visible }: { overview: IsoOverview; range: DayRange; visible: IsoCode[] }) {
+export function SummaryTab({ overview, range, visible, tasks }: { tasks: ReactNode; overview: IsoOverview; range: DayRange; visible: IsoCode[] }) {
   const alerts = [
     overview.machine.overdueNow ? { code: "F-IB-06" as IsoCode, text: `${overview.machine.overdueNow} jadwal kalibrasi/maintenance TERLAMBAT` } : null,
     overview.machine.soonNow ? { code: "F-IB-06" as IsoCode, text: `${overview.machine.soonNow} jadwal jatuh tempo ≤ 7 hari` } : null,
@@ -29,6 +30,7 @@ export function SummaryTab({ overview, range, visible }: { overview: IsoOverview
 
   return (
     <div className="stack" style={{ gap: 16 }}>
+      {tasks}
       {alerts.length > 0 && (
         <div className="stack" style={{ gap: 8 }}>
           <b>Perlu tindakan</b>

@@ -62,7 +62,9 @@ export async function searchDocs(roles: readonly Role[], type: string, search: s
 export async function linkCard(roles: readonly Role[], href: string): Promise<CardView> {
   const ref = cardRef(href);
   if (!ref || (ref.type === "form" && !(ref.id in FORM_BY_CODE))) return null;
-  if (!allowed[ref.type](roles, ref.id)) return { title: LOCKED[ref.type], lines: ["Akun Anda tidak punya akses ke dokumen ini."] };
+  // Halaman cetak invoice juga terbuka untuk Operasional (Faktur jual).
+  const viaOps = ref.type === "invoice" && href.startsWith("/akuntansi/cetak/") && canOpen(roles, "operasional");
+  if (!viaOps && !allowed[ref.type](roles, ref.id)) return { title: LOCKED[ref.type], lines: ["Akun Anda tidak punya akses ke dokumen ini."] };
   if (ref.type === "form") return { title: `${ref.id} ${FORM_BY_CODE[ref.id as IsoCode].short}`, lines: [`Periode ${dmy(ref.from!)} – ${dmy(ref.to!)}`] };
   const [d] = await rows(ref.type, { id: ref.id });
   return d ? { title: d.title, lines: [d.note] } : null;

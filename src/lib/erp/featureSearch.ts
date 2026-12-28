@@ -1,9 +1,9 @@
 // Daftar halaman untuk "Cari fitur" di menu. Disusun dari menu, ubin, dan Pusat Laporan yang sudah ada, jadi menu baru otomatis bisa dicari.
 import type { IconName } from "@/components/panel/Icon";
 import { ANAK_HUBS } from "@/lib/erp/anakMenu";
-import { allowed, ANAK_ITEMS, KEUANGAN_ITEMS, OPS_MENU, situsItems } from "@/lib/erp/menus";
+import { allowed, ANAK_ITEMS, KEUANGAN_ITEMS, OPS_MENU, SALES_TABS, situsItems } from "@/lib/erp/menus";
 import { HUBS, REPORT_CATS } from "@/lib/erp/zahirMenu";
-import { can, canOpen, canWrite, MODULES, moduleOf, type ModuleKey, type Role } from "@/lib/roles";
+import { can, canOpen, canWrite, MODULES, moduleOf, salesOnly, type ModuleKey, type Role } from "@/lib/roles";
 
 export type Feature = { href: string; label: string; module: ModuleKey; app: string; group?: string; icon: IconName; keys: string };
 
@@ -12,7 +12,6 @@ const ALIAS: Record<string, string> = {
   "/operasional/pesanan": "po order orderan",
   "/operasional/pengiriman": "kirim antar delivery",
   "/operasional/lacak": "gps posisi mobil peta",
-  "/operasional/surat-jalan": "sj do",
   "/operasional/stok": "gudang persediaan inventori",
   "/operasional/stok/opname": "hitung stok",
   "/operasional/produksi": "hasil pabrik adukan",
@@ -33,7 +32,7 @@ const ALIAS: Record<string, string> = {
   "/operasional/rekap-iso": "sasaran mutu f-ib",
   "/akuntansi/kontak": "customer pelanggan supplier pemasok",
   "/akuntansi/akun": "coa perkiraan",
-  "/akuntansi/dokumen/invoice": "tagihan faktur",
+  "/akuntansi/dokumen/invoice": "tagihan faktur penjualan po kirim",
   "/akuntansi/dokumen/surat-jalan": "sj do",
   "/akuntansi/gaji": "payroll upah",
   "/akuntansi/kasbon": "pinjaman karyawan",
@@ -62,12 +61,13 @@ export function featuresFor(roles: readonly Role[]): Feature[] {
   const skip = (href: string) => href.includes("/menu/");
 
   if (canOpen(roles, "operasional")) {
-    for (const e of OPS_MENU) for (const t of e.tabs) if (allowed(roles, t)) add(t.href === "/sopir" ? "sopir" : "operasional", { ...t, icon: e.icon, group: e.tabs.length > 1 ? e.label : e.group });
+    for (const e of OPS_MENU) for (const t of e.tabs) if (allowed(roles, t) && !t.href.startsWith("/akuntansi")) add(t.href === "/sopir" ? "sopir" : "operasional", { ...t, icon: e.icon, group: e.tabs.length > 1 ? e.label : e.group });
     if (canWrite(roles, "pesanan")) add("operasional", { href: "/operasional/pesanan/baru", label: "Buat pesanan (PO) baru", icon: "pencil", group: "Pesanan" });
     if (canWrite(roles, "pengiriman")) add("operasional", { href: "/operasional/pengiriman/baru", label: "Buat pengiriman baru", icon: "pencil", group: "Pengiriman" });
     if (canWrite(roles, "kalender_kelola")) add("operasional", { href: "/operasional/kalender/baru", label: "Buat acara kalender", icon: "pencil", group: "Kantor" });
   }
-  if (canOpen(roles, "keuangan")) {
+  if (salesOnly(roles)) for (const t of SALES_TABS) add("keuangan", { ...t, icon: "doc", group: "Penjualan" });
+  else if (canOpen(roles, "keuangan")) {
     for (const i of KEUANGAN_ITEMS) if (!skip(i.href) && !i.also) add("keuangan", i);
     for (const h of HUBS) for (const t of h.tiles) if (!t.href?.endsWith("/baru") || canWrite(roles, "keuangan")) add("keuangan", { ...t, group: h.title });
     for (const c of REPORT_CATS) for (const tab of c.tabs) for (const r of tab.items) add("keuangan", { ...r, icon: c.icon, group: c.label });

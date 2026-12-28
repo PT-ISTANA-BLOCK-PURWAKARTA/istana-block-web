@@ -13,6 +13,14 @@ export const issuerOf = (key: string | null | undefined) => INVOICE_ISSUERS.find
 export const LAST_MANUAL_INVOICE_SEQ = 1256;
 export const invoiceNumber = (seq: number, issuer = "ib") => `${issuerOf(issuer).prefix}${String(seq).padStart(7, "0")}`;
 
+/** Nomor berikutnya = setelah urutan tertinggi, dan bukan nomor yang sudah terpakai (juga yang diketik manual, seq 0). */
+export function firstFreeNumber(rows: { seq: number; number: string }[], last: number, make: (seq: number) => string) {
+  const used = new Set(rows.map((r) => r.number.toUpperCase()));
+  let seq = rows.reduce((m, r) => Math.max(m, Number(r.seq) || 0), last) + 1;
+  while (used.has(make(seq))) seq++;
+  return { seq, number: make(seq) };
+}
+
 export const INVOICE_STATUS_LABEL: Record<string, string> = { draft: "Draft", terkirim: "Terkirim", dp: "DP", lunas: "Lunas", batal: "Batal" };
 export const PAYMENT_METHODS = ["Transfer BCA Istana Block", "Transfer BCA Hamad Salim Hilabi", "Transfer BCA Muhamad Abdulah", "Transfer BCA Cepi", "Tunai", "Lainnya"];
 export const INVOICE_NOTE = "Barang yang sudah dibeli tidak dapat dikembalikan atau ditukar";

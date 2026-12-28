@@ -8,7 +8,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
 import type { DeliveryOrderLine } from "@/db/erp";
-import { requireModuleWrite } from "@/lib/auth";
+import { requireSalesWrite } from "@/lib/auth";
 import { guard, insertMany, nextNumber, parseRows, requireDate, runBatch, UserError } from "@/lib/erp/server";
 import { refreshOrderStatus, repostDelivery } from "@/lib/erp/ops";
 import { logActivity } from "@/lib/ops/activity";
@@ -33,7 +33,7 @@ async function nextDoNumber() {
 
 export async function saveDeliveryOrder(_prev: FormState, form: FormData): Promise<FormState> {
   const res = await guard(async () => {
-    const me = await requireModuleWrite("keuangan");
+    const me = await requireSalesWrite();
     const db = await getDb();
     const id = text(form, "id", 60);
     const customerName = text(form, "customerName", 160);
@@ -61,7 +61,7 @@ export async function saveDeliveryOrder(_prev: FormState, form: FormData): Promi
 
 export async function setDeliveryOrderStatus(id: string, status: string): Promise<{ ok?: string; error?: string }> {
   return guard(async () => {
-    await requireModuleWrite("keuangan");
+    await requireSalesWrite();
     if (!["aktif", "selesai", "batal"].includes(status)) throw new UserError("Status tidak dikenal.");
     const db = await getDb();
     await db.update(schema.deliveryOrders).set({ status: status as "aktif", updatedAt: new Date() }).where(eq(schema.deliveryOrders.id, id));
@@ -72,7 +72,7 @@ export async function setDeliveryOrderStatus(id: string, status: string): Promis
 
 export async function deleteDeliveryOrder(id: string): Promise<{ ok?: string; error?: string }> {
   const res = await guard(async () => {
-    const me = await requireModuleWrite("keuangan");
+    const me = await requireSalesWrite();
     const db = await getDb();
     const used = await db.get<{ id: string }>(sql`select id from ops_deliveries where do_id = ${id} limit 1`);
     if (used) throw new UserError("DO ini sudah punya surat jalan (log ambil barang) — keluarkan dulu surat jalannya, atau ubah status ke Batal.");
@@ -87,7 +87,7 @@ export async function deleteDeliveryOrder(id: string): Promise<{ ok?: string; er
 /** Pindahkan surat jalan yang sudah ada ke DO (atau keluarkan: doId kosong). */
 export async function moveDeliveriesToDo(_prev: FormState, form: FormData): Promise<FormState> {
   const res = await guard(async () => {
-    const me = await requireModuleWrite("keuangan");
+    const me = await requireSalesWrite();
     const db = await getDb();
     const doId = text(form, "doId", 60) || null;
     const back = text(form, "back", 60);
@@ -105,7 +105,7 @@ export async function moveDeliveriesToDo(_prev: FormState, form: FormData): Prom
 /** Ambil barang dari DO → PO pengiriman + surat jalan (dikirim = tugas sopir, atau diambil sendiri). Stok keluar saat dibuat. */
 export async function createDoPickup(_prev: FormState, form: FormData): Promise<FormState> {
   const res = await guard(async () => {
-    const me = await requireModuleWrite("keuangan");
+    const me = await requireSalesWrite();
     const db = await getDb();
     const doRow = await db.query.deliveryOrders.findFirst({ where: eq(schema.deliveryOrders.id, text(form, "doId", 60)) });
     if (!doRow) throw new UserError("DO tidak ditemukan.");
