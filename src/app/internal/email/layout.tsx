@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AppRefresh } from "@/components/panel/AppRefresh";
 import { Icon } from "@/components/panel/Icon";
 import { requireUser } from "@/lib/auth";
 import { logout } from "../actions/auth";
@@ -16,6 +17,7 @@ export default async function EmailLayout({ children }: { children: React.ReactN
         <Link href="/internal" className="portal-bar-back"><Icon name="back" size={18} /> Semua aplikasi</Link>
         <img src="/brand/logo-istana-block-putih.webp" alt="Istana Block Purwakarta" width={120} height={36} className="portal-bar-logo" />
         <div className="portal-bar-who">
+          <AppRefresh />
           <span>{me.name}</span>
           <form action={logout}><button type="submit" className="portal-out"><Icon name="logout" size={16} /> Keluar</button></form>
         </div>

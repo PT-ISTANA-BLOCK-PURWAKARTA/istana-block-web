@@ -1916,3 +1916,25 @@ table.signs6 img { max-height: 44px; max-width: 100%; display: block; margin: 0 
 .tb-link.tb-top .tb-text { display: none; }
 @media (min-width: 901px) { .admin.is-collapsed .fs-side .tb-n { position: absolute; top: -7px; right: -7px; } }
 @media (max-width: 900px) { .fs-side .tb-n { position: absolute; top: -7px; right: -7px; } }
+
+/* Tombol muat ulang & pemberitahuan versi baru */
+.ar-btn { position: relative; display: inline-grid; place-items: center; flex: none; width: 38px; height: 38px; padding: 0; border: 1px solid rgba(255, 255, 255, .24); border-radius: 9px; background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer; }
+.ar-btn:hover { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .55); }
+.ar-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ar-btn[aria-busy="true"] .icon { animation: ar-spin .8s linear infinite; }
+.ar-dot { position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border: 2px solid var(--biru-tua); border-radius: 50%; background: #f97316; }
+.ar-tools { display: flex; gap: 8px; }
+.ar-tools .fs-side { flex: 1; width: auto; }
+.ar-note { position: fixed; right: 20px; bottom: 20px; z-index: 200; width: min(360px, calc(100vw - 32px)); padding: 16px; border: 1px solid var(--p-line, #e2e5ec); border-radius: 12px; background: #fff; color: var(--tinta, #14213d); box-shadow: 0 12px 32px rgba(14, 25, 56, .22); }
+.ar-note p { margin: 0 0 12px; font-size: 15px; line-height: 1.45; }
+.ar-note > div { display: flex; gap: 8px; }
+@keyframes ar-spin { to { transform: rotate(360deg); } }
+@media (min-width: 901px) { .admin.is-collapsed .ar-tools { flex-direction: column; } .admin.is-collapsed .ar-tools .fs-side { flex: none; width: 38px; min-height: 38px; } }
+@media (max-width: 900px) { .ar-tools .fs-side { flex: none; width: 40px; } }
+@media (max-width: 640px) {
+  .side-brand-row { gap: 8px; }
+  .side-portal-back { justify-content: center; width: 40px; height: 40px; margin-left: auto; padding: 0; border-radius: 9px; }
+  .side-portal-back span { display: none; }
+  .ar-note { right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .ar-btn[aria-busy="true"] .icon { animation: none; } }

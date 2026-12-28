@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { can, canOpen, canWrite, MODULES, readOnlyIn, ROLE_SHORT, type ModuleKey } from "@/lib/roles";
 import { ReadOnlyNotice } from "./ReadOnlyNotice";
 import { TeamBadge } from "@/components/team/TeamBadge";
+import { AppRefresh } from "./AppRefresh";
 import { FeatureSearch } from "./FeatureSearch";
 import { Icon } from "./Icon";
 import { PanelNav, type ShellItem } from "./PanelNav";
@@ -72,12 +73,15 @@ export function PanelShell({
               </Link>
               <SideCollapse />
             </div>
-            <Link href="/internal" className="side-portal-back" title="Kembali ke pemilihan semua aplikasi">
+            <Link href="/internal" className="side-portal-back" aria-label="Semua aplikasi" title="Kembali ke pemilihan semua aplikasi">
               <Icon name="back" size={14} />
               <span>Semua aplikasi</span>
             </Link>
             <FeatureSearch roles={user.roles} module={module} className="fs-side" />
-            <TeamBadge className="fs-btn fs-side" />
+            <div className="ar-tools">
+              <TeamBadge className="fs-btn fs-side" />
+              <AppRefresh />
+            </div>
           </div>
           {mods.length > 1 ? (
             <nav aria-label="Pilih modul" className="module-switch">

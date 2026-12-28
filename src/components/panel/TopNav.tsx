@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { ModuleKey, Role } from "@/lib/roles";
 import { TeamBadge } from "@/components/team/TeamBadge";
+import { AppRefresh } from "./AppRefresh";
 import { FeatureSearch } from "./FeatureSearch";
 import { Icon, type IconName } from "./Icon";
 import type { NavItem } from "./PanelNav";
@@ -139,6 +140,7 @@ export function TopNav({
           <div className="tn-right">
             <FeatureSearch roles={roles} module={current} className="fs-top" />
             <TeamBadge className="fs-btn tb-top" />
+            <AppRefresh />
             {modules.length > 1 && (
               <div className={`tn-group${open === "__app" ? " is-open" : ""}`}>
                 <button

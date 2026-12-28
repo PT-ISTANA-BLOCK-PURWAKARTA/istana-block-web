@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { APP_META } from "@/components/auth/LoginScreen";
+import { AppRefresh } from "@/components/panel/AppRefresh";
 import { Icon } from "@/components/panel/Icon";
 import InstallApp from "@/components/pwa/InstallApp";
 import { getCurrentAdmin } from "@/lib/auth";
@@ -28,6 +29,7 @@ export default async function Internal({ searchParams }: { searchParams: Promise
         </Link>
         {me && (
           <div className="portal-who">
+            <AppRefresh />
             <span>
               <b>{me.name}</b>
               <small>{me.roles.map((r) => ROLE_SHORT[r]).join(", ") || "Tanpa peran"}</small>
