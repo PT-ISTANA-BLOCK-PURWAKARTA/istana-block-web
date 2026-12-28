@@ -298,6 +298,7 @@ export const ISO_FORMS: IsoForm[] = [
       { key: "batas", label: "Batas Standar (MPa / %)", type: "number", format: "decimal1", auto: v => { const s = sni(v); return !s ? null : v.jenisUji === "Serapan Air" ? s.absorption : v.jenisUji === "Kuat Tekan" ? s.strength : null; } },
       { key: "statusUji", label: "Status", type: "text", auto: v => strengthStatus(v) },
       { key: "lab", label: "Lab Penguji", type: "select", options: LISTS.lab, supplement: true },
+      { key: "rnd", label: "R&D", type: "select", options: LISTS.yaTidak, hint: "Ya = uji R&D / percobaan: tetap tercatat, tidak dihitung di Sasaran Mutu" },
       { key: "catatan", label: "Catatan", type: "text", width: 24 },
       { key: "paraf", label: "Paraf QC", type: "text", signRoles: QC_SIGN },
     ],
@@ -532,7 +533,7 @@ export const ISO_FORMS: IsoForm[] = [
     code: "F-IB-15", title: "KETIDAKSESUAIAN (NCR), KELUHAN PELANGGAN & TINDAKAN KOREKTIF", short: "NCR & keluhan", fileName: "F-IB-15 NCR dan Keluhan Pelanggan.xlsx",
     clause: "8.7, 9.1.2, 10.2", procedure: "PM-IB-08.14, 10.01, 09.02", replaces: "- (form baru: wajib menurut PM-IB-08.14 & 10.01)",
     dateKey: "tanggal", numberLabel: "No. NCR", inputRoles: PLANT,
-    manual: { hint: "Nomor NCR dibuat otomatis. Barang masuk yang ditolak & benda uji yang gagal muncul sebagai saran. Isi \"Kategori keluhan\" untuk keluhan valid agar Sasaran Mutu bagian D terhitung." },
+    manual: { hint: "Nomor NCR dibuat otomatis. Barang masuk yang ditolak & benda uji yang gagal (kecuali uji R&D) muncul sebagai saran. Isi \"Kategori keluhan\" untuk keluhan valid agar Sasaran Mutu bagian D terhitung." },
     columns: [
       { key: "tanggal", label: "Tanggal", type: "date", required: true },
       { key: "sumber", label: "Sumber", type: "select", options: LISTS.sumberNcr, required: true },

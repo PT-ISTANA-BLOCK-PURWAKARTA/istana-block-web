@@ -16,7 +16,7 @@ export default async function UjiBetonUbah({ params }: { params: Promise<{ id: s
   const db = await getDb();
   const test = await getStrengthTest(db, id);
   if (!test || test.scope !== "beton") notFound();
-  const back = "/operasional/qc-beton?tab=uji";
+  const back = `/operasional/qc-beton?tab=${test.isRnd ? "uji-rnd" : "uji"}`;
   const c = qcCan(me.roles, "beton");
   const problem = test.reviewStatus === "disetujui" ? "Laporan yang sudah di-ACC tidak dapat diubah." : !c.editAny && test.createdBy !== me.id ? "Hanya pembuat laporan atau kantor yang dapat mengubah." : null;
   if (problem) {
@@ -29,7 +29,7 @@ export default async function UjiBetonUbah({ params }: { params: Promise<{ id: s
     );
   }
   const initial: StrengthInitial = {
-    id: test.id, scope: "beton", reportDate: test.reportDate, companyName: test.companyName, address: test.address, concreteGrade: test.concreteGrade, addressedTo: test.addressedTo,
+    id: test.id, isRnd: test.isRnd, scope: "beton", reportDate: test.reportDate, companyName: test.companyName, address: test.address, concreteGrade: test.concreteGrade, addressedTo: test.addressedTo,
     composition: test.composition.length ? test.composition : DEFAULT_BETON_MATERIALS, notes: test.notes,
     samples: test.samples.map((s) => ({ sampleName: s.sampleName, batchCode: s.batchCode ?? "", madeAt: s.madeAt ?? "", testedAt: s.testedAt ?? "", weightKg: numText(s.weightKg), areaCm2: numText(s.areaCm2), maxLoadKn: numText(s.maxLoadKn) })),
   };

@@ -1,6 +1,6 @@
 import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
-import { approveStrengthTest, deleteStrengthTest, requestStrengthRevision, signStrengthAsLeader } from "@/app/operasional/actions/qc";
+import { approveStrengthTest, deleteStrengthTest, requestStrengthRevision, setStrengthRnd, signStrengthAsLeader } from "@/app/operasional/actions/qc";
 import { tglPanjang } from "@/lib/erp/util";
 import { QC_SCOPE, qcCan, type StrengthTestRow } from "@/lib/ops/qc";
 import type { QcScope } from "@/db/erp";
@@ -18,7 +18,7 @@ function excelSheet(tests: StrengthTestRow[]): QcSheet {
   return {
     name: "Uji Kuat Tekan",
     columns: [
-      { key: "report", header: "Tanggal laporan", width: 14 }, { key: "company", header: "Nama perusahaan", width: 24 }, { key: "grade", header: "Mutu beton", width: 10 },
+      { key: "report", header: "Tanggal laporan", width: 14 }, { key: "company", header: "Nama perusahaan", width: 24 }, { key: "grade", header: "Mutu beton", width: 10 }, { key: "kind", header: "Jenis", width: 10 },
       { key: "no", header: "No", width: 5 }, { key: "sample", header: "Benda uji", width: 24 }, { key: "batch", header: "Batch", width: 12 }, { key: "made", header: "Tanggal pembuatan", width: 14 },
       { key: "tested", header: "Tanggal ditest", width: 14 }, { key: "age", header: "Umur (hari)", width: 10 }, { key: "weight", header: "Berat (kg)", width: 10 },
       { key: "area", header: "Luas bidang (cm²)", width: 14 }, { key: "load", header: "Tekanan maks (kN)", width: 14 }, { key: "strength", header: "Kekuatan (kg/cm²)", width: 15 },
@@ -26,7 +26,7 @@ function excelSheet(tests: StrengthTestRow[]): QcSheet {
     ],
     rows: tests.flatMap((t) =>
       t.samples.map((s, i) => ({
-        report: t.reportDate, company: t.companyName, grade: t.concreteGrade, no: i + 1, sample: s.sampleName, batch: s.batchCode ?? "", made: s.madeAt, tested: s.testedAt, age: s.ageDays,
+        report: t.reportDate, company: t.companyName, grade: t.concreteGrade, kind: t.isRnd ? "R&D" : "Regular", no: i + 1, sample: s.sampleName, batch: s.batchCode ?? "", made: s.madeAt, tested: s.testedAt, age: s.ageDays,
         weight: s.weightKg, area: s.areaCm2, load: s.maxLoadKn, strength: round2(s.strength), target: round2(s.target),
         result: s.passed === null ? "" : s.passed ? "Memenuhi" : "Belum memenuhi", lab: t.labSignedByName ?? "", leader: t.leaderSignedByName ?? "",
       })),
@@ -34,22 +34,23 @@ function excelSheet(tests: StrengthTestRow[]): QcSheet {
   };
 }
 
-/** scope: paving (Team Leader Paving) / beton (QC Beton). readOnly: hanya melihat pekerjaan bagian lain. */
-export function UjiTekanTab({ me, from, to, now, tests, scope = "paving", readOnly = false, tab = "uji-tekan", rangeBase }: { me: { id: number; roles: readonly Role[] }; from: string; to: string; now: string; tests: StrengthTestRow[]; scope?: QcScope; readOnly?: boolean; tab?: string; rangeBase?: string }) {
+/** scope: paving (Team Leader Paving) / beton (QC Beton). rnd: menu uji R&D / percobaan. readOnly: hanya melihat pekerjaan bagian lain. */
+export function UjiTekanTab({ me, from, to, now, tests, scope = "paving", readOnly = false, rnd = false, tab = "uji-tekan", rangeBase }: { me: { id: number; roles: readonly Role[] }; from: string; to: string; now: string; tests: StrengthTestRow[]; scope?: QcScope; readOnly?: boolean; rnd?: boolean; tab?: string; rangeBase?: string }) {
   const full = qcCan(me.roles, scope);
   const c = readOnly ? { input: false, approve: false, sign: false, editAny: false } : full;
   const base = QC_SCOPE[scope].base;
-  const label = scope === "beton" ? "uji mutu beton" : "uji kuat tekan";
+  const label = `${scope === "beton" ? "uji mutu beton" : "uji kuat tekan"}${rnd ? " R&D" : ""}`;
   return (
     <>
       <div className="qc-bar">
         <RangeBar tab={tab} from={from} to={to} now={now} base={rangeBase ?? base} />
         <div className="qc-tools no-print">
-          <QcExcelButton fileName={`Uji-Kuat-Tekan_${from}_sd_${to}.xlsx`} sheets={[excelSheet(tests)]} dateKeys={["report", "made", "tested"]} />
-          {c.input && <Link href={`${base}/uji-tekan/baru`} className="btn btn-primary btn-sm">+ Laporan uji tekan{scope === "beton" ? " beton" : ""}</Link>}
+          <QcExcelButton fileName={`Uji-Kuat-Tekan${rnd ? "-RnD" : ""}_${from}_sd_${to}.xlsx`} sheets={[excelSheet(tests)]} dateKeys={["report", "made", "tested"]} />
+          {c.input && <Link href={`${base}/uji-tekan/baru${rnd ? "?rnd=1" : ""}`} className="btn btn-primary btn-sm">+ Laporan uji {rnd ? "R&D" : "tekan"}{scope === "beton" ? " beton" : ""}</Link>}
         </div>
       </div>
 
+      {rnd && <p className="small muted" style={{ marginBottom: 10 }}>Uji percobaan: tetap tercatat di F-IB-04, tetapi tidak dihitung di rekap, jadwal uji bulanan, dan Sasaran Mutu.</p>}
       {tests.length === 0 && <div className="admin-card muted">Belum ada laporan {label} pada periode ini.</div>}
       <div className="qc-tests">
         {tests.map((t) => {
@@ -61,7 +62,7 @@ export function UjiTekanTab({ me, from, to, now, tests, scope = "paving", readOn
             <article className="admin-card qc-test" key={t.id}>
               <div className="qc-test-head">
                 <div>
-                  <div className="qc-eyebrow">{tglPanjang(t.reportDate)} · {t.concreteGrade}</div>
+                  <div className="qc-eyebrow">{tglPanjang(t.reportDate)} · {t.concreteGrade}{t.isRnd && <> <span className="badge badge-warn">R&amp;D · luar sasaran mutu</span></>}</div>
                   <h3>{t.companyName || "Uji internal"}</h3>
                   <div className="small muted">Oleh {t.createdByName ?? "-"}</div>
                 </div>
@@ -111,6 +112,7 @@ export function UjiTekanTab({ me, from, to, now, tests, scope = "paving", readOn
                 {c.approve && t.reviewStatus === "menunggu" && <QcActionButton label="Revisi" promptText="Catatan revisi untuk QC (apa yang harus diperbaiki?)" promptRequired action={requestStrengthRevision.bind(null, t.id)} />}
                 {c.sign && t.reviewStatus === "disetujui" && !t.leaderSignedAt && <QcActionButton className="btn btn-blue btn-sm" label="TTD Pimpinan" confirmText="Tanda tangani laporan ini sebagai Mengetahui Pimpinan?" action={signStrengthAsLeader.bind(null, t.id)} />}
                 {canEdit && <Link href={`${base}/uji-tekan/${t.id}/ubah`} className="btn btn-ghost btn-sm">Ubah</Link>}
+                {c.input && !canEdit && <QcActionButton label={t.isRnd ? "Pindah ke Regular" : "Pindah ke R&D"} confirmText={t.isRnd ? "Pindahkan ke Regular? Uji ini akan dihitung lagi di Sasaran Mutu." : "Pindahkan ke R&D / percobaan? Tidak dihitung di Sasaran Mutu; hasil uji & tanda tangan tidak berubah."} action={setStrengthRnd.bind(null, t.id, !t.isRnd)} />}
                 {canEdit && <QcActionButton className="link-btn" label="Hapus" confirmText="Hapus laporan ini?" action={deleteStrengthTest.bind(null, t.id)} />}
               </div>
             </article>

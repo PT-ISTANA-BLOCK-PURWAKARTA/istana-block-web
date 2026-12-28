@@ -1,7 +1,7 @@
 import { PrintButton } from "@/components/erp/PrintButton";
 import { fmt } from "@/lib/ops/shared/format";
 import type { QcRecap } from "@/lib/ops/qc";
-import { CHECK_STATUS_LABELS, LAYER_LABELS, periodText } from "./labels";
+import { CHECK_STATUS_LABELS, dateShort, LAYER_LABELS, periodText } from "./labels";
 import { QcExcelButton, type QcSheet } from "./QcExcel";
 import { RangeBar } from "./RangeBar";
 import "./qc.css";
@@ -15,6 +15,8 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
     <div className="kpi"><span className="k-label">{label}</span><span className="k-value">{value}</span>{hint && <span className="k-sub">{hint}</span>}</div>
   );
 }
+
+const RND_TITLE = "Uji R&D / percobaan (tidak dihitung di rekap & Sasaran Mutu)";
 
 function sheets(recap: QcRecap): QcSheet[] {
   const mixCols = [
@@ -50,6 +52,14 @@ function sheets(recap: QcRecap): QcSheet[] {
       columns: [{ key: "month", header: "Bulan", width: 20 }, { key: "note", header: "Keterangan", width: 40 }],
       rows: recap.missingStrengthMonths.map((m) => ({ month: m, note: "Belum ada laporan uji kuat tekan" })),
     },
+    ...(recap.rnd.length ? [{
+      name: "Uji R&D", title: RND_TITLE,
+      columns: [
+        { key: "date", header: "Tanggal" }, { key: "grade", header: "Mutu" }, { key: "company", header: "Perusahaan", width: 24 }, { key: "products", header: "Benda uji", width: 30 }, { key: "samples", header: "Jumlah" },
+        { key: "passed", header: "Memenuhi" }, { key: "failed", header: "Belum memenuhi" }, { key: "avg", header: "Rata-rata kekuatan (kg/cm²)", width: 24 }, { key: "notes", header: "Catatan", width: 40 },
+      ],
+      rows: recap.rnd.map((r) => ({ date: dateShort(r.date), grade: r.grade, company: r.company, products: r.products, samples: r.samples, passed: r.passed, failed: r.failed, avg: round(r.avgStrength), notes: r.notes })),
+    }] : []),
   ];
 }
 
@@ -121,7 +131,7 @@ export function RekapTab({ recap, from, to, now }: { recap: QcRecap; from: strin
 
       <h2 className="qc-stat-title">Rekap uji kuat tekan</h2>
       <div className="kpis">
-        <Stat label="Laporan" value={String(strength.reports)} hint={`${strength.samples} benda uji`} />
+        <Stat label="Laporan" value={String(strength.reports)} hint={`${strength.samples} benda uji${recap.rnd.length ? ` · ${recap.rnd.length} uji R&D tidak dihitung` : ""}`} />
         <Stat label="Memenuhi target" value={pctText(strength.passed, strength.passed + strength.failed)} hint={`${strength.passed} memenuhi · ${strength.failed} belum`} />
         <Stat label="Rata-rata kekuatan" value={strength.avgStrength === null ? "-" : fmt(strength.avgStrength)} hint="kg/cm²" />
         <Stat label="Tanda tangan" value={`${strength.leaderSigned}/${strength.reports}`} hint={`${strength.labSigned} diperiksa Lab · ${strength.leaderSigned} TTD Pimpinan`} />
@@ -172,6 +182,28 @@ export function RekapTab({ recap, from, to, now }: { recap: QcRecap; from: strin
           </div>
         )}
       </div>
+      {recap.rnd.length > 0 && (
+        <>
+          <h2 className="qc-stat-title">Uji R&amp;D / percobaan</h2>
+          <p className="small muted" style={{ marginBottom: 8 }}>Tidak dihitung di angka rekap di atas maupun di Sasaran Mutu.</p>
+          <div className="admin-card">
+            <div className="admin-table" style={{ border: 0 }}>
+              <table className="qc-table compact">
+                <thead><tr><th>Tanggal</th><th>Mutu</th><th>Perusahaan</th><th>Benda uji</th><th className="num">Jumlah</th><th className="num">Memenuhi</th><th className="num">Rata² kekuatan</th><th>Catatan</th></tr></thead>
+                <tbody>
+                  {recap.rnd.map((r) => (
+                    <tr key={r.id}>
+                      <td data-label="Tanggal"><b>{dateShort(r.date)}</b></td><td data-label="Mutu">{r.grade}</td><td data-label="Perusahaan">{r.company}</td><td data-label="Benda uji">{r.products}</td>
+                      <td data-label="Jumlah" className="num">{r.samples}</td><td data-label="Memenuhi" className={`num ${r.failed ? "text-warn" : "text-sukses"}`}>{r.passed}/{r.passed + r.failed}</td>
+                      <td data-label="Rata² kekuatan" className="num">{fmt(r.avgStrength)}</td><td data-label="Catatan" className="small">{r.notes || "-"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
     </>
   );
 }

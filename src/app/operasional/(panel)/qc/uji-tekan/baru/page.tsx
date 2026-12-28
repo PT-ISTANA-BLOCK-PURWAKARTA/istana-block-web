@@ -7,13 +7,15 @@ import { today } from "@/lib/erp/util";
 
 export const metadata = { title: "Laporan uji kuat tekan" };
 
-export default async function UjiTekanBaru() {
+export default async function UjiTekanBaru({ searchParams }: { searchParams: Promise<{ rnd?: string }> }) {
   await requirePerm("qc");
+  const isRnd = (await searchParams).rnd === "1";
+  const back = `/operasional/qc?tab=${isRnd ? "uji-rnd" : "uji-tekan"}`;
   return (
     <>
-      <BackLink href="/operasional/qc?tab=uji-tekan">Uji kuat tekan</BackLink>
-      <PageHead title="Buat laporan uji kuat tekan" />
-      <StrengthForm initial={newStrength(today(), DEFAULT_COMPOSITION)} back="/operasional/qc?tab=uji-tekan" />
+      <BackLink href={back}>{isRnd ? "Uji tekan R&D" : "Uji tekan regular"}</BackLink>
+      <PageHead title={isRnd ? "Buat laporan uji tekan R&D" : "Buat laporan uji kuat tekan"} />
+      <StrengthForm initial={{ ...newStrength(today(), DEFAULT_COMPOSITION), isRnd }} back={back} />
     </>
   );
 }

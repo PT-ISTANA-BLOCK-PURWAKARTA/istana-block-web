@@ -54,7 +54,7 @@
 .qc-test { display: flex; flex-direction: column; gap: 12px; }
 .qc-test h3 { font-size: 16px; font-weight: 600; }
 .qc-test-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
-.qc-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--oranye-cta); }
+.qc-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--oranye-cta); } .qc-test > *, .qc-test-head > div { min-width: 0; } .qc-test .badge { white-space: normal; }
 .qc-test table { font-size: 13px; }
 .qc-design { overflow: hidden; padding: 0; border: 2px solid var(--biru); }
 .qc-design-top { display: flex; justify-content: space-between; gap: 8px; background: var(--biru); color: #fff; padding: 8px 14px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
@@ -107,7 +107,7 @@
 
 /* Layar sempit (HP lapangan): tabel menjadi kartu, formulir satu kolom. */
 @media (max-width: 900px) {
-  .qc-tests, .qc-design-grid { grid-template-columns: 1fr; }
+  .qc-tests, .qc-design-grid { grid-template-columns: minmax(0, 1fr); }
   .qc-two { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
@@ -129,3 +129,8 @@
 :is(.qc-grid) { border-collapse: separate !important; border-spacing: 0 !important; }
 :is(.qc-grid) > :is(thead, tbody) ~ :is(tbody, tfoot) > tr > *, :is(.qc-grid) > * > tr + tr > * { border-top-width: 0 !important; }
 :is(.qc-grid) tr > * + * { border-left-width: 0 !important; }
+
+/* Penanda uji R&D di formulir uji tekan */
+.qc-rnd { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--p-line); border-radius: 10px; font-size: 14px; cursor: pointer; }
+.qc-rnd input { margin-top: 3px; flex: none; }
+.qc-rnd.on { background: var(--warn-bg); border-color: var(--warn); }

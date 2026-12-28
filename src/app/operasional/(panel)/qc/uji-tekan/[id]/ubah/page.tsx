@@ -15,7 +15,7 @@ export default async function UjiTekanUbah({ params }: { params: Promise<{ id: s
   const db = await getDb();
   const test = await getStrengthTest(db, id);
   if (!test) notFound();
-  const back = "/operasional/qc?tab=uji-tekan";
+  const back = `/operasional/qc?tab=${test.isRnd ? "uji-rnd" : "uji-tekan"}`;
   const problem =
     test.reviewStatus === "disetujui" ? "Laporan yang sudah di-ACC tidak dapat diubah." : !qcCan(me.roles).editAny && test.createdBy !== me.id ? "Hanya pembuat laporan atau kantor yang dapat mengubah." : null;
   if (problem) {
@@ -28,7 +28,7 @@ export default async function UjiTekanUbah({ params }: { params: Promise<{ id: s
     );
   }
   const initial: StrengthInitial = {
-    id: test.id,
+    id: test.id, isRnd: test.isRnd,
     reportDate: test.reportDate,
     companyName: test.companyName,
     address: test.address,

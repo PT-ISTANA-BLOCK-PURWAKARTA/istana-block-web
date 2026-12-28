@@ -17,7 +17,8 @@ export const metadata = { title: "QC" };
 
 const TABS = [
   { key: "harian", label: "Mix desain harian" },
-  { key: "uji-tekan", label: "Uji kuat tekan" },
+  { key: "uji-tekan", label: "Uji tekan regular" },
+  { key: "uji-rnd", label: "Uji tekan R&D" },
   { key: "template", label: "Template" },
   { key: "rekap", label: "Rekap" },
 ] as const;
@@ -25,7 +26,7 @@ type TabKey = (typeof TABS)[number]["key"];
 
 /** Rentang dari alamat (?from&to), dengan bawaan per tab dan batas ±3 tahun. */
 function rangeOf(tab: TabKey, now: string, sp: { from?: string; to?: string }) {
-  const def = tab === "harian" ? weekRange(now) : tab === "uji-tekan" ? { from: monthStart(now), to: now } : { from: yearStart(now), to: now };
+  const def = tab === "harian" ? weekRange(now) : tab === "uji-tekan" || tab === "uji-rnd" ? { from: monthStart(now), to: now } : { from: yearStart(now), to: now };
   let from = isDate(sp.from) ? sp.from : def.from;
   let to = isDate(sp.to) ? sp.to : def.to;
   if (to < from) [from, to] = [to, from];
@@ -57,8 +58,9 @@ export default async function QcPage({ searchParams }: { searchParams: Promise<{
     const todayCounts: Record<string, number> = {};
     for (const l of todayLogs) todayCounts[l.layer] = (todayCounts[l.layer] ?? 0) + 1;
     body = <HarianTab me={me} from={from} to={to} now={now} logs={logs} designs={designs} todayCounts={todayCounts} />;
-  } else if (tab === "uji-tekan") {
-    body = <UjiTekanTab me={me} from={from} to={to} now={now} tests={await listStrengthTests(db, from, to)} />;
+  } else if (tab === "uji-tekan" || tab === "uji-rnd") {
+    const rnd = tab === "uji-rnd";
+    body = <UjiTekanTab me={me} from={from} to={to} now={now} tests={(await listStrengthTests(db, from, to)).filter((t) => t.isRnd === rnd)} rnd={rnd} tab={tab} />;
   } else if (tab === "template") {
     body = <TemplateTab me={me} designs={designs} />;
   } else {
@@ -66,8 +68,11 @@ export default async function QcPage({ searchParams }: { searchParams: Promise<{
     body = <RekapTab recap={qcRecap(logs, tests, designs, { from, to })} from={from} to={to} now={now} />;
   }
 
-  const monthCount = monthTests.length;
-  const monthFailed = monthTests.flatMap((t) => t.samples).filter((s) => s.passed === false).length;
+  // Uji R&D / percobaan bukan uji rutin bulanan: disebut terpisah.
+  const routine = monthTests.filter((t) => !t.isRnd);
+  const monthCount = routine.length;
+  const rndNote = monthTests.length > monthCount ? ` (${monthTests.length - monthCount} uji R&D tidak dihitung)` : "";
+  const monthFailed = routine.flatMap((t) => t.samples).filter((s) => s.passed === false).length;
   const monthName = new Date(`${now}T00:00:00Z`).toLocaleDateString("id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
   const waitingDesigns = designs.filter(isPendingDesign).length;
 
@@ -78,11 +83,11 @@ export default async function QcPage({ searchParams }: { searchParams: Promise<{
       <QcPendingBanner pending={pending} needsSignature={Boolean((c.approve || c.sign) && user && !user.signatureKey)} />
       {monthCount ? (
         <p className="flag flag-info qc-note" style={{ background: "var(--ok-bg)", color: "var(--sukses)" }}>
-          <span>Uji kuat tekan {monthName}: sudah {monthCount} laporan{monthFailed ? ` · ${monthFailed} benda uji belum memenuhi target` : ""}</span>
+          <span>Uji kuat tekan {monthName}: sudah {monthCount} laporan{monthFailed ? ` · ${monthFailed} benda uji belum memenuhi target` : ""}{rndNote}</span>
         </p>
       ) : (
         <p className="flag flag-warn qc-note">
-          <span>Uji kuat tekan {monthName} <b>belum dilakukan</b> — jadwal uji sebulan sekali.</span>
+          <span>Uji kuat tekan {monthName} <b>belum dilakukan</b> — jadwal uji sebulan sekali.{rndNote}</span>
         </p>
       )}
       <nav className="seg no-print" aria-label="Bagian QC" style={{ marginBottom: 16 }}>

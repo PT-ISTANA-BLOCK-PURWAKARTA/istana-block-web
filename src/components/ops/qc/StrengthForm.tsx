@@ -21,6 +21,7 @@ const emptySample = (prev?: SampleInitial) => blankSample(today(), prev);
 export function StrengthForm({ initial, back }: { initial: StrengthInitial; back: string }) {
   const [grade, setGrade] = useState(initial.concreteGrade);
   const [samples, setSamples] = useState<SampleInitial[]>(initial.samples.length ? initial.samples : [emptySample()]);
+  const [isRnd, setIsRnd] = useState(Boolean(initial.isRnd));
   const [comp, setComp] = useState(() => toRows(initial.composition));
   const set = (i: number, patch: Partial<SampleInitial>) => setSamples((rows) => rows.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   const standard = standardTable(grade, pn(samples[0]?.areaCm2 ?? "") ?? STANDARD_AREA_CM2);
@@ -59,6 +60,10 @@ export function StrengthForm({ initial, back }: { initial: StrengthInitial; back
           <div className="field span-2"><label htmlFor="st-company">Nama perusahaan</label><input id="st-company" name="companyName" defaultValue={initial.companyName} maxLength={200} /></div>
           <div className="field span-2"><label htmlFor="st-address">Alamat</label><input id="st-address" name="address" defaultValue={initial.address} maxLength={500} /></div>
         </div>
+        <label className={`qc-rnd${isRnd ? " on" : ""}`}>
+          <input type="checkbox" name="isRnd" checked={isRnd} onChange={(e) => setIsRnd(e.target.checked)} />
+          <span><b>Uji R&amp;D / percobaan</b> — masuk menu R&amp;D dan tetap tercatat di F-IB-04, tetapi <b>tidak dihitung di Sasaran Mutu</b> dan tidak muncul sebagai saran NCR.</span>
+        </label>
       </section>
 
       <section className="form-section">

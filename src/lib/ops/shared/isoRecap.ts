@@ -10,7 +10,7 @@ export type IsoOverview = {
   range: DayRange;
   today: string;
   counts: Record<IsoCode, number>;
-  tests: { total: number; passed: number };
+  tests: { total: number; passed: number; rnd: number };
   production: { entries: number; target: number; realized: number; realizedWithTarget: number; rejects: number };
   machine: { breakdowns: number; downtime: number; openNow: number; dueInRange: number; overdueNow: number; soonNow: number; equipment: number };
   environment: { total: number; ok: number };
@@ -95,7 +95,7 @@ export function dashboardItems(o: IsoOverview) {
   const objectives = objectiveSummary(objectiveRows(o));
   return [
     { key: "total", label: "Total rekaman", value: ISO_CODES.reduce((sum, code) => sum + o.counts[code], 0), format: undefined, hint: "semua form F-IB-01 s/d 15" },
-    { key: "lulus", label: "% Lulus uji mutu", value: share(o.tests.passed, o.tests.total), format: "percent" as const, hint: `${o.tests.passed} dari ${o.tests.total} uji` },
+    { key: "lulus", label: "% Lulus uji mutu", value: share(o.tests.passed, o.tests.total), format: "percent" as const, hint: `${o.tests.passed} dari ${o.tests.total} uji${o.tests.rnd ? ` · ${o.tests.rnd} uji R&D tidak dihitung` : ""}` },
     { key: "pencapaian", label: "Pencapaian produksi", value: share(o.production.realizedWithTarget, o.production.target), format: "percent" as const, hint: o.production.target ? "realisasi ÷ target" : "target belum diisi" },
     { key: "reject", label: "Reject produksi", value: share(o.production.rejects, o.production.realized), format: "percent" as const, hint: `${o.production.entries} input produksi` },
     { key: "material", label: "Material ditolak", value: share(o.material.rejected, o.material.total), format: "percent" as const, hint: `${o.material.rejected} dari ${o.material.total} penerimaan` },

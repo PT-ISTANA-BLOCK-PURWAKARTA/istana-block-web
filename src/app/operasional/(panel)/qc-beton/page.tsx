@@ -16,7 +16,8 @@ export const metadata = { title: "QC Beton" };
 
 const BASE = "/operasional/qc-beton";
 const TABS = [
-  { key: "uji", label: "Uji mutu beton" },
+  { key: "uji", label: "Uji beton regular" },
+  { key: "uji-rnd", label: "Uji beton R&D" },
   { key: "mix", label: "Mix desain beton" },
   { key: "kendala", label: "Kendala (NCR)" },
   { key: "terbuang", label: "Waktu terbuang" },
@@ -63,8 +64,9 @@ export default async function QcBetonPage({ searchParams }: { searchParams: Prom
   ]);
 
   let body: React.ReactNode;
-  if (tab === "uji") {
-    body = <UjiTekanTab me={me} from={from} to={to} now={now} tests={await listStrengthTests(db, from, to, "beton")} scope="beton" tab="uji" />;
+  if (tab === "uji" || tab === "uji-rnd") {
+    const rnd = tab === "uji-rnd";
+    body = <UjiTekanTab me={me} from={from} to={to} now={now} tests={(await listStrengthTests(db, from, to, "beton")).filter((t) => t.isRnd === rnd)} scope="beton" rnd={rnd} tab={tab} />;
   } else if (tab === "mix") {
     const [designs, logs] = await Promise.all([listMixDesigns(db, "beton"), listMixLogs(db, from, to, undefined, "beton")]);
     body = <BetonMixTab me={me} from={from} to={to} now={now} designs={designs} logs={logs} />;

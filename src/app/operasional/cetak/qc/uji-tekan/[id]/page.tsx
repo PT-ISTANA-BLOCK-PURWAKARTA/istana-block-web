@@ -31,7 +31,7 @@ export default async function CetakUjiTekan({ params, searchParams }: { params: 
           <a href={`/operasional/cetak/qc/uji-tekan/${encodeURIComponent(id)}${detail ? "" : "?rincian=1"}`} style={{ color: "#1f3441", textDecoration: "underline" }}>{detail ? "Sembunyikan rincian (target & hasil)" : "Tampilkan rincian (target & hasil)"}</a>
         </p>
         <table className="qc-meta">
-          <tbody><tr><td>Tanggal laporan</td><td>: {dateShort(test.reportDate)}</td></tr></tbody>
+          <tbody><tr><td>Tanggal laporan</td><td>: {dateShort(test.reportDate)}</td></tr>{test.isRnd && <tr><td>Jenis uji</td><td>: <b>R&amp;D / percobaan</b> (tidak dihitung di Sasaran Mutu)</td></tr>}</tbody>
         </table>
         <table className="qc-grid">
           <thead>

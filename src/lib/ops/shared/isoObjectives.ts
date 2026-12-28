@@ -20,9 +20,9 @@ export const OBJECTIVE_GROUPS = [
   { id: "E", title: "E. REJECT PRODUK (INTERNAL PRODUKSI) (reject = retak, gompal, keropos, dimensi di luar toleransi, gagal uji)" },
 ] as const;
 
-const test = "F-IB-04 Uji mutu produk: kuat tekan & serapan air (LULUS ÷ diuji)";
+const test = "F-IB-04 Uji mutu produk: kuat tekan & serapan air (LULUS ÷ diuji; uji R&D tidak dihitung)";
 // 20/12/2026: sasaran mutu beton (no. 2–5) hanya dari uji kuat tekan; uji serapan air tidak ikut dihitung.
-const strengthTest = "F-IB-04 Uji kuat tekan (benda uji LULUS ÷ diuji; uji serapan air tidak dihitung)";
+const strengthTest = "F-IB-04 Uji kuat tekan (benda uji LULUS ÷ diuji; uji serapan air & uji R&D tidak dihitung)";
 const reject = "Hasil Produksi: jumlah jadi ÷ (jadi + reject)";
 // 21/12/2026 (pemilik): dimensi (no. 6) & inspeksi visual (no. 7) = Grade A dari keseluruhan produk.
 const gradeA = "Hasil Produksi semua produk: Grade A ÷ (Grade A + Grade B + reject)";

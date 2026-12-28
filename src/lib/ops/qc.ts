@@ -252,6 +252,8 @@ export type StrengthTestRow = {
   leaderSignatureKey: string | null;
   leaderSignedAt: Date | null;
   scope: QcScope;
+  /** Uji R&D / percobaan: di menu sendiri, tidak dihitung di rekap & Sasaran Mutu. */
+  isRnd: boolean;
   samples: StrengthSampleRow[];
 };
 
@@ -262,7 +264,7 @@ const testColumns = () => {
     reviewStatus: t.reviewStatus, reviewNote: t.reviewNote, createdBy: t.createdBy, createdByName: creator.name,
     labSignedByName: lab.name, labSignatureKey: lab.signatureKey, labSignedAt: t.labSignedAt,
     leaderSignedByName: leader.name, leaderSignatureKey: leader.signatureKey, leaderSignedAt: t.leaderSignedAt,
-    scope: t.scope,
+    scope: t.scope, isRnd: t.isRnd,
   };
 };
 
@@ -363,7 +365,13 @@ function monthsBetween(from: string, to: string) {
 export type QcRecap = ReturnType<typeof qcRecap>;
 
 /** Ringkasan mix desain harian & uji kuat tekan per bulan/template/benda uji untuk satu rentang tanggal. */
-export function qcRecap(logs: MixLogRow[], tests: StrengthTestRow[], designs: MixDesignRow[], range: { from: string; to: string }) {
+export function qcRecap(logs: MixLogRow[], allTests: StrengthTestRow[], designs: MixDesignRow[], range: { from: string; to: string }) {
+  // Uji R&D / percobaan tidak dihitung di angka rekap (sama seperti Sasaran Mutu): dicantumkan di daftar sendiri.
+  const tests = allTests.filter((t) => !t.isRnd);
+  const rnd = allTests.filter((t) => t.isRnd).sort((a, b) => a.reportDate.localeCompare(b.reportDate)).map((t) => ({
+    id: t.id, date: t.reportDate, grade: t.concreteGrade, company: t.companyName || "Uji internal", notes: t.notes,
+    products: [...new Set(t.samples.map((s) => s.sampleName.trim()).filter(Boolean))].join(", ") || "-", ...strengthSummary([t]),
+  }));
   const designById = new Map(designs.map((d) => [d.id, d]));
   const mixMonths = [...groupBy(logs, (x) => x.workDate.slice(0, 7)).entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([key, items]) => ({ key, label: monthLabel(key), ...mixSummary(items) }));
   const mixTemplates = [...groupBy(logs, (x) => x.mixDesignId ?? "-").entries()]
@@ -392,5 +400,5 @@ export function qcRecap(logs: MixLogRow[], tests: StrengthTestRow[], designs: Mi
   const tested = new Set(strengthMonths.map((m) => m.key));
   const firstMonth = [...mixMonths, ...strengthMonths].map((m) => m.key).sort()[0];
   const missingStrengthMonths = firstMonth ? monthsBetween(`${firstMonth}-01` > range.from ? `${firstMonth}-01` : range.from, range.to).filter((k) => !tested.has(k)).map(monthLabel) : [];
-  return { mix: mixSummary(logs), strength: strengthSummary(tests), mixMonths, mixTemplates, strengthMonths, strengthProducts, missingStrengthMonths };
+  return { mix: mixSummary(logs), strength: strengthSummary(tests), mixMonths, mixTemplates, strengthMonths, strengthProducts, missingStrengthMonths, rnd };
 }

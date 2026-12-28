@@ -408,7 +408,7 @@ async function strengthRows(db: OpsDb, range: DayRange, page: Page, withSuppleme
   const list = await db
     .select({
       id: ss.id, name: ss.sampleName, madeAt: ss.madeAt, testedAt: ss.testedAt, areaCm2: ss.areaCm2, maxLoadKn: ss.maxLoadKn,
-      reportDate: st.reportDate, grade: st.concreteGrade, notes: st.notes, creator: creatorUser.name, lab: labUser.name,
+      reportDate: st.reportDate, grade: st.concreteGrade, notes: st.notes, isRnd: st.isRnd, creator: creatorUser.name, lab: labUser.name,
     })
     .from(ss)
     .innerJoin(st, eq(ss.testId, st.id))
@@ -440,6 +440,7 @@ async function strengthRows(db: OpsDb, range: DayRange, page: Page, withSuppleme
         batas: result.target === null ? null : result.target / KGCM2_PER_MPA,
         statusUji: result.passed === null ? null : result.passed ? "LULUS" : "TIDAK LULUS",
         lab: supplement.lab ?? "Internal",
+        rnd: row.isRnd ? "Ya" : null,
         catatan: joinText([result.target === null ? null : `Target umur ${result.ageDays} hari ${fmt(result.target, 2)} kg/cm² (${row.grade})`, row.notes]),
         paraf: row.lab ?? row.creator,
         _by: row.creator,
@@ -646,6 +647,8 @@ export async function isoOverview(db: OpsDb, input: DayRange): Promise<IsoOvervi
   const inRange = (value: unknown) => isDay(value) && value >= range.from && value <= range.to;
 
   const tests = [...strength.rows.map((r) => r.values), ...rowsOf("F-IB-04")].filter((v) => v.statusUji);
+  // Uji R&D / percobaan tidak dihitung di Sasaran Mutu & % lulus (sama dengan app kirim); jumlahnya disebut terpisah.
+  const routine = tests.filter((v) => v.rnd !== "Ya");
   const machineLogs = rowsOf("F-IB-07");
   const environment = rowsOf("F-IB-05").filter((v) => v.status);
   const warehouse = rowsOf("F-IB-12").map((v) => num(v.skor)).filter((v): v is number => v !== null);
@@ -671,7 +674,7 @@ export async function isoOverview(db: OpsDb, input: DayRange): Promise<IsoOvervi
   const complaints = (categories: string[]) => ncrInRange.filter((v) => categories.includes(String(v.kategori ?? ""))).length;
   // Paving (no. 1) dinilai dari kuat tekan & serapan air; U-Ditch, kanstin, buis, greffel (no. 2–5) hanya dari uji kuat tekan (mutu beton) — 20/12/2026, sama dengan app kirim.
   const testsOf = (classes: string[], strengthOnly = true) => {
-    const list = tests.filter((v) => (!strengthOnly || v.jenisUji === "Kuat Tekan") && classes.includes(productClass(String(v.produk ?? ""))));
+    const list = routine.filter((v) => (!strengthOnly || v.jenisUji === "Kuat Tekan") && classes.includes(productClass(String(v.produk ?? ""))));
     return { total: list.length, achieved: list.filter((v) => v.statusUji === "LULUS").length };
   };
   const made = (cls: string) =>
@@ -737,7 +740,7 @@ export async function isoOverview(db: OpsDb, input: DayRange): Promise<IsoOvervi
 
   return {
     range, today: day, counts,
-    tests: { total: tests.length, passed: tests.filter((v) => v.statusUji === "LULUS").length },
+    tests: { total: routine.length, passed: routine.filter((v) => v.statusUji === "LULUS").length, rnd: tests.length - routine.length },
     production: {
       entries: Number(production?.entries ?? 0), target: Number(production?.target ?? 0), realized: Number(production?.realized ?? 0),
       realizedWithTarget: Number(production?.realizedWithTarget ?? 0), rejects: Number(production?.rejects ?? 0),
@@ -827,7 +830,8 @@ export async function isoSuggestions(db: OpsDb, input: { code: IsoCode; from: st
         values: { tanggal: wibDate(row.date), sumber: "Material Masuk", uraian: joinText([`${row.itemName} ditolak saat diterima`, row.qualityNote, row.notes]), produk: row.itemName, jumlah: row.quantity, disposisi: "Retur ke Pemasok", status: "Open" },
       });
     }
-    for (const row of strength.rows.filter((item) => item.values.statusUji === "TIDAK LULUS")) {
+    // Uji R&D / percobaan tidak disarankan sebagai NCR.
+    for (const row of strength.rows.filter((item) => item.values.statusUji === "TIDAK LULUS" && item.values.rnd !== "Ya")) {
       const v = row.values;
       out.push({
         from: row.key,

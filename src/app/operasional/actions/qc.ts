@@ -378,6 +378,7 @@ async function strengthValues(form: FormData) {
       // Hanya bahan yang jumlahnya terisi yang masuk laporan (seperti form kertas).
       composition: materials(form.get("composition"), "Komposisi").filter((m) => m.qty !== null),
       notes: optText(form, "notes", "Note", 2000),
+      isRnd: form.get("isRnd") === "on",
     },
     samples,
   };
@@ -395,16 +396,16 @@ export async function createStrengthTest(_prev: FormState, form: FormData): Prom
       insertMany(db, schema.strengthSamples, samples.map((s) => ({ ...s, testId: id }))),
     ]);
     await logActivity(me, { action: "qc.uji_buat", label: "Membuat laporan uji kuat tekan", summary: `${header.reportDate} · ${header.concreteGrade} · ${samples.length} benda uji` });
-    return { date: header.reportDate };
+    return { date: header.reportDate, isRnd: header.isRnd };
   });
   if ("error" in res) return res;
-  return backToMonth(res.date, "~Laporan uji kuat tekan tersimpan.", scope);
+  return backToMonth(res.date, `~Laporan uji kuat tekan${res.isRnd ? " R&D" : ""} tersimpan.`, scope, res.isRnd);
 }
 
-async function backToMonth(date: string, ok: string, scope: QcScope = "paving"): Promise<never> {
+async function backToMonth(date: string, ok: string, scope: QcScope, isRnd: boolean): Promise<never> {
   const from = `${date.slice(0, 7)}-01`;
   const to = date > today() ? date : today();
-  redirect(`${QC_SCOPE[scope].base}?tab=${scope === "beton" ? "uji" : "uji-tekan"}&from=${from}&to=${to}&ok=${encodeURIComponent(ok)}`);
+  redirect(`${QC_SCOPE[scope].base}?tab=${isRnd ? "uji-rnd" : scope === "beton" ? "uji" : "uji-tekan"}&from=${from}&to=${to}&ok=${encodeURIComponent(ok)}`);
 }
 
 async function editableStrengthTest(db: DB, me: Pick<CurrentUser, "id" | "roles">, id: string) {
@@ -431,10 +432,26 @@ export async function updateStrengthTest(_prev: FormState, form: FormData): Prom
       insertMany(db, schema.strengthSamples, samples.map((s) => ({ ...s, testId: id }))),
     ]);
     await logActivity(me, { action: "qc.uji_ubah", label: "Mengubah laporan uji kuat tekan", summary: `${header.reportDate} · ${header.concreteGrade} · ${samples.length} benda uji` });
-    return { date: header.reportDate, scope: row.scope };
+    return { date: header.reportDate, scope: row.scope, isRnd: header.isRnd };
   });
   if ("error" in res) return res;
-  return backToMonth(res.date, "~Laporan uji kuat tekan tersimpan.", res.scope);
+  return backToMonth(res.date, "~Laporan uji kuat tekan tersimpan.", res.scope, res.isRnd);
+}
+
+/** Pindahkan antara Regular dan R&D kapan saja (juga setelah ACC): hasil uji & tanda tangan tidak berubah. */
+export async function setStrengthRnd(id: string, isRnd: boolean): Promise<FormState> {
+  const me = await requirePermWrite("qc", "qc_beton");
+  const res = await guard(async () => {
+    const db = await getDb();
+    const row = await db.query.strengthTests.findFirst({ where: eq(schema.strengthTests.id, id) });
+    if (!row) throw new UserError("Laporan uji tidak ditemukan.");
+    await requireQcInput(row.scope);
+    await db.update(schema.strengthTests).set({ isRnd: isRnd === true }).where(eq(schema.strengthTests.id, id));
+    await logActivity(me, { action: "qc.uji_rnd", label: isRnd ? "Memindahkan uji tekan ke R&D" : "Memindahkan uji tekan ke Regular", summary: `${row.reportDate} · ${row.concreteGrade}` });
+    return { ok: isRnd ? "Dipindahkan ke R&D." : "Dipindahkan ke Regular." };
+  });
+  if (!("error" in res)) refresh();
+  return res;
 }
 
 export async function deleteStrengthTest(id: string): Promise<FormState> {

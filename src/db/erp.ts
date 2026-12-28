@@ -919,6 +919,8 @@ export const strengthTests = sqliteTable(
     makerSignedAt: integer("maker_signed_at", { mode: "timestamp" }),
     /** paving (uji paving) atau beton (uji mutu beton precast & genteng oleh QC Beton). */
     scope: text("scope").$type<QcScope>().notNull().default("paving"),
+    /** Uji R&D / percobaan (padanan `strengthTests.isRnd`): menu sendiri, tidak dihitung di Sasaran Mutu & tidak disarankan sebagai NCR. */
+    isRnd: integer("is_rnd", { mode: "boolean" }).notNull().default(false),
     ...created,
   },
   (t) => [index("qc_st_date_idx").on(t.reportDate)],

@@ -16,6 +16,8 @@ export type StrengthInitial = {
   samples: SampleInitial[];
   /** paving (bawaan) atau beton (QC Beton). */
   scope?: QcScope;
+  /** Uji R&D / percobaan. */
+  isRnd?: boolean;
 };
 
 /** Luas bidang bawaan (cm²) seperti pada tabel standar form. */
