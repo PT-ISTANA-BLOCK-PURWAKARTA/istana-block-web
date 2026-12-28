@@ -642,7 +642,7 @@ a.kpi:hover .k-label { color: var(--biru); }
 .print-brand b { font-size: 14px; color: var(--biru-tua); display: block; }
 .print-brand > div { max-width: 300px; }
 .print-title { text-align: right; flex: 0 1 auto; max-width: 52%; text-wrap: balance; }
-.print-title h1 { font-size: 26px; letter-spacing: .06em; }
+.print-title h1 { font-size: 22px; letter-spacing: .06em; }
 .print-title div { font-weight: 700; font-size: 14px; }
 .print-meta { display: flex; justify-content: space-between; gap: 24px; }
 .print-meta > div { max-width: 55%; }
@@ -1284,7 +1284,7 @@ table.iitems td.c { text-align: center; } table.iitems td.r, table.itotal td.r {
 .iframe { border: 1.5px solid var(--doc); padding: 3px 6px; text-align: center; font-size: 11.5px; margin-bottom: 5px; line-height: 1.35; }
 .itotalwrap { position: relative; } table.itotal { width: 100%; border: none; } table.itotal td { border: none; padding: 1px 6px; font-size: 12.5px; }
 table.itotal tr.strong td { font-weight: 700; border-top: 1px solid var(--doc); color: var(--doc); }
-.istamp { position: absolute; left: 46%; top: 50%; transform: translateY(-50%) rotate(-14deg); border: 3px double #d32f2f; color: #d32f2f; border-radius: 6px; padding: 1px 12px 2px; text-align: center; opacity: .8; pointer-events: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.istamp { position: absolute; left: 40%; top: 50%; transform: translateY(-50%) rotate(-14deg); border: 3px double #d32f2f; color: #d32f2f; border-radius: 6px; padding: 1px 12px 2px; text-align: center; opacity: .8; pointer-events: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .istamp b { display: block; font-size: 26px; letter-spacing: 4px; line-height: 1.1; } .istamp small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
 .iiso { margin: 0; font-size: 10px; color: #333; }
 .inv-page table.iitems th, .inv-page .ititle { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
