@@ -44,7 +44,7 @@ export async function downloadWorkbook(fileName: string, sheets: SheetData[], op
   const used = new Set<string>();
   for (const s of sheets) {
     const head = s.columns.map((c) => c.header);
-    const body = s.rows.map((r) => s.columns.map((c) => (r[c.key] ?? null) as string | number | boolean | Date | null));
+    const body = s.rows.map((r) => s.columns.map((c) => (typeof r[c.key] === "number" ? Math.round((r[c.key] as number) * 1e6) / 1e6 : (r[c.key] ?? null)) as string | number | boolean | Date | null));
     const aoa: (string | number | boolean | Date | null)[][] = [];
     if (s.title) aoa.push([s.title], []);
     const headerRow = aoa.length; // indeks baris judul kolom (0-based)
@@ -63,5 +63,5 @@ export async function downloadWorkbook(fileName: string, sheets: SheetData[], op
     XLSX.utils.book_append_sheet(wb, ws, name);
   }
   if (!wb.SheetNames.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Tidak ada data."]]), "Data");
-  XLSX.writeFile(wb, fileName, { compression: true });
+  XLSX.writeFile(wb, /\.xlsx$/i.test(fileName) ? fileName : `${fileName}.xlsx`, { compression: true });
 }

@@ -14,7 +14,7 @@ import { deleteImage, saveImage, UploadError } from "@/lib/media";
 import { logActivity } from "@/lib/ops/activity";
 import { requireShift } from "@/lib/ops/duty";
 import { formatQuantity } from "@/lib/ops/shared/format";
-import { SKIP_LEVEL_LABELS } from "@/lib/ops/shared/sand";
+import { sandHistory, SKIP_LEVEL_LABELS } from "@/lib/ops/shared/sand";
 
 const t = schema.sandTests;
 
@@ -303,7 +303,7 @@ export async function editSandResult(_prev: FormState, form: FormData): Promise<
             siltPercent: reading.percent,
             decision: reading.decision,
             ...(photoKey ? { photoKey } : {}),
-            editHistory: [...(row.editHistory ?? []), entry],
+            editHistory: [...sandHistory(row.editHistory), entry],
             secretaryAckBy: null, secretaryAckAt: null, managerAckBy: null, managerAckAt: null, leaderAckBy: null, leaderAckAt: null,
             updatedAt: new Date(),
           })

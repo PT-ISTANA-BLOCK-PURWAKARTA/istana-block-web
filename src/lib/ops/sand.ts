@@ -4,6 +4,7 @@ import { alias } from "drizzle-orm/sqlite-core";
 import { schema } from "@/db";
 import type { SandEdit, SkipLevel } from "@/db/erp";
 import { chunk, type DB } from "@/lib/erp/server";
+import { sandEdits } from "@/lib/ops/shared/sand";
 
 /** Kueri uji lumpur pasir (qc_sand_tests). Sumber, tag, dan plat diambil dari barang masuk bila uji terhubung; bila tidak, dari isian manual. */
 
@@ -92,7 +93,7 @@ export type SandTestRow = {
   editHistory: (SandEdit & { byName: string | null })[];
 };
 
-type RawSand = Omit<SandTestRow, "editHistory"> & { editHistory: SandEdit[] };
+type RawSand = Omit<SandTestRow, "editHistory"> & { editHistory: unknown };
 
 const baseRaw = (db: DB) =>
   db
@@ -106,11 +107,12 @@ const baseRaw = (db: DB) =>
     .leftJoin(leader, eq(t.leaderAckBy, leader.id));
 
 /** Tambahkan nama pengubah ke riwayat "Ubah hasil" (satu kueri untuk semua id pengubah). */
-async function withEditors(db: DB, rows: RawSand[]): Promise<SandTestRow[]> {
-  const ids = [...new Set(rows.flatMap((row) => (row.editHistory ?? []).flatMap((e) => (e.by ? [e.by] : []))))];
+async function withEditors(db: DB, raw: RawSand[]): Promise<SandTestRow[]> {
+  const rows = raw.map((row) => ({ ...row, editHistory: sandEdits(row.editHistory) }));
+  const ids = [...new Set(rows.flatMap((row) => row.editHistory.flatMap((e) => (e.by ? [e.by] : []))))];
   const names = new Map<number, string>();
   for (const part of chunk(ids, 90)) for (const u of await db.select({ id: schema.users.id, name: schema.users.name }).from(schema.users).where(inArray(schema.users.id, part))) names.set(u.id, u.name);
-  return rows.map((row) => ({ ...row, editHistory: (row.editHistory ?? []).map((e) => ({ ...e, byName: e.by ? names.get(e.by) ?? null : null })) }));
+  return rows.map((row) => ({ ...row, editHistory: row.editHistory.map((e) => ({ ...e, byName: e.by ? names.get(e.by) ?? null : e.byName })) }));
 }
 
 /** Uji pada rentang waktu (terbaru dulu, maks 2000); `onlyUserId` = hanya uji yang dimulai akun itu. */

@@ -66,7 +66,7 @@ export type Settings = Record<SettingKey, string>;
 
 export const DEFAULT_SETTINGS: Settings = {
   company_name: "Istana Block Purwakarta",
-  legal_name: "PT Istana Block Purwakarta",
+  legal_name: "PT. Istana Block Purwakarta",
   founded_year: "2016",
   quality_label: "K-350–K-450",
   service_area: "Purwakarta, Jawa Barat, dan Jabodetabek (skala proyek)",

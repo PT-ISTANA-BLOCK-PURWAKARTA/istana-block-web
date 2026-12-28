@@ -101,7 +101,7 @@ export default async function KontakPage() {
                 </span>
               </div>
               <div className="kontak-id-title">
-                <h2>{s.legal_name || "PT Istana Block Purwakarta"}</h2>
+                <h2>{s.legal_name || "PT. Istana Block Purwakarta"}</h2>
                 <p>
                   Pabrik Paving Block &amp; Beton Precast
                   {s.quality_label ? ` · Mutu ${s.quality_label}` : ""}

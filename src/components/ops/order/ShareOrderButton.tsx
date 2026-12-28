@@ -25,7 +25,7 @@ export type ShareInfo = {
 export function buildShareMessage(i: ShareInfo, trackingUrl?: string) {
   const rows = [
     `Halo ${i.customerName || "Bapak/Ibu"},`,
-    "berikut detail pesanan Anda dari PT Istana Block Purwakarta:",
+    "berikut detail pesanan Anda dari PT. Istana Block Purwakarta:",
     "",
     `No. PO   : ${i.number}`,
     ...i.lines.map((l, n) => `${n === 0 ? "Muatan   :" : "          "} ${l.name} · ${formatLoad(l.qty, l.unit)}`),

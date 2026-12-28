@@ -633,7 +633,7 @@ function renderSlipSheetHtml(slip: PayslipView, label: "Utama" | "Copy", site: S
   return `<section class="ps-sheet${label === "Copy" ? " is-copy" : ""}${pageBreak ? " page-break" : ""}">
   <div class="ps-head">
     <div class="ps-brand">
-      <img src="/brand/logo-istana-block.webp" alt="" />
+      <img src="/brand/logo-ib-mark.png" alt="" />
       <div>
         <h2>${company}</h2>
         ${site.address ? `<p>${escHtml(site.address)}</p>` : ""}

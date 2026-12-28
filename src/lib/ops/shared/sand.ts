@@ -1,3 +1,4 @@
+import type { SandEdit } from "@/db/erp";
 import { fmt } from "./format";
 
 /**
@@ -88,3 +89,21 @@ export const PRICE_LABELS: Record<number, string> = {
   2: "Sedang",
   1: "Mahal",
 };
+
+/** Data impor lama menyimpan riwayat sebagai objek kosong ({}), bukan daftar: anggap belum pernah diubah. */
+export const sandHistory = <T,>(value: T[] | null | undefined): T[] => (Array.isArray(value) ? value : []);
+
+/** Riwayat "Ubah hasil" siap tampil. Baris dari app kirim berbentuk lain: at = teks ISO, by = nama, before = nilai lama (…HeightCm). */
+export function sandEdits(value: unknown): (SandEdit & { byName: string | null })[] {
+  return sandHistory(value as Record<string, unknown>[]).map((e) => {
+    const old = (e.old ?? e.before ?? {}) as Record<string, unknown>;
+    const num = (v: unknown) => (typeof v === "number" ? v : null);
+    return {
+      at: typeof e.at === "number" ? e.at : Math.floor((Date.parse(String(e.at ?? "")) || 0) / 1000),
+      by: typeof e.by === "number" ? e.by : null,
+      byName: typeof e.by === "string" ? e.by : null,
+      reason: String(e.reason ?? ""),
+      old: { readingUnit: String(old.readingUnit ?? ""), sandHeight: num(old.sandHeight ?? old.sandHeightCm), siltHeight: num(old.siltHeight ?? old.siltHeightCm), siltPercent: num(old.siltPercent), decision: old.decision ? String(old.decision) : null },
+    };
+  });
+}

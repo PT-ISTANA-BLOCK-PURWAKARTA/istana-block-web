@@ -38,7 +38,7 @@ export function AuditPackageButton({ period, label, className = "btn btn-ghost b
               setStep("menyusun Excel");
               const XLSX = await loadXlsx();
               const wb = buildAuditWorkbook(XLSX, { ...r.data, lines }, { printedBy: r.printedBy, printedAt: r.printedAt });
-              XLSX.writeFile(wb, `Paket Audit ${label} - PT Istana Block Purwakarta.xlsx`, { compression: true });
+              XLSX.writeFile(wb, `Paket Audit ${label} - PT. Istana Block Purwakarta.xlsx`, { compression: true });
             } catch (e) {
               setErr(e instanceof Error ? e.message : "Gagal menyiapkan paket audit.");
             }

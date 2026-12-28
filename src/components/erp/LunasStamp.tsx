@@ -3,7 +3,7 @@
 const INK = "#c62828";
 const STAMPS = {
   // Tanda logo saja (file terpisah, tanpa tulisan) supaya utuh dan tidak ada huruf yang ikut terpotong.
-  ib: { company: "PT ISTANA BLOCK PURWAKARTA", logo: "/brand/logo-ib-mark.png", x: 80, y: 48, w: 40, h: 46 },
+  ib: { company: "PT. ISTANA BLOCK PURWAKARTA", logo: "/brand/logo-ib-mark.png", x: 80, y: 48, w: 40, h: 46 },
   ibn: { company: "CV ISTANA BANGUN NUSANTARA", logo: "/brand/logo-ibn-mark.png", x: 60, y: 46, w: 80, h: 47 },
 } as const;
 

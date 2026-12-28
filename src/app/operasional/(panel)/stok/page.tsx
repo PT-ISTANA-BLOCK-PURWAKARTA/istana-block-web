@@ -55,7 +55,7 @@ export default async function Stok({ searchParams }: { searchParams: Promise<{ j
 
   return (
     <>
-      <PageHead title="Stok barang" sub="Stok bertambah dari hasil produksi (Grade A), pembelian, dan penyesuaian; berkurang saat surat jalan berangkat. Cat genteng memindahkan stok natural ke warna.">
+      <PageHead title="Stok barang" sub="Stok bertambah dari hasil produksi (Grade A), pembelian, dan penyesuaian; berkurang saat surat jalan dibuat. Cat genteng memindahkan stok natural ke warna.">
         {canEdit && <Link href="/operasional/produksi/baru" className="btn btn-primary btn-sm">+ Hasil produksi</Link>}
         {perms.has("opname") && <Link href="/operasional/stok/opname/baru" className="btn btn-ghost btn-sm">Stok opname</Link>}
         {perms.has("cat_genteng") && <Link href="/operasional/stok/cat-genteng" className="btn btn-ghost btn-sm">Cat genteng</Link>}

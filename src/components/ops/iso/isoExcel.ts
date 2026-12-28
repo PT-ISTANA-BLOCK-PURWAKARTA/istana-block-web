@@ -12,7 +12,7 @@ type Sheet = import("xlsx").WorkSheet;
 export type ExportRow = { number: string | null; values: IsoValues };
 export type ExportMeta = DayRange & { printedBy: string; printedAt: Date };
 
-const NOTICE = "DOKUMEN INTERNAL - penggandaan & distribusi form ini harus seizin manajemen PT Istana Block Purwakarta; form cetak tanpa No. Seri Cetak dianggap TIDAK TERKENDALI.";
+const NOTICE = "DOKUMEN INTERNAL - penggandaan & distribusi form ini harus seizin manajemen PT. Istana Block Purwakarta; form cetak tanpa No. Seri Cetak dianggap TIDAK TERKENDALI.";
 const ISSUED = "15/10/2026";
 const NUMBER_FORMATS = { percent: "0.0%", decimal1: "0.0", decimal2: "0.00", integer: "0" } as const;
 
@@ -74,7 +74,7 @@ const lineCell = (value: number | null, format?: string) => (value === null ? nu
 function summarySheet(XLSX: XLSXModule, overview: IsoOverview, monthly: { label: string; overview: IsoOverview }[], meta: ExportMeta) {
   const months = monthly.length > 1 ? monthly : [];
   const aoa: unknown[][] = [
-    ["REKAP FORM MUTU ISO 9001:2015 & SNI - PT ISTANA BLOCK PURWAKARTA"],
+    ["REKAP FORM MUTU ISO 9001:2015 & SNI - PT. ISTANA BLOCK PURWAKARTA"],
     [`Periode ${rangeText(meta)} · dicetak dari aplikasi ${printed(meta)} oleh ${meta.printedBy}`],
     [],
     ["DASHBOARD"],
@@ -96,7 +96,7 @@ function objectivesSheet(XLSX: XLSXModule, overview: IsoOverview, meta: ExportMe
   const rows = objectiveRows(overview);
   const summary = objectiveSummary(rows);
   const aoa: unknown[][] = [
-    ["PT ISTANA BLOCK PURWAKARTA", null, null, null, null, null, null, "No. Dokumen", ": F-IB-16"],
+    ["PT. ISTANA BLOCK PURWAKARTA", null, null, null, null, null, null, "No. Dokumen", ": F-IB-16"],
     ["FORM SASARAN MUTU", null, null, null, null, null, null, "No. Revisi", ": 00"],
     [null, null, null, null, null, null, null, "Tgl Terbit", ": 15 Oktober 2026"],
     ["Produk Precast: Paving Press Hydraulic · U-Ditch · Kanstin Wetcast · Buis Beton (Vibrasi & Tumbuk) · Greffel Tumbuk", null, null, null, null, null, null, "Periode", `: ${rangeText(meta)}`],

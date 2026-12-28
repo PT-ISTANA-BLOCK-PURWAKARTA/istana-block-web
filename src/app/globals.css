@@ -300,7 +300,8 @@ a.card:hover .card-arrow, a.card:focus-visible .card-arrow { background: var(--o
 table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 16px; }
 caption { text-align: left; padding: 20px 18px 12px; font-family: var(--font-judul); font-weight: 600; font-size: 21px; color: var(--biru-tua); }
 th, td { padding: 13px 18px; text-align: left; border-bottom: 1px solid var(--garis); vertical-align: top; }
-tbody tr:last-child td { border-bottom: none; }
+/* Tabel situs & layar saja; di lembar cetak garis bawah tabel harus tetap ada. */
+tbody tr:last-child td:where(:not(.print-wrap *)) { border-bottom: none; }
 th { font-size: 13px; font-weight: 600; color: var(--biru); background: #eef2fa; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 td.variant { white-space: nowrap; }

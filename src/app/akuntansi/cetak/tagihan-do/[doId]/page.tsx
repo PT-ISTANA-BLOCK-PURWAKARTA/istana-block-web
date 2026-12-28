@@ -24,7 +24,7 @@ export default async function CetakTagihanDo({ params, searchParams }: { params:
   const d = await getDeliveryOrder(db, doId);
   if (!d) notFound();
   const items = d.lines.filter((l) => l.taken > 0).map((l) => ({ name: l.name, unit: l.unit, quantity: l.taken, price: l.price || 0 }));
-  const log = [...d.log].reverse().map((e) => `${e.date} ${e.number}: ${e.lines.map((l) => `${num(l.qty)} ${l.unit} ${l.name}`).join(", ")}`);
+  const log = [...d.log].reverse().map((e) => `${e.date.split("-").reverse().join("/")} ${e.number}: ${e.lines.map((l) => `${num(l.qty)} ${l.unit} ${l.name}`).join(", ")}`);
   const now = new Date();
   const inv = {
     id: d.id, issuer: "ib", number: d.number, invoiceDate: now, customerName: d.customerName, customerAddress: d.address, customerPhone: d.customerPhone,
