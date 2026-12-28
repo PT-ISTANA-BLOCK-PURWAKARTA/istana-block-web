@@ -19,8 +19,12 @@
 .iso-chips { display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; }
 .iso-chips > span { background: #fff; border: 1px solid var(--p-line); border-radius: var(--p-radius-sm); padding: 8px 12px; }
 
+/* Rapat tetapi tetap terbaca: lebar kolom mengikuti isi, judul panjang turun baris, teks panjang cukup lebar supaya baris tidak tinggi. */
+.admin .iso-table th, .admin .iso-table td { padding: 8px 11px; line-height: 1.4; font-size: 14px; }
+.iso-table th { min-width: 92px; max-width: 160px; white-space: normal; vertical-align: bottom; }
+.iso-table th.iso-sticky { min-width: 56px; }
 .iso-table td { white-space: nowrap; vertical-align: top; }
-.iso-table td.wrap { white-space: normal; min-width: 180px; max-width: 280px; }
+.iso-table td.wrap { white-space: normal; min-width: 320px; max-width: 420px; }
 .iso-table th.iso-auto, .iso-table td.iso-auto { background: var(--p-head); }
 .iso-table .iso-sticky { position: sticky; left: 0; z-index: 1; background: #fff; }
 .iso-table th.iso-sticky { background: var(--p-head); }

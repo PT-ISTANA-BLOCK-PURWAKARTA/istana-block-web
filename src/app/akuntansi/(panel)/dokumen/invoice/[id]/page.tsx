@@ -1,4 +1,5 @@
 // Detail invoice penjualan: ringkasan, status, catat pembayaran (DP / lunas), ubah / cetak / hapus (draft).
+import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { eq, sql } from "drizzle-orm";
 import { STATUS_LABEL } from "@/components/ops/delivery/status";
@@ -57,7 +58,7 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
       <BackLink href="/akuntansi/dokumen/invoice">Invoice Penjualan</BackLink>
       <PageHead title={inv.number} sub={`${issuerOf(inv.issuer).label} · ${inv.customerName} · ${date} · ${INVOICE_STATUS_LABEL[inv.status] ?? inv.status}`}>
         <Link href={`/akuntansi/cetak/invoice/${inv.id}`} className="btn btn-blue btn-sm">Cetak / PDF</Link>
-        <Link href={`/internal/pesan?bagikan=${encodeURIComponent(`/akuntansi/dokumen/invoice/${inv.id}`)}`} prefetch={false} className="btn btn-ghost btn-sm">Kirim ke tim</Link>
+        <ShareButton href={`/akuntansi/dokumen/invoice/${inv.id}`} />
         {canShip && <Link href={`/akuntansi/dokumen/invoice/${inv.id}/kirim`} className="btn btn-blue btn-sm" title="PO, surat jalan & tugas sopir sekaligus (atau diambil tamu / sewa mobil)">Buat PO &amp; sopir</Link>}
         <Link href={`/akuntansi/dokumen/invoice/baru?id=${inv.id}`} className="btn btn-ghost btn-sm">Ubah</Link>
         {inv.status === "draft" && <ActionButton action={deleteSalesInvoice.bind(null, inv.id)} label="Hapus" confirmText={`Hapus invoice ${inv.number}?${((inv.shipments ?? []) as unknown[]).length ? " Surat jalan / tugas kirim dari invoice ini ikut dihapus (stok kembali); yang sudah terkirim tidak diubah." : ""}`} className="btn btn-ghost btn-sm" />}

@@ -1,5 +1,6 @@
 // Lapor Insiden / Kecelakaan (F-IB-18): mandor, satpam, PIC Kendaraan, QC melapor dari HP; kantor & pimpinan melihat semua,
 // melengkapi penyebab / tindakan, dan menutup. Pimpinan mendapat notifikasi saat laporan baru masuk. Rekap & Excel ada di Rekap ISO.
+import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { Ok, PageHead } from "@/components/erp/ui";
 import { IsoRecordForm } from "@/components/ops/iso/IsoRecordForm";
@@ -110,7 +111,7 @@ export default async function InsidenPage({ searchParams }: { searchParams: Prom
                 <div className="qc-bar small muted">
                   <span>Dilaporkan {str(v.pelapor) || row.createdByName || "-"}</span>
                   <span className="qc-row-actions">
-                    {row.recordId && <Link href={`/operasional/cetak/insiden/${row.recordId}`} target="_blank" className="btn btn-ghost btn-sm">Cetak</Link>}
+                    {row.recordId && <><Link href={`/operasional/cetak/insiden/${row.recordId}`} target="_blank" className="btn btn-ghost btn-sm">Cetak</Link> <ShareButton href={`/operasional/cetak/insiden/${row.recordId}`} /></>}
                     {canEdit && row.recordId && <Link href={`${BASE}?aksi=ubah&id=${row.recordId}`} className="btn btn-ghost btn-sm">{office ? "Lengkapi / tutup" : "Ubah"}</Link>}
                   </span>
                 </div>

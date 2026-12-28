@@ -1,3 +1,4 @@
+import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { PhotoLightboxGrid } from "@/components/ImageLightbox";
 import { berkasUrl, elapsed, whenText } from "@/components/ops/receipts/util";
@@ -168,6 +169,7 @@ export function SandTestList({
                     />
                   )}
                   <Link href={`/operasional/cetak/uji-pasir/${row.id}`} target="_blank" className="btn btn-ghost btn-sm">Cetak label</Link>
+                  <ShareButton href={`/operasional/cetak/uji-pasir/${row.id}`} />
                 </div>
               )}
             </article>

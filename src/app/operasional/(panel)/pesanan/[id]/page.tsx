@@ -1,3 +1,4 @@
+import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq, inArray } from "drizzle-orm";
@@ -93,6 +94,7 @@ export default async function PesananDetail({ params, searchParams }: { params: 
       <BackLink href="/operasional">PO &amp; pengiriman</BackLink>
       <p className="ohome-kicker">PO · {contact?.name}</p>
       <PageHead title={o.number} sub={<><Status s={o.status} /> <PaymentBadge status={o.paymentStatus} long /></>}>
+        <ShareButton />
         {canShip && canSchedule && <Link href={`/operasional/pengiriman/baru?pesanan=${o.id}`} className="btn btn-primary btn-sm">+ Jadwalkan pengiriman</Link>}
         {canInvoice && <Link href={`/akuntansi/penjualan/baru?pesanan=${o.id}`} className="btn btn-blue btn-sm">Buat faktur</Link>}
         {canFinance && o.status !== "batal" && <Link href={`/akuntansi/penerimaan/baru?kontak=${o.contactId}`} className="btn btn-ghost btn-sm">Catat DP / pembayaran</Link>}

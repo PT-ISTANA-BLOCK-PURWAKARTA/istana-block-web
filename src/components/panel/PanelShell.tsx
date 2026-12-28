@@ -6,6 +6,7 @@ import { can, canOpen, canWrite, MODULES, readOnlyIn, ROLE_SHORT, type ModuleKey
 import { ReadOnlyNotice } from "./ReadOnlyNotice";
 import { TeamBadge } from "@/components/team/TeamBadge";
 import { AppRefresh } from "./AppRefresh";
+import { SideScroll } from "./SideScroll";
 import { FeatureSearch } from "./FeatureSearch";
 import { Icon } from "./Icon";
 import { PanelNav, type ShellItem } from "./PanelNav";
@@ -58,6 +59,7 @@ export function PanelShell({
         <main className="admin-main" id="konten">
           <div className="main-inner"><Suspense fallback={null}><ReadOnlyNotice readOnly={readOnlyIn(user.roles, module)} appName={tag} except={module === "keuangan" && canWrite(user.roles, "penawaran") ? "surat penawaran" : module === "operasional" && canWrite(user.roles, "pesanan") ? "input orderan (PO)" : ""} /></Suspense>{children}</div>
         </main>
+      <SideScroll />
       </div>
     );
   }
@@ -126,6 +128,7 @@ export function PanelShell({
       <main className="admin-main" id="konten">
         <div className="main-inner"><Suspense fallback={null}><ReadOnlyNotice readOnly={readOnlyIn(user.roles, module)} appName={tag} except={module === "keuangan" && canWrite(user.roles, "penawaran") ? "surat penawaran" : module === "operasional" && canWrite(user.roles, "pesanan") ? "input orderan (PO)" : ""} /></Suspense>{children}</div>
       </main>
+      <SideScroll />
     </div>
   );
 }

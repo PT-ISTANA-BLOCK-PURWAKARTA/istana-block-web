@@ -1,3 +1,4 @@
+import { ShareButton } from "@/components/team/ShareButton";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/erp/PrintButton";
 import { SignBlock } from "@/components/ops/qc/SignBlock";
@@ -24,6 +25,7 @@ export default async function CetakUjiPasir({ params }: { params: Promise<{ id: 
   const tools = (
     <div className="print-tools no-print">
       <a href="/operasional/uji-pasir" className="btn btn-ghost btn-sm">← Kembali</a>
+      <ShareButton />
       {row.status === "selesai" && <PrintButton label="Cetak label (A5)" />}
     </div>
   );

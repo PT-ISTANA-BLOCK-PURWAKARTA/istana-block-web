@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { GROUP_TEMPLATES, type Person, type RoomView } from "@/lib/team/core";
-import { teamPost } from "./TeamChat";
+import { teamPost } from "./post";
 
 /** Pesan pribadi baru, grup baru, atau anggota grup (diubah oleh pembuat grup / pemilik). */
 export function TeamDialog({ mode, me, people, room, members, onClose, onDone }: {

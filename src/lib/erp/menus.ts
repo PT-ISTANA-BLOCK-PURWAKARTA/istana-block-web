@@ -4,7 +4,7 @@ import type { ShellItem } from "@/components/panel/PanelNav";
 import { can, type Perm, type Role } from "@/lib/roles";
 
 export type Tab = { href: string; label: string; perm?: Perm | Perm[] };
-export type Entry = { label: string; icon: IconName; group?: string; tabs: Tab[] };
+export type Entry = { label: string; icon: IconName; group?: string; /** berdiri sendiri di bawah semua grup */ bottom?: boolean; tabs: Tab[] };
 
 /**
  * Menu ringkas: halaman yang sejenis disatukan jadi satu menu dengan tab di atas halaman.
@@ -53,11 +53,6 @@ export const OPS_MENU: Entry[] = [
     { href: "/operasional/bahan-baku", label: "Bahan baku & supplier", perm: ["lihat_uji_pasir", "nilai_mutu", "nilai_kirim", "nilai_harga"] },
     { href: "/operasional/spesifikasi-produk", label: "Spesifikasi produk", perm: "spesifikasi_produk" },
   ] },
-  { label: "Form ISO", icon: "award", group: "Mutu", tabs: [
-    { href: "/operasional/rekap-iso", label: "Rekap ISO", perm: "iso" },
-    { href: "/operasional/insiden", label: "Lapor Insiden", perm: "insiden" },
-    { href: "/operasional/surat-pesanan", label: "Surat pesanan", perm: "pesanan" },
-  ] },
   { label: "Kalender", icon: "calendar", group: "Kantor", tabs: [{ href: "/operasional/kalender", label: "Kalender", perm: "kalender" }] },
   { label: "Laporan pimpinan", icon: "report", group: "Kantor", tabs: [{ href: "/operasional/laporan", label: "Laporan pimpinan", perm: "laporan" }] },
   { label: "Absensi pekerja", icon: "users", group: "Kantor", tabs: [{ href: "/operasional/absensi-pekerja", label: "Absensi pekerja", perm: "absensi_pekerja" }] },
@@ -72,6 +67,12 @@ export const OPS_MENU: Entry[] = [
     { href: "/operasional/gerbang", label: "Buku gerbang", perm: ["muat", "pengiriman", "keamanan", "keuangan"] },
   ] },
   { label: "Akun saya", icon: "user", group: "Akun", tabs: [{ href: "/operasional/profil", label: "Akun saya" }] },
+  // Permintaan pemilik 28/12: Form ISO berdiri sendiri (bukan di dalam grup) di paling bawah menu.
+  { label: "Form ISO", icon: "award", bottom: true, tabs: [
+    { href: "/operasional/rekap-iso", label: "Rekap ISO", perm: "iso" },
+    { href: "/operasional/insiden", label: "Lapor Insiden", perm: "insiden" },
+    { href: "/operasional/surat-pesanan", label: "Surat pesanan", perm: "pesanan" },
+  ] },
 ];
 
 /** Tab/menu tanpa izin khusus terbuka untuk semua yang boleh membuka aplikasinya. */

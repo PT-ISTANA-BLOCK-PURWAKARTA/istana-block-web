@@ -26,9 +26,8 @@ export default async function CetakUjiTekan({ params, searchParams }: { params: 
 
   return (
     <div className="qc-portrait">
-      <PrintDoc site={site} title="HASIL UJI KUAT TEKAN BETON" subtitle="Lab. Istana Block Purwakarta" back="/operasional/qc?tab=uji-tekan">
+      <PrintDoc site={site} title="HASIL UJI KUAT TEKAN BETON" subtitle="Lab. Istana Block Purwakarta" back="/operasional/qc?tab=uji-tekan" share={`/operasional/cetak/qc/uji-tekan/${id}`}>
         <p className="no-print" style={{ margin: "0 0 6px", fontSize: 12 }}>
-          <a href={`/internal/pesan?bagikan=${encodeURIComponent(`/operasional/cetak/qc/uji-tekan/${id}`)}`} style={{ color: "#1f3441", textDecoration: "underline", marginRight: 16 }}>Kirim ke tim</a>
           <a href={`/operasional/cetak/qc/uji-tekan/${encodeURIComponent(id)}${detail ? "" : "?rincian=1"}`} style={{ color: "#1f3441", textDecoration: "underline" }}>{detail ? "Sembunyikan rincian (target & hasil)" : "Tampilkan rincian (target & hasil)"}</a>
         </p>
         <table className="qc-meta">

@@ -96,3 +96,19 @@
 .tc-page input[type="search"] { min-height: 40px; padding: 0 12px; border: 1px solid var(--p-line-strong); border-radius: 9px; background: #fff; font: inherit; font-size: 15px; }
 @media (max-width: 760px) { .tc-page input[type="search"] { min-height: 44px; font-size: 16px; } }
 .tc-page .tc-field input { min-height: 42px; padding: 0 12px; border: 1px solid var(--p-line-strong); border-radius: 9px; font: inherit; font-weight: 400; font-size: 16px; }
+
+/* Tag orang & jendela "Kirim ke tim" (dipakai juga di luar halaman Pesan tim, termasuk halaman cetak) */
+.tc-dialog { --p-line: #e2e5ec; --p-line-strong: #cdd3df; --p-muted: #5b6474; --p-hover: #f4f6fa; --bad-bg: #fdecea; text-align: left; white-space: normal; font-weight: 400; }
+.tc-dialog input[type="search"], .tc-dialog textarea { min-height: 44px; padding: 9px 12px; border: 1px solid var(--p-line-strong); border-radius: 9px; background: #fff; font: inherit; font-size: 16px; font-weight: 400; }
+.tc-dialog input[type="radio"] { flex: none; width: 18px; height: 18px; margin: 0; }
+.tc-dialog textarea { width: 100%; resize: vertical; }
+.tc-people small, .tc-dlg-foot small { font-size: 13px; font-weight: 400; color: var(--p-muted); }
+.tc-tag { padding: 0 3px; border-radius: 4px; background: #d9e5fb; color: var(--biru); font-weight: 600; }
+.tc-tag.is-me { background: #ffe1c7; color: #8a3a06; }
+.tc-form { position: relative; }
+.tc-tags { position: absolute; left: 20px; right: 20px; bottom: 100%; z-index: 5; max-width: 420px; max-height: 260px; margin: 0; padding: 4px; overflow-y: auto; list-style: none; border: 1px solid var(--p-line-strong); border-radius: 10px; background: #fff; box-shadow: 0 8px 24px rgba(14, 25, 56, .16); }
+.tc-tags li { display: flex; align-items: baseline; gap: 10px; min-height: 40px; padding: 9px 10px; border-radius: 7px; cursor: pointer; }
+.tc-tags li:hover { background: var(--p-hover); }
+.tc-tags li[aria-selected="true"] { background: var(--info-bg); }
+.tc-tags small { overflow: hidden; color: var(--p-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) { .tc-tags { left: 14px; right: 14px; } }

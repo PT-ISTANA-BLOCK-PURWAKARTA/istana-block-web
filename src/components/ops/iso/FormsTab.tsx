@@ -1,3 +1,4 @@
+import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { deleteIsoRecordAction, signIsoRecordAction } from "@/app/operasional/actions/iso";
@@ -48,7 +49,6 @@ export function FormsTab({ view, forms, counts, form, rows, nextOffset, canInput
   const supplementable = form.columns.some((c) => c.supplement);
   const here = isoUrl(view);
   const source = SOURCE[form.code];
-  const tableWidth = Math.max(720, 120 + columns.length * 120);
 
   return (
     <div className="stack" style={{ gap: 16 }}>
@@ -70,7 +70,7 @@ export function FormsTab({ view, forms, counts, form, rows, nextOffset, canInput
             <p className="small muted">Prosedur {form.procedure} · menggantikan {form.replaces}</p>
           </div>
           <div className="head-actions">
-            <Link href={`/internal/pesan?bagikan=${encodeURIComponent(isoUrl({ range: view.range, tab: "form", code: view.code }))}`} prefetch={false} className="btn btn-ghost btn-sm">Kirim ke tim</Link>
+            <ShareButton href={isoUrl({ range: view.range, tab: "form", code: view.code })} />
             {form.manual && canInput && <Link href={isoUrl(view, { aksi: "tambah" })} className="btn btn-primary btn-sm">+ Tambah baris</Link>}
             <ExportFormButton code={form.code} range={view.range} printedBy={userName} />
           </div>
@@ -110,7 +110,7 @@ export function FormsTab({ view, forms, counts, form, rows, nextOffset, canInput
       )}
 
       <div className="admin-table iso-table">
-        <table style={{ minWidth: tableWidth }}>
+        <table>
           <thead>
             <tr>
               <th className="iso-sticky">{form.numberLabel}</th>

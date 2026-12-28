@@ -1,3 +1,4 @@
+import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, eq, or } from "drizzle-orm";
@@ -79,6 +80,7 @@ export default async function PengirimanDetail({ params, searchParams }: { param
       <p className="ohome-kicker">Surat jalan · {order?.number}</p>
       <PageHead title={d.number} sub={<DeliveryStatusBadge s={d.status} />}>
         <Link href={`/operasional/cetak/surat-jalan/${d.id}`} target="_blank" className="btn btn-ghost btn-sm">Cetak surat jalan</Link>
+        <ShareButton />
         {canEdit && d.status === "dijadwalkan" && <Link href={`/operasional/pengiriman/${d.id}/ubah`} className="btn btn-ghost btn-sm">Ubah jadwal</Link>}
       </PageHead>
       <Ok ok={ok} />

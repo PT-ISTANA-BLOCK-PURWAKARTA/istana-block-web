@@ -1,3 +1,4 @@
+import { ShareButton } from "@/components/team/ShareButton";
 import { PrintButton } from "./PrintButton";
 import type { Settings } from "@/lib/settings";
 
@@ -8,6 +9,7 @@ export function PrintDoc({
   title,
   subtitle,
   back,
+  share,
   children,
 }: {
   site: Settings;
@@ -15,6 +17,8 @@ export function PrintDoc({
   title: string;
   subtitle?: string;
   back: string;
+  /** Alamat yang dibagikan lewat "Kirim ke tim"; kosong = halaman ini. */
+  share?: string;
   children: React.ReactNode;
 }) {
   const phones = [site.phone_office, site.phone || site.whatsapp].filter(Boolean).join(" · ");
@@ -22,6 +26,7 @@ export function PrintDoc({
     <div className="print-wrap">
       <div className="print-tools no-print">
         <a href={back} className="btn btn-ghost btn-sm">← Kembali</a>
+        <ShareButton href={share} />
         <PrintButton label="Cetak / simpan PDF" />
       </div>
       <article className="print-page">

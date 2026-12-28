@@ -7,7 +7,7 @@ import type { Perm } from "@/lib/roles";
 import { Icon, type IconName } from "./Icon";
 
 /** also = alamat lain yang ikut menandai menu ini aktif (mis. tab-tab satu kelompok halaman). */
-export type NavItem = { href: string; label: string; group?: string; icon: IconName; badge?: number | string; also?: string[] };
+export type NavItem = { href: string; label: string; group?: string; icon: IconName; badge?: number | string; also?: string[]; /** tampil sendiri di bawah semua grup */ bottom?: boolean };
 /** Menu dengan izin: hanya tampil untuk akun yang punya salah satunya. */
 export type ShellItem = NavItem & { perm?: Perm | Perm[] };
 
@@ -18,7 +18,7 @@ const matches = (path: string, href: string) => path === href || path.startsWith
  * Item bergrup hanya tampil sebagai judul grup + panah; klik judul untuk membuka pilihan di bawahnya.
  * Beberapa grup boleh terbuka bersamaan; grup yang berisi halaman aktif terbuka otomatis.
  * Grup yang dibuka diingat selama tab browser masih terbuka (sessionStorage); sesi baru mulai dari judul saja.
- * Item tanpa grup (mis. Ringkasan) selalu tampil di atas. Grup berlabel sama digabung jadi satu.
+ * Item tanpa grup (mis. Ringkasan) selalu tampil di atas, atau di paling bawah bila `bottom` (mis. Form ISO). Grup berlabel sama digabung jadi satu.
  * Di layar kecil menu dilipat di balik tombol "Menu" dan tertutup lagi setiap pindah halaman.
  */
 export function PanelNav({ items, label, footer }: { items: NavItem[]; label: string; footer: React.ReactNode }) {
@@ -59,7 +59,8 @@ export function PanelNav({ items, label, footer }: { items: NavItem[]; label: st
   }, [path, activeGroup]);
 
   // Item tanpa grup di atas (urutan asli), lalu grup menurut urutan kemunculan pertama.
-  const loose = items.filter((i) => !i.group);
+  const loose = items.filter((i) => !i.group && !i.bottom);
+  const last = items.filter((i) => !i.group && i.bottom);
   const groups: { name: string; items: NavItem[] }[] = [];
   for (const i of items) {
     if (!i.group) continue;
@@ -107,6 +108,7 @@ export function PanelNav({ items, label, footer }: { items: NavItem[]; label: st
               </div>
             );
           })}
+          {last.length > 0 && <div className="admin-nav-item">{last.map(link)}</div>}
         </nav>
         <div className="side-foot">{footer}</div>
       </div>

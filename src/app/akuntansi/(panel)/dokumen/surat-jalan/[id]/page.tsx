@@ -1,4 +1,5 @@
 // Detail surat jalan (Keuangan): isi muatan, status perjalanan, penugasan sopir (oleh Operasional), riwayat, cetak.
+import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { asc, desc, eq, or, sql } from "drizzle-orm";
 import { AssignForm } from "@/components/ops/delivery/AssignForm";
@@ -50,6 +51,7 @@ export default async function SuratJalanDetail({ params, searchParams }: { param
       <BackLink href="/akuntansi/dokumen/surat-jalan">Surat Jalan</BackLink>
       <PageHead title={d.number} sub={`${contact?.name ?? "-"} · ${d.date} · ${STATUS_LABEL[d.status] ?? d.status}`}>
         <Link href={`/akuntansi/cetak/surat-jalan/${d.id}`} className="btn btn-blue btn-sm">Cetak / PDF</Link>
+        <ShareButton />
         {d.status !== "batal" && <Link href={`/akuntansi/dokumen/surat-jalan/${d.id}/ubah`} className="btn btn-ghost btn-sm">Ubah</Link>}
         {inv && <Link href={`/akuntansi/dokumen/invoice/${inv.id}`} className="btn btn-ghost btn-sm">Invoice {inv.number}</Link>}
       </PageHead>
