@@ -1,6 +1,7 @@
 // Cetak faktur penjualan (fin_invoices) dengan tampilan sama seperti invoice IB (foto pemilik 01/12/2026): kop PT. Istana Block,
 // kotak "FAKTUR : Utama / Copy", tabel biru Banyaknya/Satuan/Nama Barang/Harga/Jumlah, catatan PERHATIAN + VIA TRANSFER,
 // Total/Grand Total/Uang Muka/Sisa, tanda tangan Tanda Terima & Hormat Kami (gambar TTD penanda tangan), cap LUNAS bila lunas.
+import { ShareButton } from "@/components/team/ShareButton";
 import { notFound } from "next/navigation";
 import { and, asc, eq, gt, lte, ne } from "drizzle-orm";
 import { A5Page } from "@/components/erp/A5Page";
@@ -150,6 +151,7 @@ export default async function CetakFaktur({ params, searchParams }: { params: Pr
           </label>
           <button className="btn btn-ghost btn-sm">Terapkan</button>
         </form>
+        <ShareButton />
         <PrintButton label="Cetak / simpan PDF" />
       </div>
       {page("Utama", false)}

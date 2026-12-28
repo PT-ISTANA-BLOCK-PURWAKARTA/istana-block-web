@@ -1,3 +1,4 @@
+import { ShareButton } from "@/components/team/ShareButton";
 import { InvoiceSubTabs } from "@/components/erp/InvoiceSubTabs";
 // Invoice penjualan (Keuangan): daftar per rentang tanggal (DD/MM/YYYY) + cari + status + penerbit. Dibuat hanya di Keuangan; Operasional melihat saja.
 // Invoice U-Ditch (PT. Istana Block · U-Ditch, IN-UD-…) terpisah dari keuangan IB → hanya di Anak Perusahaan › Invoice U-Ditch.
@@ -82,7 +83,7 @@ export default async function DaftarInvoice({ searchParams }: { searchParams: Pr
                 <td className="num">{r.paidAmount ? rp(r.paidAmount) : "-"}</td>
                 <td className="num">{r.status === "batal" ? "-" : rp(Math.max(0, r.t.grandTotal - (r.paidAmount ?? 0)))}</td>
                 <td><InvoiceStatusMenu id={r.id} number={r.number} status={r.status} grandTotal={r.t.grandTotal} paid={r.paidAmount ?? 0} methods={PAYMENT_METHODS} today={today()} canEdit />{r.st.receivable > 0 ? <span className="inv-tag inv-tag-piutang">Piutang</span> : r.st.state === "calon" ? <span className="inv-tag">Belum jadi</span> : null}</td>
-                <td><Link href={`/akuntansi/cetak/invoice/${r.id}`} target="_blank" className="btn btn-ghost btn-sm">Lihat</Link></td>
+                <td><Link href={`/akuntansi/cetak/invoice/${r.id}`} target="_blank" className="btn btn-ghost btn-sm">Lihat</Link> <ShareButton href={`/akuntansi/cetak/invoice/${r.id}`} /></td>
               </tr>
             ))}
             {!rows.length && <tr><td colSpan={9} className="muted">Belum ada invoice.</td></tr>}

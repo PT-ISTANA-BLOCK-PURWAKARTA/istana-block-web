@@ -10,6 +10,8 @@ import { canSignColumn, isSignColumn, type IsoCode, type IsoColumn, type IsoForm
 import { cellText, rangeText } from "@/lib/ops/shared/isoRecap";
 import { Chip, NOTE_STYLE, ROW_BG, rowTone } from "./Chip";
 import { ExportFormButton } from "./IsoExportButtons";
+import { MUST_FILL, openLabel, type IsoTask } from "@/lib/ops/shared/isoTasks";
+import { TasksPanel } from "./TasksPanel";
 import { isoUrl, type IsoView } from "./url";
 
 /** Halaman sumber data otomatis tiap form di aplikasi web (label disesuaikan dengan menu web). */
@@ -39,12 +41,13 @@ type Props = {
   userName: string;
   today: string;
   suggestions: IsoSuggestion[];
+  tasks: IsoTask[];
   /** Formulir tambah/ubah/lengkapi yang sedang terbuka (atau null). */
   editor: ReactNode;
 };
 
 /** Tab Form F-IB: pilih form, saran pengisian, formulir isi, dan tabel baris (300 per halaman). */
-export function FormsTab({ view, forms, counts, form, rows, nextOffset, canInput, isOffice, userId, userName, today, suggestions, editor, roles = [] }: Props) {
+export function FormsTab({ view, forms, counts, form, rows, nextOffset, canInput, isOffice, userId, userName, today, suggestions, tasks, editor, roles = [] }: Props) {
   const columns = columnsOf(form);
   const supplementable = form.columns.some((c) => c.supplement);
   const here = isoUrl(view);
@@ -55,7 +58,7 @@ export function FormsTab({ view, forms, counts, form, rows, nextOffset, canInput
       <nav className="iso-forms" aria-label="Pilih form">
         {forms.map((item) => (
           <Link key={item.code} href={isoUrl({ range: view.range, tab: "form", code: item.code })} aria-current={item.code === form.code ? "page" : undefined}>
-            <span className="code">{item.code}<span className="cnt">{counts[item.code]}</span></span>
+            <span className="code">{item.code}<span>{openLabel(item.code, counts[item.code], tasks) && <span className="cnt is-open">{openLabel(item.code, counts[item.code], tasks)}</span>} <span className="cnt">{counts[item.code]}</span></span></span>
             <b>{item.short}</b>
             <span className="kind">{item.app && item.manual ? "Aplikasi + isi di sini" : item.app ? "Otomatis dari aplikasi" : "Isi di sini"}</span>
           </Link>
@@ -94,6 +97,8 @@ export function FormsTab({ view, forms, counts, form, rows, nextOffset, canInput
       </div>
 
       {editor}
+
+      <TasksPanel tasks={tasks} range={view.range} userId={userId} isOffice={isOffice} code={form.code} canManage={canInput || isOffice} empty={MUST_FILL[form.code] && !counts[form.code] ? [form.code] : []} />
 
       {canInput && suggestions.length > 0 && (
         <div className="flag flag-info" style={{ flexDirection: "column" }}>
@@ -164,6 +169,9 @@ export function FormsTab({ view, forms, counts, form, rows, nextOffset, canInput
                     )}
                     {canEdit && row.source === "manual" && row.recordId && (form.master || (form.code === "F-IB-14" && row.values.status === "Open")) && (
                       <Link href={isoUrl(view, { aksi: "selesaikan", id: row.recordId })} className="btn btn-ghost btn-sm text-sukses" title={form.master ? "Tandai sudah dikalibrasi / diservis, pilih tanggal selesai" : "Tandai tindak lanjut selesai"}>✓ Selesaikan</Link>
+                    )}
+                    {form.code === "F-IB-05" && row.values.status === "Tidak Sesuai" && (canInput || isOffice) && (
+                      <Link href={isoUrl(view, { aksi: "tugas", judul: `Perbaiki ${row.values.parameter} di ${row.values.lokasi}`.slice(0, 120) })} title="Buat pekerjaan perbaikan dengan penanggung jawab">Tindak lanjuti</Link>
                     )}
                     {canEdit && (
                       row.source === "manual"

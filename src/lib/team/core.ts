@@ -82,6 +82,12 @@ const PAGE_TITLE: [string, RegExp][] = [
   ["Laporan ketidaksesuaian produksi", /^\/operasional\/cetak\/ketidaksesuaian-produksi$/],
   ["Spesifikasi & berat produk", /^\/operasional\/cetak\/spesifikasi-produk$/],
   ["Surat penawaran", /^\/akuntansi\/(?:dokumen|cetak)\/penawaran\/(?!baru$)[\w-]+$/],
+  ["Pengajuan termin invoice", /^\/akuntansi\/cetak\/invoice\/[\w-]+\/termin\/\d+$/],
+  ["DO & tagihan DO", /^\/akuntansi\/(?:dokumen\/invoice\/do|cetak\/tagihan-do)\/(?!baru$)[\w-]+$/],
+  ["Faktur", /^\/akuntansi\/cetak\/faktur\/[\w-]+$/],
+  ["Invoice U-Ditch", /^\/anak-usaha\/invoice-uditch\/(?!baru$)[\w-]+$/],
+  ["Invoice IBN", /^\/anak-usaha\/invoice-ibn\/(?!baru$)[\w-]+$/],
+  ["Invoice angkutan", /^\/anak-usaha\/invoice-angkutan\/(?!baru$)[\w-]+$/],
   ["Bukti kas", /^\/akuntansi\/cetak\/kas\/[\w-]+$/],
 ];
 

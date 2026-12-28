@@ -1,4 +1,5 @@
 // Isi cetak faktur invoice (dipakai halaman cetak invoice & cetak tagihan DO, 22/12/2026).
+import { ShareButton } from "@/components/team/ShareButton";
 import { A5Page } from "@/components/erp/A5Page";
 import { A5Fit } from "@/components/erp/A5Fit";
 import { LunasStamp, stampKindOf } from "@/components/erp/LunasStamp";
@@ -99,6 +100,7 @@ export function InvoicePrintView({ inv, site, signer, a4, noKop, qs, dari, backH
       <div className="print-tools no-print"><a href={back} className="btn btn-ghost btn-sm">← Kembali</a>
         <span className="seg">{([[false, "Setengah A4 (A5)"], [true, "A4 penuh"]] as const).map(([v, l]) => <a key={l} href={qs({ kertas: v })} className={`seg-btn${a4 === v ? " is-on" : ""}`}>{l}</a>)}</span>
         <span className="seg"><a href={qs({ kop: true })} className={`seg-btn${!noKop ? " is-on" : ""}`}>Dengan kop</a><a href={qs({ kop: false })} className={`seg-btn${noKop ? " is-on" : ""}`}>Tanpa kop</a></span>
+        <ShareButton href={["ud", "ibn", "eib"].includes(inv.issuer) && !backHref ? back : undefined} />
         <PrintButton label="Cetak / simpan PDF" /></div>
       {page("Utama", false)}
       {page("Copy", true)}

@@ -1,5 +1,6 @@
 // Detail Invoice U-Ditch (PT. Istana Block · U-Ditch) & Invoice IBN (CV. Istana Bangun Nusantara): barang, status, pembayaran, cetak.
 // Pembayaran otomatis tercatat di Operational U-Ditch (U-Ditch: M03, IBN: M04) → saldo TF Lina / Cash Lina bertambah. Tidak masuk keuangan IB.
+import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { eq, like, or, sql } from "drizzle-orm";
 import { STATUS_LABEL } from "@/components/ops/delivery/status";
@@ -47,6 +48,7 @@ export default async function InvoiceUditchDetail({ params, searchParams }: { pa
   return (
     <ZahirPage title={inv.number} sub={`${UDITCH_INVOICE_COMPANY[issuer]} · ${UDITCH_INVOICE_TITLE[issuer]} · ${inv.customerName} · ${tgl(wibDay(inv.invoiceDate))} · ${INVOICE_STATUS_LABEL[inv.status] ?? inv.status}`} hub={base} actions={<>
         <Link href={`/akuntansi/cetak/invoice/${inv.id}`} className="btn btn-blue btn-sm">Cetak / PDF</Link>
+        <ShareButton />
         {canEdit && issuer === "ud" && canShip && <Link href={`/anak-usaha/invoice-uditch/${inv.id}/kirim`} className="btn btn-blue btn-sm">Buat PO &amp; sopir</Link>}
         {canEdit && <Link href={`${base}/baru?id=${inv.id}`} className="btn btn-ghost btn-sm">Ubah</Link>}
         {canEdit && inv.status === "draft" && <ActionButton action={deleteSalesInvoice.bind(null, inv.id)} label="Hapus" confirmText={`Hapus invoice ${inv.number}?`} className="btn btn-ghost btn-sm" />}

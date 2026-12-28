@@ -8,12 +8,12 @@ import { teamPost } from "./post";
 type Target = { key: string; room?: string; person?: number; name: string; note: string };
 
 /** Pilih tujuan (grup dulu, lalu orang), tulis catatan bila perlu, kirim. */
-export default function ShareDialog({ href, onClose }: { href: string; onClose: () => void }) {
+export default function ShareDialog({ href, title, initialNote = "", onClose }: { href: string; title: string; initialNote?: string; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [list, setList] = useState<Target[] | null>(null);
   const [to, setTo] = useState<Target | null>(null);
   const [q, setQ] = useState("");
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(initialNote);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState<{ room: string; name: string } | null>(null);
@@ -52,7 +52,7 @@ export default function ShareDialog({ href, onClose }: { href: string; onClose: 
   return (
     <dialog ref={ref} className="tc-dialog no-print" aria-labelledby="tc-share" onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
       <form onSubmit={(e) => { e.preventDefault(); void send(); }}>
-        <h2 id="tc-share">{sent ? "Terkirim" : "Kirim ke tim"}</h2>
+        <h2 id="tc-share">{sent ? "Terkirim" : title}</h2>
         {sent ? <p role="status" style={{ margin: 0 }}>Sudah dikirim ke <b>{sent.name}</b>.</p> : (
           <>
             <input type="search" placeholder="Cari grup atau nama" aria-label="Cari grup atau nama" value={q} onChange={(e) => setQ(e.target.value)} />

@@ -1,3 +1,4 @@
+import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { PageHead } from "@/components/erp/ui";
 import { getDb, schema } from "@/db";
@@ -23,7 +24,7 @@ export default async function FakturJual() {
       </p>
       <div className="admin-table">
         <table>
-          <thead><tr><th>Nomor</th><th>Tanggal</th><th>Pelanggan</th><th>PO</th><th>PPN</th><th>Status</th><th style={{ textAlign: "right" }}>Dibayar</th><th>Cara bayar</th></tr></thead>
+          <thead><tr><th>Nomor</th><th>Tanggal</th><th>Pelanggan</th><th>PO</th><th>PPN</th><th>Status</th><th style={{ textAlign: "right" }}>Dibayar</th><th>Cara bayar</th><th /></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
@@ -35,9 +36,10 @@ export default async function FakturJual() {
                 <td>{r.status}</td>
                 <td style={{ textAlign: "right" }}>{rupiah(r.paidAmount)}</td>
                 <td>{r.paymentMethod || "-"}</td>
+                <td><ShareButton href={`/akuntansi/cetak/invoice/${r.id}?dari=ops`} /></td>
               </tr>
             ))}
-            {!rows.length && <tr><td colSpan={8} className="muted">Belum ada faktur penjualan.</td></tr>}
+            {!rows.length && <tr><td colSpan={9} className="muted">Belum ada faktur penjualan.</td></tr>}
           </tbody>
         </table>
       </div>

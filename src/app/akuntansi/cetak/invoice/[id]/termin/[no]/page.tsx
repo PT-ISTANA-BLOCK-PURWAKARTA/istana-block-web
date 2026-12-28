@@ -1,5 +1,6 @@
 // Cetak "PENGAJUAN PEMBAYARAN TERMIN KE-N" (A4 tegak, gaya faktur; Utama + Copy) — pemilik 20/12/2026, sama dengan app kirim.
 // Rincian termin sampai yang diajukan; pembayaran dihitung per tanggal pengajuan supaya cetak ulang tetap sama.
+import { ShareButton } from "@/components/team/ShareButton";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/erp/PrintButton";
@@ -122,6 +123,7 @@ export default async function CetakTermin({ params, searchParams }: { params: Pr
       <style>{"@page { size: A4 portrait; margin: 10mm; }"}</style>
       <div className="print-tools no-print"><a href={back} className="btn btn-ghost btn-sm">← Kembali</a>
         <span className="seg"><a href="?" className={`seg-btn${!noKop ? " is-on" : ""}`}>Dengan kop</a><a href="?kop=0" className={`seg-btn${noKop ? " is-on" : ""}`}>Tanpa kop</a></span>
+        <ShareButton />
         <PrintButton label="Cetak / simpan PDF" /></div>
       {page("Utama", false)}
       {page("Copy", true)}

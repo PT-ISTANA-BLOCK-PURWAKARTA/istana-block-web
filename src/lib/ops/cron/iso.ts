@@ -2,6 +2,7 @@
 import * as schema from "../../../db/schema";
 import { normalizeRoles } from "../../roles";
 import { loadIsoAlerts } from "../iso-core";
+import { loadIsoTasks } from "../iso-tasks";
 import { pushToUsers } from "../push";
 import { wibDate } from "../shared/period";
 import { CLEANING_REMINDERS, isWeeklyOff } from "../shared/isoForms";
@@ -63,4 +64,20 @@ export async function remindCleaningChecklist(c: CronContext): Promise<void> {
     url: "/operasional/rekap-iso?tab=form&form=F-IB-17",
     tag: "iso-f-ib-17",
   }, c.budget);
+}
+
+/** 07.00 WIB: ingatkan tiap penanggung jawab soal pekerjaan Form ISO yang sudah lewat target. (H-1 dan hari H lewat pengingat kalender.) */
+export async function remindIsoTasks(c: CronContext): Promise<void> {
+  const wib = new Date(c.now.getTime() + WIB_MS);
+  if (wib.getUTCHours() !== 7 || wib.getUTCMinutes() >= 5) return;
+  const late = (await loadIsoTasks(c.db, wibDate(c.now))).filter((t) => t.late && t.pjId);
+  for (const pjId of new Set(late.map((t) => t.pjId))) {
+    const mine = late.filter((t) => t.pjId === pjId);
+    await pushToUsers(c.db, c.env, [pjId], {
+      title: `${mine.length} pekerjaan Form ISO lewat target`,
+      body: mine.slice(0, 3).map((t) => `${t.judul} (${t.code})`).join("\n"),
+      url: `/operasional/rekap-iso?tab=form&form=${mine[0].code}`,
+      tag: "iso-task-late",
+    }, c.budget);
+  }
 }

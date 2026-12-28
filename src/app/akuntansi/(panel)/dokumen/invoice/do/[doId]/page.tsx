@@ -1,4 +1,5 @@
 // Detail DO toko / material: sisa per barang, ambil barang (surat jalan), pindahkan surat jalan lama, log ambil barang. 10/12/2026.
+import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
@@ -38,6 +39,7 @@ export default async function DetailDo({ params, searchParams }: { params: Promi
       <BackLink href="/akuntansi/dokumen/invoice/do">DO toko / material</BackLink>
       <PageHead title={`${d.number} · ${d.customerName}`} sub={`${d.doDate} · ${d.terms ?? "Tempo"}${d.customerPhone ? ` · ${d.customerPhone}` : ""}${d.address ? ` · ${d.address}` : ""}${d.note ? ` · ${d.note}` : ""}`}>
         <Link href={`/akuntansi/dokumen/invoice/do/${d.id}?ubah=1`} className="btn btn-ghost btn-sm">Ubah</Link>
+        <ShareButton />
         {d.log.length > 0 && <Link href={`/akuntansi/cetak/tagihan-do/${d.id}`} className="btn btn-ghost btn-sm">Cetak tagihan</Link>}
         {d.status !== "aktif" && <ActionButton action={setDeliveryOrderStatus.bind(null, d.id, "aktif")} label="Aktifkan" className="btn btn-ghost btn-sm" />}
         {d.status === "aktif" && <ActionButton action={setDeliveryOrderStatus.bind(null, d.id, "selesai")} label="Tandai selesai" confirmText={`Tandai ${d.number} selesai?`} className="btn btn-ghost btn-sm" />}

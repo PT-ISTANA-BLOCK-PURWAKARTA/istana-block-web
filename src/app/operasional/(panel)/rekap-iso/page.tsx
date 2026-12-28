@@ -16,6 +16,11 @@ import { FORM_BY_CODE, ISO_FORMS, type IsoCode, type IsoValues } from "@/lib/ops
 import { QUALITY_OBJECTIVES } from "@/lib/ops/shared/isoObjectives";
 import { monthsInRange, rangeText } from "@/lib/ops/shared/isoRecap";
 import { can } from "@/lib/roles";
+import { TaskForm } from "@/components/ops/iso/TaskForm";
+import { TasksPanel } from "@/components/ops/iso/TasksPanel";
+import { calendarPeople } from "@/lib/ops/calendar";
+import { loadIsoTasks } from "@/lib/ops/iso-tasks";
+import { MUST_FILL } from "@/lib/ops/shared/isoTasks";
 import "./rekap-iso.css";
 
 export const metadata = { title: "Rekap ISO" };
@@ -44,7 +49,8 @@ export default async function Halaman({ searchParams }: { searchParams: Promise<
   const here = isoUrl(view);
 
   const db = await getDb();
-  const overview = await isoOverview(db, range);
+  const [overview, allTasks] = await Promise.all([isoOverview(db, range), loadIsoTasks(db, today)]);
+  const tasks = allTasks.filter((t) => forms.some((f) => f.code === t.code));
 
   // ---- tab Form F-IB
   let formsTab: React.ReactNode = null;
@@ -81,7 +87,10 @@ export default async function Halaman({ searchParams }: { searchParams: Promise<
 
     const aksi = one(sp.aksi);
     let editor: React.ReactNode = null;
-    if (aksi === "tambah" && form.manual && canInput) {
+    if (aksi === "tugas" && (canInput || isOffice)) {
+      const task = tasks.find((t) => t.id === one(sp.id) && t.code === code);
+      editor = <TaskForm key={`tugas-${task?.id ?? one(sp.judul) ?? ""}`} code={code} task={task} judul={(one(sp.judul) ?? "").slice(0, 120)} people={await calendarPeople(db)} today={today} back={here} />;
+    } else if (aksi === "tambah" && form.manual && canInput) {
       const saran = suggestions.find((s) => s.from === one(sp.saran));
       editor = <IsoRecordForm key={`tambah-${saran?.from ?? ""}`} code={code} mode="tambah" initial={saran?.values ?? {}} from={saran?.from} userName={user.name} today={today} back={here} cancelHref={here} office={isOffice} />;
     } else if (aksi === "ubah" && form.manual && canInput) {
@@ -104,7 +113,7 @@ export default async function Halaman({ searchParams }: { searchParams: Promise<
       {byFilter}
       <FormsTab roles={user.roles}
         view={view} forms={forms} counts={overview.counts} form={form} rows={rows} nextOffset={page.nextOffset}
-        canInput={canInput} isOffice={isOffice} userId={user.id} userName={user.name} today={today} suggestions={suggestions} editor={editor}
+        canInput={canInput} isOffice={isOffice} userId={user.id} userName={user.name} today={today} suggestions={suggestions} tasks={tasks} editor={editor}
       />
       </>
     );
@@ -162,7 +171,7 @@ export default async function Halaman({ searchParams }: { searchParams: Promise<
         ))}
       </nav>
 
-      {tab === "ringkasan" && <SummaryTab overview={overview} range={range} visible={forms.map((f) => f.code)} />}
+      {tab === "ringkasan" && <SummaryTab overview={overview} range={range} visible={forms.map((f) => f.code)} tasks={<TasksPanel tasks={tasks} range={range} userId={user.id} isOffice={isOffice} canManage={false} empty={forms.map((f) => f.code).filter((c) => MUST_FILL[c] && !overview.counts[c])} />} />}
       {objectivesTab}
       {formsTab}
 
