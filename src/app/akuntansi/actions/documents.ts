@@ -20,13 +20,14 @@ import { findCustomerByPhone, normPhone } from "@/lib/ops/orders";
 import { hidePrices } from "@/lib/ops/shared/prices";
 import { isDate, parseQty, parseRupiah } from "@/lib/erp/util";
 import { LAST_MANUAL_QUOTATION_SEQ as LAST_MANUAL_SEQ, quotationNumber } from "@/lib/erp/quotation";
-import { EIB_BANK, invoiceNumber, invoiceTotals, issuerOf, lineAmount, LAST_MANUAL_INVOICE_SEQ, paymentsOf, type InvoiceLine, type InvoicePayment } from "@/lib/erp/salesInvoice";
+import { EIB_BANK, invoiceTotals, lineAmount, paymentsOf, type InvoiceLine, type InvoicePayment } from "@/lib/erp/salesInvoice";
 import { parseSetName } from "@/lib/erp/uditchSet";
 import { syncUditchIncome } from "@/lib/ops/uditchIncome";
 import { LEDGER_START, syncAllInvoiceLedger, syncInvoiceLedger, syncLedgerForShipping } from "@/lib/erp/invoiceLedger";
 import { isServiceName } from "@/lib/erp/services";
 import { shippedBefore } from "@/lib/erp/deliveryApproval";
 import { invoiceShipping } from "@/lib/erp/invoiceTrips";
+import { assertNumberFree, nextInvoiceNumber } from "@/lib/erp/invoiceNumbering";
 import { terminRows, type InvoiceTermin } from "@/lib/erp/termin";
 import { parseDeliveryMode, PICKUP_TAG, RENTAL_TAG } from "@/lib/erp/deliveryMode";
 
@@ -186,8 +187,7 @@ export async function saveSalesInvoice(_prev: FormState, form: FormData): Promis
     // Nomor boleh diisi sendiri (mis. disamakan dengan faktur Zahir); harus unik.
     const custom = s("number")?.toUpperCase();
     if (custom) {
-      const taken = await db.get<{ id: string }>(sql`select id from ops_sales_invoices where number = ${custom} limit 1`);
-      if (taken && taken.id !== id) throw new UserError(`Nomor ${custom} sudah dipakai invoice lain.`);
+      await assertNumberFree(db, custom, id);
     }
     if (id) {
       await db.update(schema.salesInvoices).set({ ...values, ...(custom ? { number: custom } : {}) }).where(eq(schema.salesInvoices.id, id));
@@ -195,11 +195,11 @@ export async function saveSalesInvoice(_prev: FormState, form: FormData): Promis
       await logActivity(me, { action: "keuangan.invoice.ubah", label: "Mengubah invoice", summary: custom ?? id });
       return { id };
     }
-    const m = await db.get<{ s: number }>(sql`select coalesce(max(seq), 0) s from ops_sales_invoices where issuer = ${issuer} and number like ${`${issuerOf(issuer).prefix}%`}`);
-    const seq = Math.max(issuer === "ib" ? LAST_MANUAL_INVOICE_SEQ : 0, Number(m?.s ?? 0)) + 1;
+    // Melanjutkan nomor tertinggi di web dan app kirim, supaya dua invoice tidak bernomor sama.
+    const next = custom ? { seq: 0, number: custom } : await nextInvoiceNumber(db, issuer);
     const newId = crypto.randomUUID();
-    const number = custom ?? invoiceNumber(seq, issuer);
-    await db.insert(schema.salesInvoices).values({ id: newId, issuer, seq: custom ? 0 : seq, number, shipments: [], status: "draft", ...values, createdBy: me.id, createdByName: me.name });
+    const number = next.number;
+    await db.insert(schema.salesInvoices).values({ id: newId, issuer, seq: next.seq, number, shipments: [], status: "draft", ...values, createdBy: me.id, createdByName: me.name });
     await syncBooks(db, newId, issuer, me.id);
     await logActivity(me, { action: "keuangan.invoice.buat", label: "Membuat invoice", summary: number });
     return { id: newId };

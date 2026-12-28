@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { SalesInvoiceForm } from "@/components/erp/SalesInvoiceForm";
 import { getDb, schema } from "@/db";
 import { requireAnak } from "@/lib/auth";
-import { EIB_BANK, invoiceNumber, wibDay, type InvoiceFormValue, type InvoiceLine } from "@/lib/erp/salesInvoice";
+import { nextInvoiceHint } from "@/lib/erp/invoiceNumbering";
+import { EIB_BANK, wibDay, type InvoiceFormValue, type InvoiceLine } from "@/lib/erp/salesInvoice";
 import { documentSigners } from "@/lib/erp/signers";
 import { today } from "@/lib/erp/util";
 import { can } from "@/lib/roles";
@@ -20,10 +21,10 @@ export default async function InvoiceAngkutanBaru({ searchParams }: { searchPara
   const db = await getDb();
   const inv = sp.id ? await db.query.salesInvoices.findFirst({ where: eq(schema.salesInvoices.id, sp.id) }) : undefined;
   if (sp.id && (!inv || inv.issuer !== "eib")) notFound();
-  const [signers, pic, m] = await Promise.all([
+  const [signers, pic, hint] = await Promise.all([
     documentSigners(db),
     db.get<{ id: number; name: string; signature_key: string | null }>(sql`select id, name, signature_key from users where roles like '%"ekspedisi"%' order by id limit 1`),
-    db.get<{ s: number }>(sql`select coalesce(max(seq), 0) s from ops_sales_invoices where issuer = 'eib'`),
+    nextInvoiceHint(db, "eib"),
   ]);
   const allSigners = pic && !signers.some((s) => s.id === pic.id) ? [{ id: pic.id, name: pic.name, title: "PIC Kendaraan", hasSignature: Boolean(pic.signature_key) }, ...signers] : signers;
   const initial: InvoiceFormValue = inv
@@ -43,7 +44,7 @@ export default async function InvoiceAngkutanBaru({ searchParams }: { searchPara
       };
   return (
     <ZahirPage title={inv ? `Ubah ${inv.number}` : "Invoice angkutan baru"} sub="Ekspedisi Istana Block" hub={inv ? `/anak-usaha/invoice-angkutan/${inv.id}` : "/anak-usaha/invoice-angkutan"}>
-      <SalesInvoiceForm initial={initial} signers={allSigners} products={["Ongkos kirim", "Jasa angkut", "Sewa truk", "Sewa crane", "Jasa bongkar"]} nextNumber={{ eib: invoiceNumber(Number(m?.s ?? 0) + 1, "eib") }} issuers={[{ key: "eib", label: "Ekspedisi Istana Block" }]} />
+      <SalesInvoiceForm initial={initial} signers={allSigners} products={["Ongkos kirim", "Jasa angkut", "Sewa truk", "Sewa crane", "Jasa bongkar"]} nextNumber={{ eib: hint }} issuers={[{ key: "eib", label: "Ekspedisi Istana Block" }]} />
     </ZahirPage>
   );
 }
