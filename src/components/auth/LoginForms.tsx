@@ -47,7 +47,7 @@ export function PinLoginForm({ module, next }: { module: ModuleKey; next: string
         <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0812 3456 7890" required autoFocus />
       </div>
       <div className="field">
-        <label htmlFor="pin">PIN 6 angka</label>
+        <label htmlFor="pin">PIN (4–6 angka)</label>
         <div className="pin-wrap">
           <input
             id="pin"
@@ -56,8 +56,8 @@ export function PinLoginForm({ module, next }: { module: ModuleKey; next: string
             type={show ? "text" : "password"}
             inputMode="numeric"
             autoComplete="current-password"
-            pattern="\d{6}"
-            minLength={6}
+            pattern="\d{4,6}"
+            minLength={4}
             maxLength={6}
             required
             onInput={(e) => (e.currentTarget.value = e.currentTarget.value.replace(/\D/g, "").slice(0, 6))}

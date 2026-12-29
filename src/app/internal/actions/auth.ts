@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { eq, sql } from "drizzle-orm";
 import { getDb, getEnv, schema } from "@/db";
 import { escapeLike, isValidLoginId, normalizeLoginId } from "@/lib/login-id";
-import { verifyPassword } from "@/lib/password";
+import { hashPassword, isLegacyHash, verifyPassword } from "@/lib/password";
 import { canOpen, effectiveRoles, MODULES, moduleHome, moduleOf, normalizePhone, normalizeRoles, safeNext, type ModuleKey } from "@/lib/roles";
 import { SESSION_COOKIE, cookieOptions, signSession } from "@/lib/session";
 
@@ -101,12 +101,12 @@ export async function loginEmail(module: ModuleKey, _prev: LoginState, form: For
   redirect(dest);
 }
 
-/** Masuk aplikasi Operasional (gudang, staf lapangan) atau Sopir dengan nomor HP + PIN 6 digit. */
+/** Masuk aplikasi Operasional (gudang, staf lapangan) atau Sopir dengan nomor HP + PIN. PIN baru selalu 6 angka; PIN lama dari app kirim boleh 4–6 angka. */
 export async function loginPin(module: ModuleKey, _prev: LoginState, form: FormData): Promise<LoginState> {
   const phone = normalizePhone(form.get("phone"));
   const pin = String(form.get("pin") ?? "").trim();
   if (!phone) return { error: "Nomor HP tidak valid. Contoh: 0812 3456 7890." };
-  if (!/^\d{6}$/.test(pin)) return { error: "PIN terdiri dari 6 angka." };
+  if (!/^\d{4,6}$/.test(pin)) return { error: "PIN terdiri dari 4–6 angka." };
 
   const db = await getDb();
   const now = Math.floor(Date.now() / 1000);
@@ -128,6 +128,10 @@ export async function loginPin(module: ModuleKey, _prev: LoginState, form: FormD
   if (!target) return { error: "Akun ini belum diberi peran operasional, gudang, atau sopir. Minta pemilik mengatur perannya." };
 
   await db.delete(schema.loginAttempts).where(eq(schema.loginAttempts.key, accKey));
+  // PIN format lama disimpan ulang dengan format sekarang; updatedAt tetap supaya sesi lain tidak ikut keluar.
+  if (user.pinHash && isLegacyHash(user.pinHash)) {
+    await db.update(schema.users).set({ pinHash: await hashPassword(pin), updatedAt: user.updatedAt }).where(eq(schema.users.id, user.id));
+  }
   try {
     await startSession(user.id, "pin");
   } catch {

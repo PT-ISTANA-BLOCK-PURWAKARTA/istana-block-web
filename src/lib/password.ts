@@ -25,7 +25,22 @@ export async function hashPassword(password: string) {
   return `pbkdf2$${ITERATIONS}$${toB64(salt)}$${toB64(bits)}`;
 }
 
+/** PIN sopir dari aplikasi paling lama: "<salt hex>:<scrypt hex>" (N=16384, r=8, p=1, 32 byte; salt dipakai sebagai teks). */
+const LEGACY_SCRYPT = /^([0-9a-f]{32}):([0-9a-f]{64})$/;
+
+export function isLegacyHash(stored: string) {
+  return LEGACY_SCRYPT.test(stored);
+}
+
+async function verifyLegacy(password: string, stored: string) {
+  const [, salt, hex] = stored.match(LEGACY_SCRYPT)!;
+  const { scrypt, timingSafeEqual } = await import("node:crypto");
+  const actual = await new Promise<Uint8Array>((resolve, reject) => scrypt(password, salt, 32, (e, key) => (e ? reject(e) : resolve(new Uint8Array(key)))));
+  return timingSafeEqual(actual, Uint8Array.from(hex.match(/../g)!, (h) => parseInt(h, 16)));
+}
+
 export async function verifyPassword(password: string, stored: string) {
+  if (isLegacyHash(stored)) return verifyLegacy(password, stored);
   const [scheme, iter, saltB64, hashB64] = stored.split("$");
   if (scheme !== "pbkdf2" || !iter || !saltB64 || !hashB64) return false;
   const bits = new Uint8Array(await derive(password, fromB64(saltB64), Number(iter)));
