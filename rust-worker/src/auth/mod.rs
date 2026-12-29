@@ -245,8 +245,9 @@ pub async fn login_pin(
         return Err("Nomor HP tidak valid. Contoh: 0812 3456 7890.".to_string());
     };
     let pin = pin_raw.trim();
-    if pin.len() != 6 || !pin.chars().all(|c| c.is_ascii_digit()) {
-        return Err("PIN terdiri dari 6 angka.".to_string());
+    // PIN baru selalu 6 angka; PIN lama dari app kirim boleh 4–6 angka.
+    if !(4..=6).contains(&pin.len()) || !pin.chars().all(|c| c.is_ascii_digit()) {
+        return Err("PIN terdiri dari 4–6 angka.".to_string());
     }
 
     let now = crypto::now_unix_secs();
@@ -291,6 +292,15 @@ pub async fn login_pin(
     };
 
     clear_attempt(db, &acc_key).await;
+    // PIN format lama disimpan ulang dengan format sekarang; updated_at tetap supaya sesi lain tidak ikut keluar.
+    // Gagal menyimpan tidak menggagalkan login: format lama tetap terbaca lain kali.
+    if user.pin_hash.as_deref().is_some_and(crypto::is_legacy_hash) {
+        if let Ok(new_hash) = crypto::hash_password(pin).await {
+            if let Ok(stmt) = db.prepare("UPDATE users SET pin_hash = ?1 WHERE id = ?2").bind(&[jstr(&new_hash), ji64(user.id)]) {
+                let _ = stmt.run().await;
+            }
+        }
+    }
     let secret = auth_secret(env)?;
     let token = crypto::sign_session(&user.id.to_string(), Via::Pin, &secret, now)?;
     let dest = if target == ModuleKey::Sopir {

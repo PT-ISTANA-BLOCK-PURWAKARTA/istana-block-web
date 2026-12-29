@@ -34,10 +34,10 @@ pub fn render_account(me: &CurrentUser, ok: Option<&str>, err: Option<&str>) -> 
                 @if me.via == Via::Pin {
                     form method="post" action="/sopir/akun/pin" class="form-section" data-submit-lock {
                         h2 { "Ganti PIN" }
-                        p class="small muted" { "PIN 6 angka. Hindari tanggal lahir, angka sama semua, atau angka berurutan." }
+                        p class="small muted" { "PIN baru 6 angka. Hindari tanggal lahir, angka sama semua, atau angka berurutan." }
                         div class="field" {
                             label for="pin-cur" { "PIN saat ini" }
-                            input id="pin-cur" name="current" type="password" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" class="pin-input pin-sm" autocomplete="current-password" data-pin required;
+                            input id="pin-cur" name="current" type="password" inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6" class="pin-input pin-sm" autocomplete="current-password" data-pin required;
                         }
                         div class="form-grid" {
                             div class="field" {

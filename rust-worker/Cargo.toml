@@ -17,6 +17,7 @@ base64 = "0.22"
 hmac = "0.12"
 sha2 = "0.10"
 pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+scrypt = { version = "0.11", default-features = false }
 subtle = "2"
 getrandom = { version = "0.2", features = ["js"] }
 percent-encoding = "2"

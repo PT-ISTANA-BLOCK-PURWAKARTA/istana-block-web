@@ -58,9 +58,9 @@ pub fn render_login(d: &LoginPageData<'_>) -> Markup {
                             input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" value=(d.phone_val) required autofocus[!is_email];
                         }
                         div class="field" {
-                            label for="pin" { "PIN 6 angka" }
+                            label for="pin" { "PIN (4–6 angka)" }
                             div class="pin-wrap" {
-                                input id="pin" name="pin" class="pin-input" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{6}" minlength="6" maxlength="6" data-pin required;
+                                input id="pin" name="pin" class="pin-input" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4,6}" minlength="4" maxlength="6" data-pin required;
                                 button type="button" class="pin-toggle" data-toggle-secret="pin" aria-pressed="false" { "Lihat" }
                             }
                         }

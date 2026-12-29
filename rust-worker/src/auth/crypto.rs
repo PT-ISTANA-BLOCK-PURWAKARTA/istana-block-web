@@ -114,7 +114,28 @@ pub async fn hash_password(password: &str) -> Result<String, String> {
     ))
 }
 
+/// PIN sopir dari aplikasi paling lama: `<salt hex>:<scrypt hex>` (N=16384, r=8, p=1, 32 byte; salt dipakai sebagai teks).
+/// Paritas dengan `isLegacyHash` di `src/lib/password.ts`.
+pub fn is_legacy_hash(stored: &str) -> bool {
+    let hex = |s: &str| s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+    matches!(stored.split_once(':'), Some((s, h)) if s.len() == 32 && h.len() == 64 && hex(s) && hex(h))
+}
+
+fn verify_legacy(password: &str, stored: &str) -> bool {
+    let Some((salt, hash_hex)) = stored.split_once(':') else { return false };
+    let Ok(params) = scrypt::Params::new(14, 8, 1, 32) else { return false };
+    let mut out = [0u8; 32];
+    if scrypt::scrypt(password.as_bytes(), salt.as_bytes(), &params, &mut out).is_err() {
+        return false;
+    }
+    let actual: String = out.iter().map(|b| format!("{b:02x}")).collect();
+    bool::from(actual.as_bytes().ct_eq(hash_hex.as_bytes()))
+}
+
 pub async fn verify_password(password: &str, stored: &str) -> bool {
+    if is_legacy_hash(stored) {
+        return verify_legacy(password, stored);
+    }
     let parts: Vec<&str> = stored.split('$').collect();
     if parts.len() != 4 || parts[0] != "pbkdf2" {
         return false;
@@ -253,6 +274,19 @@ mod tests {
         assert!(block_on(verify_password("849271", &hash)));
         assert!(!block_on(verify_password("849272", &hash)));
         assert!(!block_on(verify_password("849271", "invalid")));
+    }
+
+    #[test]
+    fn test_pin_lama_app_kirim() {
+        // Dibuat dengan Node.js crypto.scryptSync (format aplikasi lama) dan pbkdf2 20.000 iterasi (app kirim).
+        let lama = "00112233445566778899aabbccddeeff:c2a0b75df4c6cfcf4f1a2853268494eb6e8a984957f272eed875cd83c4f0c94c";
+        assert!(is_legacy_hash(lama));
+        assert!(block_on(verify_password("48271", lama)));
+        assert!(!block_on(verify_password("48272", lama)));
+        let kirim = "pbkdf2$20000$AQIDBAUGBwgJCgsMDQ4PEA==$H2LwHpQhc6bKjj2VuMQXpi0QtA+od4XLre+/owNCsRQ=";
+        assert!(!is_legacy_hash(kirim));
+        assert!(block_on(verify_password("4827", kirim)));
+        assert!(!block_on(verify_password("48270", kirim)));
     }
 
     #[test]
