@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { count, desc, eq } from "drizzle-orm";
 import { Suspense } from "react";
+import { SiteCompare } from "@/components/admin/SiteCompare";
 import { SiteVisits, VISIT_RANGES } from "@/components/admin/SiteVisits";
 import { getDb, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth";
@@ -25,6 +26,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <>
       <div className="admin-head"><div><h1>Halo, {me.name}</h1><p className="muted">Kelola produk, harga, artikel, dan informasi situs dari sini.</p></div></div>
       <Suspense key={days} fallback={<div className="admin-card sv muted">Menghitung pengunjung…</div>}><SiteVisits days={days} /></Suspense>
+      <Suspense fallback={<div className="admin-card sv muted">Menghitung perbandingan…</div>}><SiteCompare /></Suspense>
       <div className="stat-grid" style={{ marginBottom: 24 }}>
         <div className="stat"><b>{p.n}</b>produk <span className="muted small">({pp.n} tayang)</span></div>
         <div className="stat"><b>{a.n}</b>artikel <span className="muted small">({ap.n} terbit)</span></div>

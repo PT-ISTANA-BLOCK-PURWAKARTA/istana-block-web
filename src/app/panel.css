@@ -1922,6 +1922,23 @@ button.inv-ship-btn { cursor: pointer; font-family: inherit; line-height: inheri
 .sv-tables th:not(:first-child) { width: 84px; }
 .sv-tables td { padding: 7px 0; border-bottom: 1px solid var(--p-line, #e2e5ec); overflow-wrap: anywhere; }
 .sv-tables .num { text-align: right; font-variant-numeric: tabular-nums; }
+.sc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; margin: 4px 0 14px; align-items: start; }
+.sc-card { min-width: 0; padding: 14px 16px; border: 1px solid var(--p-line, #e2e5ec); border-radius: var(--p-radius-sm, 10px); }
+.sc-card h3 { margin: 0 0 2px; font-size: 16px; }
+.sc-card p { margin: 0 0 8px; }
+.sc-card table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.sc-card th, .sc-card td { padding: 6px 0 6px 8px; border-bottom: 1px solid var(--p-line, #e2e5ec); background: none; text-align: left; }
+.sc-card :is(th, td):first-child { padding-left: 0; }
+.sc-card thead th { font-size: 12px; font-weight: 600; color: var(--p-muted, #5c677d); vertical-align: bottom; }
+.sc-card th { white-space: normal; }
+.sc-card tbody th { font-weight: 400; }
+.sc-card tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.sc-card .num { text-align: right; font-variant-numeric: tabular-nums; }
+.sc-card td.num { white-space: nowrap; }
+.sc-card .sc-note { margin: 10px 0 0; font-size: 12.5px; color: var(--p-muted, #5c677d); }
+.sc-card details { margin-top: 10px; font-size: 14px; }
+.sc-card summary { cursor: pointer; font-weight: 600; color: var(--biru); padding: 4px 0; }
+.sc-dl { display: inline-flex; align-items: center; gap: 10px; }
 
 /* Tautan Pesan tim + angka belum dibaca (menu panel, sopir, portal) */
 .tb-link, .tb-link:hover { position: relative; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
