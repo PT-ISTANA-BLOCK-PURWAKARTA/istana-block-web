@@ -1,32 +1,40 @@
 "use client";
 
-// Pilih barang dengan tombol seperti input Hasil Produksi: kategori → ukuran / tipe → warna → mutu (K-300 / K-350 / K-400 / K-450 / Grade B / Reject).
+// Pilih barang dengan tombol seperti input Hasil Produksi: kategori → ukuran / tipe → warna → mutu (K-300 / K-350 / K-400 / K-450). Grade B, Reject, Jasa = kategori sendiri.
 // Pemilik 21–22/12/2026: "untuk cara input barang di invoice samakan dengan input produksi" + "untuk do, sistem input barang nya seperti buat invoice"
 // — sama dengan app kirim. Kotak cari (Select) tetap ada di bawahnya untuk mencari cepat.
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 
 export type PickOption = { value: string; name: string; category?: string; parts?: string[] };
 
-/** Kategori tombol dari nama barang. */
+/** Urutan tombol kategori, sama dengan app kirim (29/12/2026); yang tidak terdaftar di akhir. */
+export const CATEGORY_ORDER = ["Buis Beton", "Genteng Beton", "Grass Block", "Greffel", "Kanstin", "Paving", "Tutup Buis Beton", "Tutup U-Ditch", "U-Ditch", "Set U-Ditch", "Jasa & ongkos", "Grade B", "Reject"];
+const rank = (category: string) => { const i = CATEGORY_ORDER.indexOf(category); return i < 0 ? CATEGORY_ORDER.length : i; };
+const VARIANT = /\s*\((Grade B|Reject)\)$/i;
+
+/** Kategori tombol dari nama barang. Grade B & Reject punya kategori sendiri. */
 export function pickCategory(name: string): string {
   const n = name.trim().toLowerCase();
+  if (n.endsWith("(grade b)")) return "Grade B";
+  if (n.endsWith("(reject)")) return "Reject";
   if (n.startsWith("set ")) return "Set U-Ditch";
   if (n.startsWith("paving")) return "Paving";
-  if (n.startsWith("genteng")) return "Genteng";
-  if (/^(tutup )?u-?ditch/.test(n)) return "U-Ditch & tutup";
-  if (/^(tutup )?buis|^greffel/.test(n)) return "Buis & greffel";
+  if (n.startsWith("genteng")) return "Genteng Beton";
+  if (/^tutup u-?ditch/.test(n)) return "Tutup U-Ditch";
+  if (/^u-?ditch/.test(n)) return "U-Ditch";
+  if (n.startsWith("tutup buis")) return "Tutup Buis Beton";
+  if (n.startsWith("buis")) return "Buis Beton";
+  if (n.startsWith("greffel")) return "Greffel";
   if (/^(ks |kanstin|s \(tali|stopper)/.test(n)) return "Kanstin";
   if (n.startsWith("grass")) return "Grass Block";
   return "Lainnya";
 }
 
-/** Tingkat tombol dari nama: bagian " · ", mutu (Grade B / Reject) dipisah; paving tanpa mutu = K-350. */
+/** Tingkat tombol dari nama: bagian " · "; paving tanpa mutu = K-350. Tanda Grade B / Reject sudah jadi kategorinya. */
 export function pickParts(name: string): string[] {
-  const parts = name.split(" · ").map((p) => p.trim()).filter(Boolean);
+  const parts = name.replace(VARIANT, "").split(" · ").map((p) => p.trim()).filter(Boolean);
   const last = parts.at(-1) ?? "";
-  const grade = last.match(/^(.*?)\s*\((Grade B|Reject)\)$/i);
-  if (grade) { parts[parts.length - 1] = grade[1]; parts.push(grade[2]); }
-  else if (/^paving/i.test(name) && parts.length > 1 && !/^k-?\s*\d{3}$/i.test(last)) parts.push("K-350");
+  if (!VARIANT.test(name) && /^paving/i.test(name) && parts.length > 1 && !/^k-?\s*\d{3}$/i.test(last)) parts.push("K-350");
   return parts;
 }
 
@@ -46,7 +54,7 @@ export function ItemButtonPicker({ options, value, onChange, manual, onManual, m
     if (category !== current.cat || !path.every((p, i) => current.segs[i] === p)) { setCategory(current.cat); setPath(current.segs.slice(0, -1)); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
-  const categories = useMemo(() => [...new Set(full.map((o) => o.cat))], [full]);
+  const categories = useMemo(() => [...new Set(full.map((o) => o.cat))].sort((a, b) => rank(a) - rank(b)), [full]);
   const inCategory = full.filter((o) => o.cat === category);
   const matching = inCategory.filter((o) => path.every((p, i) => o.segs[i] === p));
   const level = path.length;
@@ -63,7 +71,7 @@ export function ItemButtonPicker({ options, value, onChange, manual, onManual, m
   };
 
   return (
-    <div style={{ display: "grid", gap: 6, border: "1px solid #e2e8f0", background: "#f8fafc", borderRadius: 10, padding: 8, minWidth: 340 }}>
+    <div style={{ display: "grid", gap: 6, border: "1px solid #e2e8f0", background: "#f8fafc", borderRadius: 10, padding: 8, minWidth: "min(340px, calc(100vw - 110px))" }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
         {categories.map((c) => <button key={c} type="button" style={btn(category === c, true)} onClick={() => { setCategory(c); setPath([]); }}>{c}</button>)}
         {onManual && <button type="button" style={{ ...btn(Boolean(manual), true, true), ...(manual ? { borderColor: "#d97706", background: "#fffbeb", color: "#92400e" } : {}) }} onClick={() => { setCategory(""); setPath([]); onManual(); }}>{manualLabel}</button>}

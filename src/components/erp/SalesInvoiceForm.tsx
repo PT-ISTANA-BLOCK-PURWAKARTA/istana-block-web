@@ -68,7 +68,7 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
   ];
   // Tombol pilih barang (22/12/2026, sama dengan app kirim): kategori → ukuran / tipe → warna → mutu.
   const buttonOptions: PickOption[] = pickOptions.filter((o) => o.value !== MANUAL).map((o) => {
-    if (o.value.startsWith(SERVICE_PREFIX)) return { value: o.value, name: o.label, category: "Jasa", parts: [o.label] };
+    if (o.value.startsWith(SERVICE_PREFIX)) return { value: o.value, name: o.label, category: "Jasa & ongkos", parts: [o.label] };
     const set = parseSetName(o.value);
     if (set) return { value: o.value, name: o.value, category: "Set U-Ditch", parts: [set.uditch, `Cover ${set.grade}`] };
     return { value: o.value, name: o.value };
