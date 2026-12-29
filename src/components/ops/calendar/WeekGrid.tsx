@@ -2,17 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { occursOn, wibKey, wibTime, type EventView } from "./common";
-import { DAY_MIN, isMultiDay, layoutDay, snap, toTime, type Block } from "./schedule";
+import { DAY_MIN, isMultiDay, layoutDay, resizeEnd, snap, toMin, toTime, type Block } from "./schedule";
 
 const HOUR = 48; // px per jam (sama dengan --h di kalender.css)
 const PX = HOUR / 60;
 const WD = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
 type Range = { day: string; start: number; end: number };
-type Drag = Range & { event: EventView | null; grab: number; x: number; y: number; moved: boolean };
-export type Move = Range & { event: EventView };
+type Drag = Range & { event: EventView | null; grab: number; x: number; y: number; moved: boolean; resize?: boolean };
+/** resize = hanya jam selesainya yang berubah. */
+export type Move = Range & { event: EventView; resize?: boolean };
 
-/** Kolom jam per hari. Mouse: tarik di tempat kosong = buat acara, tarik acara = pindah jadwal. Sentuh: ketuk saja, supaya layar tetap bisa digeser. */
+/** Kolom jam per hari. Mouse: tarik di tempat kosong = buat acara, tarik acara = pindah jadwal, tarik tepi bawah = ubah jam selesai. Sentuh: ketuk saja, supaya layar tetap bisa digeser. */
 export function WeekGrid({ days, selected, today, events, canEdit, pending, onSelect, onOpen, onCreate, onMove }: {
   days: string[]; selected: string; today: string; events: EventView[]; canEdit: boolean; pending: Move | null;
   onSelect: (day: string) => void; onOpen: (id: string) => void; onCreate: (r: Range) => void; onMove: (m: Move) => void;
@@ -63,11 +64,19 @@ export function WeekGrid({ days, selected, today, events, canEdit, pending, onSe
       ? { event: block.event, day, start: block.start, end: block.end, grab: at - block.start, x: e.clientX, y: e.clientY, moved: false }
       : { event: null, day, start: Math.min(start, DAY_MIN - 60), end: Math.min(start + 60, DAY_MIN), grab: 0, x: e.clientX, y: e.clientY, moved: false });
   }
+  function downEdge(e: RPointerEvent<HTMLElement>, day: string, block: Block<EventView>) {
+    if (e.pointerType !== "mouse" || e.button !== 0) return; // sentuh: diteruskan sebagai ketukan biasa
+    mouse.current = true;
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    put({ event: block.event, day, start: toMin(wibTime(block.event.startAt)), end: block.end, grab: 0, x: e.clientX, y: e.clientY, moved: false, resize: true });
+  }
   function move(e: RPointerEvent<HTMLElement>) {
     const d = dragRef.current;
     if (!d) return;
     if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
-    if (d.event) {
+    if (d.resize) put({ ...d, end: resizeEnd(d.start, minAt(d.day, e.clientY)), moved: true });
+    else if (d.event) {
       const day = dayAt(e.clientX, d.day);
       const len = d.end - d.start;
       const start = Math.min(DAY_MIN - len, Math.max(0, snap(minAt(day, e.clientY) - d.grab)));
@@ -83,7 +92,10 @@ export function WeekGrid({ days, selected, today, events, canEdit, pending, onSe
     put(null);
     if (!d.event) onCreate({ day: d.day, start: d.start, end: d.end });
     else if (!d.moved) onOpen(d.event.id);
-    else if (d.day !== wibKey(d.event.startAt) || toTime(d.start) !== wibTime(d.event.startAt)) onMove({ event: d.event, day: d.day, start: d.start, end: d.end });
+    else if (d.resize) {
+      const old = d.event.endAt ? wibTime(d.event.endAt) : null;
+      if (toTime(d.end) !== old) onMove({ event: d.event, day: d.day, start: d.start, end: d.end, resize: true });
+    } else if (d.day !== wibKey(d.event.startAt) || toTime(d.start) !== wibTime(d.event.startAt)) onMove({ event: d.event, day: d.day, start: d.start, end: d.end });
   }
   const handlers = { onPointerMove: move, onPointerUp: up, onPointerCancel: () => put(null) };
 
@@ -137,6 +149,7 @@ export function WeekGrid({ days, selected, today, events, canEdit, pending, onSe
               >
                 <b>{b.event.title}</b>
                 <span>{wibTime(b.event.startAt)}{b.event.endAt ? `–${wibTime(b.event.endAt)}` : ""}{b.event.location ? ` · ${b.event.location}` : ""}</span>
+                {canEdit && toMin(wibTime(b.event.startAt)) <= DAY_MIN - 30 && <i className="cw-edge" onPointerDown={(e) => downEdge(e, d, b)} />}
               </button>
             ))}
             {ghost?.day === d && (

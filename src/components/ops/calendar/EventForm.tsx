@@ -10,7 +10,7 @@ import { REMINDER_OPTIONS, TYPE_LABEL, wibKey, wibTime, type CalType, type Event
 
 const TYPES: CalType[] = ["rapat", "training", "lainnya"];
 
-/** Form acara. Baru: boleh berulang. Ubah: hanya satu acara ini. */
+/** Form acara. Baru: boleh berulang. Ubah: satu acara ini, atau (acara berulang) semua berikutnya juga. */
 export function EventForm({ people, event, date: initialDate, startTime = "09:00", endTime = "10:00" }: { people: Person[]; event?: EventView; date: string; startTime?: string; endTime?: string }) {
   const [date, setDate] = useState(event ? wibKey(event.startAt) : initialDate);
   const [endDate, setEndDate] = useState(event?.endAt ? wibKey(event.endAt) : initialDate);
@@ -89,7 +89,16 @@ export function EventForm({ people, event, date: initialDate, startTime = "09:00
             )}
           </>
         )}
-        {event?.seriesId && <p className="small muted">Acara ini bagian dari jadwal berulang. Perubahan hanya berlaku untuk tanggal ini.</p>}
+        {event?.seriesId && (
+          <>
+            <h2>Terapkan ke</h2>
+            <div className="cal-seg" role="radiogroup" aria-label="Terapkan perubahan ke">
+              <label><input type="radio" name="scope" value="one" defaultChecked />Hanya acara ini</label>
+              <label><input type="radio" name="scope" value="next" />Acara ini & semua berikutnya</label>
+            </div>
+            <p className="small muted">Acara yang sudah lewat tidak ikut berubah. Bila tanggalnya digeser, acara berikutnya bergeser sebanyak hari yang sama.</p>
+          </>
+        )}
       </div>
 
       <div className="form-actions">

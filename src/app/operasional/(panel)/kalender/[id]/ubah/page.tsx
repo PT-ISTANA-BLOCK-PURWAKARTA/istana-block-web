@@ -23,7 +23,7 @@ export default async function UbahAcara({ params }: { params: Promise<{ id: stri
   return (
     <>
       <BackLink href={`/operasional/kalender?acara=${event.id}&bulan=${wibKey(event.startAt).slice(0, 7)}`}>Kalender</BackLink>
-      <PageHead title="Ubah acara" sub={event.seriesId ? "Bagian dari jadwal berulang: perubahan hanya berlaku untuk tanggal ini." : undefined} />
+      <PageHead title="Ubah acara" sub={event.seriesId ? "Bagian dari jadwal berulang: pilih di bawah, hanya acara ini atau semua berikutnya." : undefined} />
       <EventForm people={all} event={event} date={wibKey(event.startAt)} />
     </>
   );

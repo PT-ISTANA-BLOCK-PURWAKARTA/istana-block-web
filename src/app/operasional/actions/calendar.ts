@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq, inArray, isNull, notInArray } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
+import { shiftWith } from "@/components/ops/calendar/schedule";
 import { getDb, schema } from "@/db";
 import { calendarTypes, type CalendarAttendee, type CalendarFile, type CalendarType } from "@/db/erp";
 import { requirePermWrite } from "@/lib/auth";
@@ -59,6 +60,21 @@ function reminderRows(eventId: string, startAt: Date, minutes: number[]) {
     .filter((r) => r.remindAt.getTime() > now);
 }
 
+/** Jadwal baru banyak acara dalam SATU perintah (seri bisa 52 acara; jumlah perintah D1 per permintaan dibatasi). `fields` = isian yang sama untuk semua. */
+function rescheduleMany(db: Awaited<ReturnType<typeof getDb>>, moved: { id: string; startAt: Date; endAt: Date | null }[], fields: Partial<typeof calendarEvents.$inferInsert> = {}) {
+  if (!moved.length) return [];
+  const list = JSON.stringify(moved.map((e) => ({ id: e.id, s: e.startAt.getTime() / 1000, e: e.endAt ? e.endAt.getTime() / 1000 : null })));
+  const pick = (path: "$.s" | "$.e") => sql`(select json_extract(j.value, ${path}) from json_each(${list}) j where json_extract(j.value, '$.id') = ${calendarEvents.id})`;
+  return [db.update(calendarEvents).set({ ...fields, startAt: pick("$.s"), endAt: pick("$.e"), updatedAt: new Date() }).where(sql`${calendarEvents.id} in (select json_extract(value, '$.id') from json_each(${list}))`)];
+}
+
+/** Acara seri yang sama SESUDAH acara ini. Yang sudah lewat tidak ikut: bisa sudah punya hasil & TTD hadir. */
+async function laterInSeries(db: Awaited<ReturnType<typeof getDb>>, event: { seriesId: string | null; startAt: Date }) {
+  if (!event.seriesId) return [];
+  const after = new Date(Math.max(event.startAt.getTime(), Date.now()));
+  return db.select().from(calendarEvents).where(and(eq(calendarEvents.seriesId, event.seriesId), gt(calendarEvents.startAt, after)));
+}
+
 function parseJsonList(v: FormDataEntryValue | null, max: number, label: string): Record<string, unknown>[] {
   let list: unknown;
   try {
@@ -79,7 +95,7 @@ const str = (v: unknown, max: number, label: string) => {
 
 /* ------------------------------------------------------------ acara */
 
-/** Buat acara (opsional berulang) atau ubah SATU acara. Izin: kalender_kelola. */
+/** Buat acara (opsional berulang), atau ubah satu acara / acara itu dan semua berikutnya dalam seri (scope = next). Izin: kalender_kelola. */
 export async function saveEvent(_prev: FormState, form: FormData): Promise<FormState> {
   const me = await requirePermWrite("kalender_kelola");
   const res = await guard(async () => {
@@ -118,7 +134,20 @@ export async function saveEvent(_prev: FormState, form: FormData): Promise<FormS
     if (existing) {
       // Peserta yang tetap diundang tidak dihapus-ulang, supaya TTD hadirnya (attendance_signed_at) tidak hilang.
       const kept = new Set((await db.select({ userId: calendarParticipants.userId }).from(calendarParticipants).where(eq(calendarParticipants.eventId, existing.id))).map((r) => r.userId));
+      const later = form.get("scope") === "next" ? await laterInSeries(db, existing) : [];
+      const laterIds = later.map((e) => e.id);
+      const laterPeople = (await Promise.all(chunk(laterIds).map((part) => db.select({ id: calendarParticipants.id, eventId: calendarParticipants.eventId, userId: calendarParticipants.userId }).from(calendarParticipants).where(inArray(calendarParticipants.eventId, part))))).flat();
+      const invited = new Set(laterPeople.map((r) => `${r.eventId}:${r.userId}`));
+      const moved = later.map((e) => {
+        const at = wibInstant(shiftWith(wibDate(e.startAt), wibDate(existing.startAt), date), startTime);
+        return { id: e.id, startAt: at, endAt: endAt ? new Date(at.getTime() + endAt.getTime() - startAt.getTime()) : null };
+      });
       await runBatch(db, [
+        ...rescheduleMany(db, moved, { title, type, location, description, reminderMinutes: reminders }),
+        ...chunk(laterPeople.filter((r) => !participantIds.includes(r.userId)).map((r) => r.id)).map((part) => db.delete(calendarParticipants).where(inArray(calendarParticipants.id, part))),
+        ...insertMany(db, calendarParticipants, laterIds.flatMap((eventId) => participantIds.filter((userId) => !invited.has(`${eventId}:${userId}`)).map((userId) => ({ eventId, userId })))),
+        ...chunk(laterIds).map((part) => db.delete(calendarReminders).where(and(inArray(calendarReminders.eventId, part), isNull(calendarReminders.sentAt)))),
+        ...insertMany(db, calendarReminders, moved.flatMap((e) => reminderRows(e.id, e.startAt, reminders))),
         db.update(calendarEvents).set({ title, type, startAt, endAt, location, description, reminderMinutes: reminders, updatedAt: new Date() }).where(eq(calendarEvents.id, existing.id)),
         participantIds.length
           ? db.delete(calendarParticipants).where(and(eq(calendarParticipants.eventId, existing.id), notInArray(calendarParticipants.userId, participantIds)))
@@ -127,7 +156,7 @@ export async function saveEvent(_prev: FormState, form: FormData): Promise<FormS
         ...insertMany(db, calendarParticipants, participantIds.filter((userId) => !kept.has(userId)).map((userId) => ({ eventId: existing.id, userId }))),
         ...insertMany(db, calendarReminders, reminderRows(existing.id, startAt, reminders)),
       ]);
-      return { id: existing.id, date, ok: "~Acara diperbarui." };
+      return { id: existing.id, date, ok: later.length ? `~Acara ini dan ${later.length} acara berikutnya diperbarui.` : "~Acara diperbarui." };
     }
 
     const mode = String(form.get("repeat") ?? "none");
@@ -156,24 +185,34 @@ export async function saveEvent(_prev: FormState, form: FormData): Promise<FormS
   redirect(`${BASE}?bulan=${res.date.slice(0, 7)}&tanggal=${res.date}&acara=${res.id}&ok=${encodeURIComponent(res.ok)}`);
 }
 
-/** Pindahkan SATU acara ke tanggal & jam lain (tarik di tampilan jadwal). Lama acara tetap; pengingat yang belum terkirim dihitung ulang. */
-export async function moveEvent(id: string, date: string, time: string): Promise<FormState> {
+/**
+ * Pindahkan acara ke tanggal & jam lain, atau ubah jam selesainya bila `endTime` diisi (tarik di tampilan jadwal).
+ * `next` = acara berikutnya dalam seri ikut. Tanpa `endTime`, lama acara tetap; pengingat yang belum terkirim dihitung ulang.
+ */
+export async function moveEvent(id: string, date: string, time: string, endTime: string | null = null, next = false): Promise<FormState> {
   const me = await requirePermWrite("kalender_kelola");
   const res = await guard(async () => {
     const db = await getDb();
     const event = await db.query.calendarEvents.findFirst({ where: eq(calendarEvents.id, String(id)) });
     if (!event) throw new UserError("Acara tidak ditemukan. Muat ulang halaman.");
     const startAt = wibInstant(requireDate(date, "Tanggal"), requireTime(time, "Jam mulai"));
-    const endAt = event.endAt ? new Date(startAt.getTime() + event.endAt.getTime() - event.startAt.getTime()) : null;
+    const newLength = endTime ? wibInstant(date, requireTime(endTime, "Jam selesai")).getTime() - startAt.getTime() : null;
+    if (newLength !== null && newLength <= 0) throw new UserError("Waktu selesai harus setelah waktu mulai.");
+    const later = next === true ? await laterInSeries(db, event) : [];
+    const moved = [event, ...later].map((e) => {
+      const at = e.id === event.id ? startAt : wibInstant(shiftWith(wibDate(e.startAt), wibDate(event.startAt), date), time);
+      const length = newLength ?? (e.endAt ? e.endAt.getTime() - e.startAt.getTime() : null);
+      return { id: e.id, startAt: at, endAt: length === null ? null : new Date(at.getTime() + length), reminders: e.reminderMinutes };
+    });
     await runBatch(db, [
-      db.update(calendarEvents).set({ startAt, endAt, updatedAt: new Date() }).where(eq(calendarEvents.id, event.id)),
-      db.delete(calendarReminders).where(and(eq(calendarReminders.eventId, event.id), isNull(calendarReminders.sentAt))),
-      ...insertMany(db, calendarReminders, reminderRows(event.id, startAt, event.reminderMinutes)),
+      ...rescheduleMany(db, moved),
+      ...chunk(moved.map((e) => e.id)).map((part) => db.delete(calendarReminders).where(and(inArray(calendarReminders.eventId, part), isNull(calendarReminders.sentAt)))),
+      ...insertMany(db, calendarReminders, moved.flatMap((e) => reminderRows(e.id, e.startAt, e.reminders))),
     ]);
-    return { title: event.title };
+    return { title: event.title, count: moved.length };
   });
   if ("error" in res) return res;
-  await logActivity(me, { action: "kalender.pindah", label: "Memindah jadwal acara", summary: `${res.title} → ${date} ${time}`.slice(0, 160) });
+  await logActivity(me, { action: "kalender.pindah", label: "Memindah jadwal acara", summary: `${res.title} → ${date} ${time}${endTime ? `–${endTime}` : ""}${res.count > 1 ? ` (${res.count} acara)` : ""}`.slice(0, 160) });
   revalidatePath(BASE);
   return { ok: "~Jadwal dipindah." };
 }

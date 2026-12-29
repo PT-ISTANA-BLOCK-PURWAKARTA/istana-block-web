@@ -112,8 +112,8 @@ export function CalendarView({ mode, today, events, canManage, initialDay, initi
 
   const selectedEvents = byDay.get(selected) ?? visible.filter((e) => occursOn(e, selected));
   const create = ({ day, start, end }: { day: string; start: number; end: number }) => router.push(`/operasional/kalender/baru?tanggal=${day}&jam=${toTime(start)}&selesai=${toTime(Math.min(end, 1439))}`);
-  const saveMove = () => move && startSaving(async () => {
-    const r = await moveEvent(move.event.id, move.day, toTime(move.start));
+  const saveMove = (next: boolean) => move && startSaving(async () => {
+    const r = await moveEvent(move.event.id, move.day, toTime(move.start), move.resize ? toTime(move.end) : null, next);
     if (r?.error) { setError(r.error); return; }
     // Satu transisi: blok baru dilepas bersamaan dengan data baru, jadi tidak sempat melompat ke jam lama.
     startSaving(() => { setMove(null); router.refresh(); });
@@ -167,10 +167,11 @@ export function CalendarView({ mode, today, events, canManage, initialDay, initi
 
         {(move || error) && (
           <div className="cs-confirm" role="alert">
-            {move && <span>Pindahkan <b>{move.event.title}</b> ke <b>{longDay(move.day)}, {toTime(move.start)}{move.event.endAt ? `–${toTime(move.end % 1440)}` : ""}</b>? Pengingat peserta ikut menyesuaikan.{move.event.seriesId ? " Hanya tanggal ini yang pindah." : ""}</span>}
+            {move && <span>{move.resize ? "Ubah jam" : "Pindahkan"} <b>{move.event.title}</b> {move.resize ? "menjadi" : "ke"} <b>{longDay(move.day)}, {toTime(move.start)}{move.event.endAt || move.resize ? `–${toTime(move.end % 1440)}` : ""}</b>?{move.resize ? "" : " Pengingat peserta ikut menyesuaikan."}{move.event.seriesId ? " Ini acara berulang: ubah hanya tanggal ini, atau semua berikutnya juga?" : ""}</span>}
             {error && <span className="text-bahaya">{error}</span>}
             <span className="cs-confirm-act">
-              {move && <button type="button" className="btn btn-primary btn-sm" disabled={saving} onClick={saveMove}>{saving ? "Menyimpan…" : "Pindahkan"}</button>}
+              {move && <button type="button" className="btn btn-primary btn-sm" disabled={saving} onClick={() => saveMove(false)}>{saving ? "Menyimpan…" : move.event.seriesId ? "Hanya ini" : move.resize ? "Simpan" : "Pindahkan"}</button>}
+              {move?.event.seriesId && <button type="button" className="btn btn-blue btn-sm" disabled={saving} onClick={() => saveMove(true)}>Semua berikutnya</button>}
               <button type="button" className="btn btn-ghost btn-sm" disabled={saving} onClick={() => { setMove(null); setError(null); }}>Batal</button>
             </span>
           </div>
@@ -181,7 +182,7 @@ export function CalendarView({ mode, today, events, canManage, initialDay, initi
             <div className={`cw-wrap cw-${mode}`}>
               <WeekGrid days={weekDays(initialDay)} selected={selected} today={today} events={visible} canEdit={canManage} pending={move} onSelect={setSelected} onOpen={setDetailId} onCreate={create} onMove={(m) => { setError(null); setMove(m); }} />
             </div>
-            {canManage && <p className="small muted cs-hint">Klik jam yang kosong untuk membuat acara.<span className="cs-hint-mouse"> Dengan mouse, tarik acara untuk memindah jadwalnya.</span></p>}
+            {canManage && <p className="small muted cs-hint">Klik jam yang kosong untuk membuat acara.<span className="cs-hint-mouse"> Dengan mouse, tarik acara untuk memindah jadwalnya, atau tarik tepi bawahnya untuk mengubah jam selesai.</span></p>}
           </>
         ) : (
           <>

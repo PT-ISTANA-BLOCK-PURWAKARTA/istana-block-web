@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isMultiDay, layoutDay, snap, toMin, toTime, weekDays } from "@/components/ops/calendar/schedule";
+import { isMultiDay, layoutDay, resizeEnd, shiftWith, snap, toMin, toTime, weekDays } from "@/components/ops/calendar/schedule";
 
 const ev = (id: string, day: string, from: string, to: string | null, toDay = day) => ({ id, startAt: new Date(`${day}T${from}:00+07:00`).toISOString(), endAt: to ? new Date(`${toDay}T${to}:00+07:00`).toISOString() : null });
 const at = (list: ReturnType<typeof layoutDay<ReturnType<typeof ev>>>) => list.map((b) => [b.event.id, b.start, b.end, b.col, b.cols]);
@@ -32,6 +32,16 @@ describe("jadwal kalender", () => {
     const e = ev("a", "2026-12-28", "22:00", "02:00", "2026-12-29");
     expect(isMultiDay(e)).toBe(true);
     expect(layoutDay([e], "2026-12-28")).toEqual([]);
+  });
+  it("tarik tepi bawah: kelipatan 15 menit, minimal 15 menit, tidak lewat hari", () => {
+    expect(resizeEnd(540, 688)).toBe(690);
+    expect(resizeEnd(540, 300)).toBe(555);
+    expect(resizeEnd(1380, 1440)).toBe(1425);
+  });
+  it("acara berikutnya bergeser sebanyak hari yang sama", () => {
+    expect(shiftWith("2027-01-04", "2026-12-28", "2026-12-28")).toBe("2027-01-04");
+    expect(shiftWith("2027-01-04", "2026-12-28", "2026-12-30")).toBe("2027-01-06");
+    expect(shiftWith("2027-03-01", "2027-01-04", "2027-01-03")).toBe("2027-02-28");
   });
   it("ubah jam", () => {
     expect(toMin("09:45")).toBe(585);

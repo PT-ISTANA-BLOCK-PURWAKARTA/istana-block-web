@@ -172,6 +172,10 @@ button.cal-file-link:hover { color: var(--biru-tua); }
 .cw-ev span, .cw-ghost span { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p-ink-2); font-size: 11.5px; }
 .cw-ev.moving { opacity: .4; }
 .cw-ghost { z-index: 4; left: 0; right: 3px; pointer-events: none; box-shadow: 0 0 0 2px var(--tone, var(--biru)); }
+.cw-edge { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; cursor: ns-resize; }
+.cw-edge::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 22px; height: 3px; margin-left: -11px; border-radius: 2px; background: var(--tone); opacity: 0; }
+.cw-ev:hover .cw-edge::after { opacity: .7; }
+@media (hover: none) { .cw-edge { display: none; } }
 .cw-now { position: absolute; left: 0; right: 0; z-index: 2; height: 2px; background: #d92d20; pointer-events: none; }
 .cw-now::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: inherit; }
 

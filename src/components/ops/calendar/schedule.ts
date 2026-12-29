@@ -19,6 +19,12 @@ export function weekDays(day: string) {
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 }
 
+/** Tanggal acara lain dalam seri setelah acara acuan pindah dari tanggal `from` ke `to`: ikut bergeser sebanyak hari yang sama. */
+export const shiftWith = (day: string, from: string, to: string) => addDays(day, Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000));
+
+/** Jam selesai setelah tepi bawah acara ditarik: kelipatan 15 menit, minimal 15 menit, tidak melewati hari itu. */
+export const resizeEnd = (start: number, at: number) => Math.min(DAY_MIN - 15, Math.max(snap(at), snap(start + 15)));
+
 /** Acara yang melewati tengah malam tampil di baris atas, bukan di kolom jam. */
 export const isMultiDay = (e: Pick<EventView, "startAt" | "endAt">) => !!e.endAt && wibKey(e.endAt) !== wibKey(e.startAt);
 
