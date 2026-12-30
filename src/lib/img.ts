@@ -14,3 +14,6 @@ export function responsif(src: string | null | undefined, sizes: string): { srcS
   const srcSet = [...e.v.map((w) => `${src.replace(/\.webp$/, `-${w}.webp`)} ${w}w`), `${src} ${e.w}w`].join(", ");
   return { srcSet, sizes };
 }
+
+/** Foto yang logonya sudah tercetak di permukaan produk (tools/cetak-logo-produk.cjs): tidak perlu logo tempel. */
+export const logoTercetak = (src: string | null | undefined) => /-ib\.webp$/.test(src ?? "");

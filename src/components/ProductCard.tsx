@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Product } from "@/db/schema";
 import { imageUrl, priceLabel } from "@/lib/format";
-import { responsif } from "@/lib/img";
+import { logoTercetak, responsif } from "@/lib/img";
 
 export function ProductCard({ p }: { p: Product }) {
   const img = imageUrl(p.imageKey);
@@ -12,9 +12,9 @@ export function ProductCard({ p }: { p: Product }) {
         {img ? (
           <>
             <img src={img} {...responsif(img, "(max-width: 560px) 90vw, (max-width: 1000px) 45vw, 380px")} alt={`Foto ${p.name}`} width={1600} height={1200} loading="lazy" decoding="async" />
-            <span className="card-watermark" aria-hidden="true">
+            {!logoTercetak(img) && <span className="card-watermark" aria-hidden="true">
               <img src="/brand/logo-istana-block-300.webp" alt="" width={300} height={90} loading="lazy" decoding="async" />
-            </span>
+            </span>}
           </>
         ) : (
           <span>Foto {p.name.toLowerCase()} menyusul</span>

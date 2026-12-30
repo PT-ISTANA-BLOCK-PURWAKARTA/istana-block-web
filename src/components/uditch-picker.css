@@ -1,29 +1,57 @@
-.ud-pick { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 620px; padding: 20px; background: #fff; border-radius: 24px; box-shadow: 0 10px 30px rgba(14, 42, 107, .1); scroll-margin-top: 90px; }
-.ud-pick fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-.ud-pick legend { padding: 0; margin-bottom: 10px; font-weight: 700; color: var(--biru-tua); }
-.ud-pick legend span { font-weight: 400; font-size: 14px; color: var(--redup); }
+/* Biru cerah khusus pilihan ukuran; biru tua merek tetap di judul halaman. */
+.ud-pick { --ud-biru: #2563eb; --ud-lembut: #f3f6fc; --ud-pilih: #e6efff; --ud-tinta: #1f2d4a; --ud-redup: #596579;
+  display: flex; flex-direction: column; gap: 22px; width: 100%; max-width: 620px; padding: 12px 12px 20px; background: #fff; border-radius: 28px; color: var(--ud-tinta); scroll-margin-top: 90px; font-variant-numeric: tabular-nums; }
+.ud-pick > :not(.ud-top) { margin-inline: 10px; }
+.ud-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 14px 14px 20px; border-radius: 20px; background: var(--ud-pilih); }
+.ud-top > div { display: flex; flex-direction: column; min-width: 0; }
+.ud-name { font-weight: 600; font-size: 15px; }
+.ud-price { font: 700 clamp(30px, 4vw, 40px)/1.15 var(--font-judul); letter-spacing: -.02em; }
+.ud-meta { margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--ud-redup); }
+.ud-draw { flex: 0 0 auto; width: 158px; height: auto; }
+.ud-draw text { font: 600 11px var(--font-isi); fill: var(--ud-redup); }
+.ud-beton { fill: #a9b0ba; }
+.ud-water { fill: #a8c7ff; }
+.ud-cover { fill: var(--oranye); }
+.ud-pick fieldset { border: 0; margin-block: 0; padding: 0; min-width: 0; }
+.ud-pick legend, .ud-length > label { display: block; padding: 0; margin-bottom: 10px; font-weight: 700; font-size: 16px; }
+.ud-pick legend span { font-weight: 400; font-size: 14px; color: var(--ud-redup); }
 .ud-sizes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.ud-sizes label { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 54px; padding: 6px 4px; border: 1.5px solid var(--garis); border-radius: 12px; cursor: pointer; font-variant-numeric: tabular-nums; }
-.ud-sizes label:hover { border-color: var(--biru-garis); }
-.ud-sizes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.ud-sizes b { font-size: 16px; line-height: 1.25; color: var(--biru-tua); }
-.ud-sizes span { font-size: 13px; color: var(--redup); }
-.ud-sizes .is-on { background: var(--biru); border-color: var(--biru); }
-.ud-sizes .is-on b, .ud-sizes .is-on span { color: #fff; }
-.ud-sizes label:focus-within { outline: 3px solid var(--oranye-terang); outline-offset: 2px; }
-.ud-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ud-fields label { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: 14px; font-weight: 600; color: var(--teks); }
-.ud-fields input, .ud-fields select { width: 100%; min-height: 46px; padding: 8px 12px; border: 1.5px solid var(--garis); border-radius: 12px; background: #fff; color: var(--tinta); font: 400 16px var(--font-isi); }
-.ud-result { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding: 14px 16px; border-radius: 14px; background: var(--biru-muda); font-variant-numeric: tabular-nums; }
-.ud-result p { margin: 0; }
-.ud-result b { font-size: 24px; line-height: 1.2; color: var(--biru-tua); }
-.ud-result small { display: block; font-size: 13.5px; color: var(--teks); }
-.ud-result .ud-total b { font-size: 19px; }
-.ud-pick .ud-nego { margin: 0; font-size: 15px; color: var(--teks); }
-.ud-nego b { color: var(--biru-tua); }
-.ud-pick .btn { justify-content: center; text-align: center; }
+.ud-covers { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.ud-pick fieldset label { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 58px; padding: 8px 12px; border-radius: 14px; background: var(--ud-lembut); cursor: pointer; transition: background-color .15s ease, box-shadow .15s ease; }
+.ud-pick fieldset label:hover { background: var(--ud-pilih); }
+.ud-pick fieldset label:has(input:checked) { background: var(--ud-pilih); box-shadow: inset 0 0 0 2px var(--ud-biru); }
+.ud-pick fieldset label:has(input:focus-visible) { outline: 3px solid var(--oranye-terang); outline-offset: 2px; }
+.ud-pick fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ud-pick fieldset b { font-size: 16px; line-height: 1.3; }
+.ud-pick fieldset label span { font-size: 13px; color: var(--ud-redup); }
+.ud-pick fieldset label:has(input:checked) b { color: #1d4fd0; }
+.ud-length > div { display: flex; gap: 8px; }
+.ud-input { flex: 1 1 130px; min-width: 0; display: flex; align-items: center; padding-right: 14px; border-radius: 14px; background: var(--ud-lembut); }
+.ud-input:focus-within { box-shadow: inset 0 0 0 2px var(--ud-biru); }
+.ud-input input { flex: 1; min-width: 0; width: 100%; min-height: 48px; padding: 0 4px 0 14px; border: 0; outline: 0; background: none; color: inherit; font: 600 16px var(--font-isi); }
+.ud-input input::placeholder { color: #6b7688; font-weight: 400; }
+.ud-input i { font-style: normal; font-size: 14px; color: var(--ud-redup); }
+.ud-length button { flex: 0 0 auto; min-height: 48px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--ud-lembut); color: inherit; font: 600 14.5px var(--font-isi); cursor: pointer; }
+.ud-length button:hover { background: var(--ud-pilih); }
+.ud-length button[aria-pressed="true"] { background: var(--ud-pilih); box-shadow: inset 0 0 0 2px var(--ud-biru); color: #1d4fd0; }
+.ud-length button:focus-visible { outline: 3px solid var(--oranye-terang); outline-offset: 2px; }
+.ud-length small { display: block; margin-top: 6px; font-size: 13.5px; color: var(--bahaya); }
+.ud-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-block: 0; padding-top: 16px; border-top: 1px solid var(--garis); }
+.ud-total small { display: block; font-size: 13px; color: var(--ud-redup); }
+.ud-total b { font-size: 21px; }
+.ud-cta { display: flex; flex-direction: column; gap: 12px; }
+.ud-cta p { margin: 0; font-size: 15px; color: var(--ud-redup); }
+.ud-cta p b { color: var(--ud-tinta); }
+.ud-cta .btn { min-height: 54px; text-align: center; }
+/* Foto produk sejajar dengan judul, tidak melayang di tengah kartu yang tinggi. */
+@media (min-width: 900px) { .product-hero:has(.ud-pick) { align-items: flex-start; } .product-hero:has(.ud-pick) .product-art { margin-top: 28px; } }
 @media (max-width: 560px) {
-  .ud-pick { padding: 16px; border-radius: 20px; }
+  .ud-pick { border-radius: 24px; padding: 10px 10px 18px; }
+  .ud-pick > :not(.ud-top) { margin-inline: 6px; }
+  .ud-top { padding: 12px 6px 12px 16px; }
+  .ud-draw { width: 128px; }
   .ud-sizes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ud-fields { grid-template-columns: 1fr; }
+  .ud-pick fieldset label { padding: 8px 10px; }
+  .ud-length button { padding: 0 11px; }
 }
+@media (prefers-reduced-motion: reduce) { .ud-pick fieldset label { transition: none; } }

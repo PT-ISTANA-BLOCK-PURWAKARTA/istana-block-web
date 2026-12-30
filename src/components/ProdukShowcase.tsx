@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { Product } from "@/db/schema";
 import { imageUrl, priceLabel } from "@/lib/format";
-import { responsif } from "@/lib/img";
+import { logoTercetak, responsif } from "@/lib/img";
 
 export type ProdukItem = Pick<
   Product,
@@ -98,9 +98,9 @@ function Img({ p, sizes, eager }: { p: ProdukItem; sizes: string; eager?: boolea
         loading={eager ? "eager" : "lazy"}
         decoding="async"
       />
-      <span className="pk-watermark" aria-hidden="true">
+      {!logoTercetak(src) && <span className="pk-watermark" aria-hidden="true">
         <img src="/brand/logo-istana-block-300.webp" alt="" width={300} height={90} loading="lazy" decoding="async" />
-      </span>
+      </span>}
     </>
   );
 }

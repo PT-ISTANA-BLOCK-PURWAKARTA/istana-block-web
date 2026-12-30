@@ -7,7 +7,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { Markdown } from "@/components/Markdown";
 import { ProductCard } from "@/components/ProductCard";
 import { SpecSheetGrid } from "@/components/SpecSheetGrid";
-import { responsif } from "@/lib/img";
+import { logoTercetak, responsif } from "@/lib/img";
 import specSheets from "@/data/spec-sheets.json";
 import { getEnv } from "@/db";
 import type { PriceRow, Product } from "@/db/schema";
@@ -206,9 +206,9 @@ export default async function ProductPage({ params }: Props) {
               {img ? (
                 <>
                   <img src={img} {...responsif(img, "(max-width: 720px) 254px, 404px")} alt={`Foto ${p.name}`} width={1600} height={1200} fetchPriority="high" loading="eager" decoding="async" />
-                  <span className="card-watermark product-hero-watermark" aria-hidden="true">
+                  {!logoTercetak(img) && <span className="card-watermark product-hero-watermark" aria-hidden="true">
                     <img src="/brand/logo-istana-block-300.webp" alt="" width={300} height={90} loading="lazy" decoding="async" />
-                  </span>
+                  </span>}
                 </>
               ) : <figcaption>Foto {p.name.toLowerCase()} menyusul</figcaption>}
             </figure>
