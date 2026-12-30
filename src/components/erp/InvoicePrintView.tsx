@@ -36,8 +36,8 @@ export function InvoicePrintView({ inv, site, signer, a4, noKop, qs, dari, backH
   const paidDay = inv.paidAt ? inv.paidAt.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Jakarta" }) : null;
   const page = (label: string, copy: boolean) => (
     <article key={label} className={`print-page inv-page${copy ? " inv-copy" : ""}`}>
-      {inv.issuer !== "polos" && !noKop && (
-        <header className="sj-kop">
+      {inv.issuer !== "polos" && (
+        <header className="sj-kop kop-only">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={inv.issuer === "ibn" ? "/brand/logo-ibn.png" : eib ? "/brand/logo-ekspedisi.png" : "/brand/logo-ib-mark.png"} alt="" />
           <div>
@@ -80,7 +80,7 @@ export function InvoicePrintView({ inv, site, signer, a4, noKop, qs, dari, backH
         <div>
         <div className="itotalwrap">
           {/* Cap bulat berlogo hanya bila dicetak dengan kop; tanpa kop → cap kotak biasa (pemilik 20/12/2026). */}
-          {inv.status === "lunas" && (stampKind && !noKop ? <LunasStamp kind={stampKind} date={paidDay} uid={label} /> : <div className="istamp"><b>LUNAS</b>{paidDay && <small>{paidDay}</small>}</div>)}
+          {inv.status === "lunas" && <>{stampKind && <span className="kop-only"><LunasStamp kind={stampKind} date={paidDay} uid={label} /></span>}<div className={`istamp${stampKind ? " polos-only" : ""}`}><b>LUNAS</b>{paidDay && <small>{paidDay}</small>}</div></>}
           <table className="itotal"><tbody>{totals.map(([l, v]) => <tr key={l} className={l === "Grand Total" || l === "Sisa" ? "strong" : ""}><td>{l}</td><td className="r">{v < 0 ? `-${rp(-v)}` : rp(v)}</td></tr>)}</tbody></table>
         </div>
         </div>
@@ -91,11 +91,11 @@ export function InvoicePrintView({ inv, site, signer, a4, noKop, qs, dari, backH
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <div><b>Hormat Kami,</b><span className="isig-space">{sig && <img src={sig} alt="" />}</span><span>( {inv.signerName || "…………"} )</span></div>
       </div>
-      {(inv.issuer === "ib" || inv.issuer === "ud") && <p className="iiso">ISO 9001:2015</p>}
+      {(inv.issuer === "ib" || inv.issuer === "ud") && <p className="iiso kop-only">ISO 9001:2015</p>}
     </article>
   );
   return (
-    <div className={`print-wrap${a4 ? " inv-a4" : " a5"}`}>
+    <div className={`print-wrap${a4 ? " inv-a4" : " a5"}${noKop || inv.issuer === "polos" ? " polos" : ""}`} data-kop={inv.issuer === "polos" ? undefined : ""} data-wm={inv.issuer}>
       {a4 ? <style>{"@page { size: A4 portrait; margin: 10mm; }"}</style> : <><A5Page /><A5Fit /></>}
       <div className="print-tools no-print"><a href={back} className="btn btn-ghost btn-sm">← Kembali</a>
         <span className="seg">{([[false, "Setengah A4 (A5)"], [true, "A4 penuh"]] as const).map(([v, l]) => <a key={l} href={qs({ kertas: v })} className={`seg-btn${a4 === v ? " is-on" : ""}`}>{l}</a>)}</span>

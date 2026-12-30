@@ -1,3 +1,4 @@
+import { PrintLink } from "@/components/docs/PrintLink";
 import { ShareButton } from "@/components/team/ShareButton";
 import { InvoiceSubTabs } from "@/components/erp/InvoiceSubTabs";
 // Invoice penjualan (Keuangan): daftar per rentang tanggal (DD/MM/YYYY) + cari + status + penerbit. Dibuat hanya di Keuangan; Operasional melihat saja.
@@ -95,7 +96,7 @@ export default async function DaftarInvoice({ searchParams }: { searchParams: Pr
                   {r.ship.canShip && <Link href={`/akuntansi/dokumen/invoice/${r.id}/kirim`} className="btn btn-blue btn-sm" prefetch={false}>{r.ship.trips.some((t) => !t.batal) ? "Kirim sisa (PO baru)" : "Buat PO & sopir"}</Link>}
                   {!r.ship.canShip && (r.ship.trips.length ? <span className="muted">{r.ship.trips.filter((t) => !t.batal).length}× kirim</span> : r.orderPoNumber ? <span className="muted">PO {r.orderPoNumber}{r.orderId ? "" : " (app kirim)"}</span> : "-")}
                 </td>
-                <td><Link href={`/akuntansi/cetak/invoice/${r.id}`} target="_blank" className="btn btn-ghost btn-sm">Lihat</Link> <ShareButton href={`/akuntansi/cetak/invoice/${r.id}`} /></td>
+                <td><PrintLink href={`/akuntansi/cetak/invoice/${r.id}`} title={`Invoice ${r.number}`} className="btn btn-ghost btn-sm">Preview & cetak</PrintLink> <ShareButton href={`/akuntansi/cetak/invoice/${r.id}`} /></td>
               </tr>
               {r.ship.trips.length > 0 && <tr className="inv-ships-row"><td colSpan={10}><InvoiceShips ship={r.ship} /></td></tr>}
               </Fragment>

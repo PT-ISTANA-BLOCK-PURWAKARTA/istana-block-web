@@ -1985,3 +1985,19 @@ button.inv-ship-btn { cursor: pointer; font-family: inherit; line-height: inheri
 .inv-kirim { min-width: 210px; }
 .inv-kirim .is-batal { text-decoration: line-through; opacity: .6; }
 .inv-kirim .btn { margin-top: 4px; white-space: nowrap; }
+
+/* ===== Dokumen cetak: logo samar di tengah kertas (pemilik 30/12/2026); kosongan (.polos) = tanpa kop, logo, cap berlogo & tulisan ISO ===== */
+:is(.print-page, .ps-sheet, .rk-sheet, .sand-label, .report-sheet) { position: relative; z-index: 0; }
+:is(.print-page, .ps-sheet, .rk-sheet, .sand-label)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--wm, url(/brand/logo-ib-mark.png)) center / auto 340px no-repeat; opacity: .07; pointer-events: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+[data-wm="ibn"] { --wm: url(/brand/logo-ibn-mark.png); } [data-wm="eib"] { --wm: url(/brand/logo-ekspedisi.png); }
+:is([data-wm="ibn"], [data-wm="eib"]) .print-page::before, .report-sheet[data-wm="ibn"]::before { background-size: 380px auto; }
+.polos .print-page::before { display: none; }
+.print-wrap.polos .kop-only, .print-wrap:not(.polos) .polos-only { display: none !important; }
+.print-wrap.polos .print-head { border-color: #333; justify-content: flex-end; }
+@media print {
+  /* Dokumen satu berkas yang bisa berhalaman-halaman: logo samar ikut di tiap halaman. */
+  .print-wrap:not(.a5):not(.inv-a4) > .print-page::before, .report-sheet::before { position: fixed; }
+  .report-sheet::before { content: ""; inset: 0; z-index: -1; background: var(--wm, url(/brand/logo-ib-mark.png)) center / auto 340px no-repeat; opacity: .07; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .qc-doc + .qc-doc .print-page::before { display: none; }
+}
+.doc-print:is(.btn) { display: inline-flex; align-items: center; gap: 7px; } button.inv-ship-btn { font: inherit; cursor: pointer; }

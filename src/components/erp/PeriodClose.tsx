@@ -1,7 +1,8 @@
 "use client";
 
 // Tombol & form tutup buku: unduh paket audit (Excel), tutup buku periode, buka kembali periode terakhir.
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { DocButtons } from "@/components/docs/DocButtons";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { closePeriod, getAuditLines, getAuditPackage, reopenPeriod } from "@/app/akuntansi/actions/periodClose";
@@ -10,45 +11,32 @@ import { buildAuditWorkbook } from "@/lib/erp/auditWorkbook";
 import { MIN_REASON } from "@/lib/erp/periodCloseCore";
 import { loadXlsx } from "@/lib/ops/excel";
 
-export function AuditPackageButton({ period, label, className = "btn btn-ghost btn-sm", text = "Unduh paket audit (Excel)" }: { period: string; label: string; className?: string; text?: string }) {
-  const [pending, start] = useTransition();
-  const [err, setErr] = useState<string | null>(null);
-  const [step, setStep] = useState("");
+export function AuditPackageButton({ period, label, excelLabel = "Paket audit (Excel)" }: { period: string; label: string; excelLabel?: string }) {
   return (
-    <span className="confirm-action">
-      <button
-        type="button"
-        className={className}
-        disabled={pending}
-        onClick={() => {
-          setErr(null);
-          start(async () => {
-            try {
-              setStep("ringkasan");
-              const r = await getAuditPackage(period);
-              if ("error" in r) return setErr(r.error ?? "Gagal menyiapkan paket audit.");
-              const lines: AuditLine[] = [];
-              while (lines.length < r.data.lineCount) {
-                setStep(`jurnal ${lines.length}/${r.data.lineCount}`);
-                const page = await getAuditLines(period, lines.length);
-                if ("error" in page) return setErr(page.error ?? "Gagal mengambil jurnal.");
-                if (!page.lines.length) break;
-                lines.push(...page.lines);
-              }
-              setStep("menyusun Excel");
-              const XLSX = await loadXlsx();
-              const wb = buildAuditWorkbook(XLSX, { ...r.data, lines }, { printedBy: r.printedBy, printedAt: r.printedAt });
-              XLSX.writeFile(wb, `Paket Audit ${label} - PT. Istana Block Purwakarta.xlsx`, { compression: true });
-            } catch (e) {
-              setErr(e instanceof Error ? e.message : "Gagal menyiapkan paket audit.");
-            }
-          });
-        }}
-      >
-        {pending ? `Menyiapkan${step ? ` (${step})` : ""}…` : text}
-      </button>
-      {err && <span className="small text-bahaya"> {err}</span>}
-    </span>
+    <DocButtons
+      excelLabel={excelLabel}
+      run={async (deliver, step) => {
+        step("Menyiapkan ringkasan…");
+        const r = await getAuditPackage(period);
+        if ("error" in r) throw new Error(r.error ?? "Gagal menyiapkan paket audit.");
+        const lines: AuditLine[] = [];
+        while (lines.length < r.data.lineCount) {
+          step(`Jurnal ${lines.length}/${r.data.lineCount}…`);
+          const page = await getAuditLines(period, lines.length);
+          if ("error" in page) throw new Error(page.error ?? "Gagal mengambil jurnal.");
+          if (!page.lines.length) break;
+          lines.push(...page.lines);
+        }
+        step("Menyusun Excel…");
+        const XLSX = await loadXlsx();
+        const book = buildAuditWorkbook(XLSX, { ...r.data, lines }, { printedBy: r.printedBy, printedAt: r.printedAt });
+        const { newWorkbook, styleAuditWorkbook } = await import("@/lib/styledExcel");
+        const workbook = await newWorkbook();
+        await workbook.xlsx.load(XLSX.write(book, { type: "array", bookType: "xlsx" }) as ArrayBuffer);
+        await styleAuditWorkbook(workbook);
+        await deliver(workbook, `Paket Audit ${label} - PT. Istana Block Purwakarta.xlsx`);
+      }}
+    />
   );
 }
 

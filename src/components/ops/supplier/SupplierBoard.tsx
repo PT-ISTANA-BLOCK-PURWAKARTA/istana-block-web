@@ -11,6 +11,7 @@ import { DELIVERY_MODE_LABELS, GOOD_SILT_PERCENT, MAX_SILT_PERCENT, SAND_TIERS, 
 import { GRADES, SCORE_WEIGHTS, gradeOf, overallScore } from "@/lib/ops/shared/score";
 import { OverallBars, OverallCurve, type RankItem } from "./ScoreCharts";
 import { QualityDialog } from "./QualityDialog";
+import { DocButtons } from "@/components/docs/DocButtons";
 import { exportSupplierExcel, printSupplierSummary } from "./exports";
 import {
   NO_TAG, average, buildSummaries, curveData, levelOf, materialKey, modeSummary, partsOf, pts, qty, ranked, share, silts, sourceKey, speedOf, summarizeGroups, summarizeMonths, tagKey, tagOf,
@@ -173,7 +174,7 @@ export function SupplierBoard({
     <>
       <div className="rcv-toolbar">
         <button type="button" className="btn btn-ghost btn-sm" disabled={!rows.length} onClick={() => run(() => printSupplierSummary(summaries, from, to, company))}>Cetak ringkasan</button>
-        <button type="button" className="btn btn-ghost btn-sm" disabled={!rows.length} onClick={() => run(() => exportSupplierExcel(summaries, from, to))}>Unduh Excel</button>
+        <DocButtons run={(deliver) => exportSupplierExcel(summaries, from, to, deliver)} disabled={!rows.length} />
         {error && <span className="small text-bahaya" role="alert">{error}</span>}
       </div>
 

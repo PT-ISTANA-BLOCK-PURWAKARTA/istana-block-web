@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { deleteLeadAction, exportLeadsAction } from "@/app/operasional/actions/customer-leads";
 import { ConfirmAction } from "@/components/erp/ConfirmAction";
+import { DocButtons } from "@/components/docs/DocButtons";
+import type { Deliver } from "@/lib/styledExcel";
 import { downloadWorkbook } from "@/lib/ops/excel";
 import {
   LEAD_STATUS_LABEL, REASON_LABEL, leadDateText, leadSheets, type LeadChip, type LeadRow,
@@ -60,7 +62,6 @@ export function LeadWorkspace({ rows, totalFiltered, maxRows, exportArgs, today 
   const [dialog, setDialog] = useState<Dialog>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [exporting, setExporting] = useState(false);
 
   const done = (m: string) => {
     setDialog(null);
@@ -68,18 +69,10 @@ export function LeadWorkspace({ rows, totalFiltered, maxRows, exportArgs, today 
     setMsg(m);
   };
 
-  async function exportExcel() {
-    setExporting(true);
-    setErr(null);
-    try {
-      const r = await exportLeadsAction(exportArgs);
-      if ("error" in r) throw new Error(r.error);
-      await downloadWorkbook(`Rekap-Pelanggan_${exportArgs.from}_sd_${exportArgs.to}.xlsx`, leadSheets(r.rows, r.monthly), { dateNF: "dd/mm/yyyy" });
-    } catch (e) {
-      setErr(e instanceof Error && e.message ? e.message : "Gagal membuat Excel");
-    } finally {
-      setExporting(false);
-    }
+  async function exportExcel(deliver: Deliver) {
+    const r = await exportLeadsAction(exportArgs);
+    if ("error" in r) throw new Error(r.error);
+    await downloadWorkbook(`Rekap-Pelanggan_${exportArgs.from}_sd_${exportArgs.to}.xlsx`, leadSheets(r.rows, r.monthly), { dateNF: "dd/mm/yyyy", deliver });
   }
 
   return (
@@ -89,7 +82,7 @@ export function LeadWorkspace({ rows, totalFiltered, maxRows, exportArgs, today 
       <div className="rp-bar">
         <span className="rp-count small muted">{totalFiltered} konsumen</span>
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDialog({ kind: "import" })}>Impor Excel</button>
-        <button type="button" className="btn btn-ghost btn-sm" disabled={!totalFiltered || exporting} onClick={exportExcel}>{exporting ? "Menyiapkan…" : "Excel"}</button>
+        <DocButtons run={exportExcel} disabled={!totalFiltered} />
         <button type="button" className="btn btn-blue btn-sm" onClick={() => setDialog({ kind: "form" })}>Tambah konsumen</button>
       </div>
 

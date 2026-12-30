@@ -1,4 +1,5 @@
 // Detail DO toko / material: sisa per barang, ambil barang (surat jalan), pindahkan surat jalan lama, log ambil barang. 10/12/2026.
+import { PrintLink } from "@/components/docs/PrintLink";
 import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
@@ -40,7 +41,7 @@ export default async function DetailDo({ params, searchParams }: { params: Promi
       <PageHead title={`${d.number} · ${d.customerName}`} sub={`${d.doDate} · ${d.terms ?? "Tempo"}${d.customerPhone ? ` · ${d.customerPhone}` : ""}${d.address ? ` · ${d.address}` : ""}${d.note ? ` · ${d.note}` : ""}`}>
         <Link href={`/akuntansi/dokumen/invoice/do/${d.id}?ubah=1`} className="btn btn-ghost btn-sm">Ubah</Link>
         <ShareButton />
-        {d.log.length > 0 && <Link href={`/akuntansi/cetak/tagihan-do/${d.id}`} className="btn btn-ghost btn-sm">Cetak tagihan</Link>}
+        {d.log.length > 0 && <PrintLink href={`/akuntansi/cetak/tagihan-do/${d.id}`} title={`Tagihan DO ${d.number}`} className="btn btn-ghost btn-sm">Preview & cetak tagihan</PrintLink>}
         {d.status !== "aktif" && <ActionButton action={setDeliveryOrderStatus.bind(null, d.id, "aktif")} label="Aktifkan" className="btn btn-ghost btn-sm" />}
         {d.status === "aktif" && <ActionButton action={setDeliveryOrderStatus.bind(null, d.id, "selesai")} label="Tandai selesai" confirmText={`Tandai ${d.number} selesai?`} className="btn btn-ghost btn-sm" />}
         {d.status === "aktif" && <ActionButton action={setDeliveryOrderStatus.bind(null, d.id, "batal")} label="Batal" confirmText={`Batalkan ${d.number}?`} className="btn btn-ghost btn-sm" />}

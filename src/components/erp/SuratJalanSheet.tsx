@@ -1,5 +1,6 @@
 // Surat jalan format Zahir (sama seperti app lama): tanpa harga, sopir & nomor polisi, 6 kotak tanda tangan
 // (Hormat Kami / Sopir / Control Qty 1 & 2 / Cek Security / Penerima). Dua lembar: LEMBAR ASLI (biru) & LEMBAR COPY (abu).
+import { KopSwitch } from "@/components/docs/KopSwitch";
 import { A5Page } from "@/components/erp/A5Page";
 import { LunasStamp, stampKindOf } from "@/components/erp/LunasStamp";
 import { PrintButton } from "@/components/erp/PrintButton";
@@ -16,10 +17,11 @@ const shortDate = (day: string) => new Date(`${day}T12:00:00+07:00`).toLocaleDat
 export function SuratJalanSheet({ data, kop, back, printedBy }: { data: SuratJalanData; kop: SuratJalanKop; back: string; printedBy: string }) {
   const driver = [data.driverName, data.plateNumber].filter(Boolean).join(" / ");
   const printedAt = new Date().toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Jakarta" });
+  const stamp = kop ? stampKindOf(data.issuer) : null;
   const page = (label: string, copy: boolean) => (
     <article key={label} className={`print-page sj-page${copy ? " sj-copy" : ""}`}>
       {kop && (
-        <header className="sj-kop">
+        <header className="sj-kop kop-only">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {kop.logo && <img src={kop.logo} alt="" />}
           <div><b>{kop.name}</b><div>Office : {kop.address}</div><div>Phone : {kop.phone}</div></div>
@@ -36,7 +38,7 @@ export function SuratJalanSheet({ data, kop, back, printedBy }: { data: SuratJal
       </div>
       <div className="sjitemswrap">
         {/* Berkop IB / U-Ditch / IBN → cap LUNAS bulat berlogo; tanpa kop (polos) & Ekspedisi → cap kotak biasa (pemilik 20/12/2026). */}
-        {data.paid && (kop && stampKindOf(data.issuer) ? <LunasStamp kind={stampKindOf(data.issuer)!} date={null} uid={copy ? "sj-copy" : "sj-asli"} size={112} /> : <div className="istamp"><b>LUNAS</b></div>)}
+        {data.paid && <>{stamp && <span className="kop-only"><LunasStamp kind={stamp} date={null} uid={copy ? "sj-copy" : "sj-asli"} size={112} /></span>}<div className={`istamp${stamp ? " polos-only" : ""}`}><b>LUNAS</b></div></>}
         <table className="sj items">
           <thead><tr><th style={{ width: 60 }}>Qty</th><th style={{ width: 70 }}>Satuan</th><th>Nama Barang</th><th style={{ width: "30%" }}>Keterangan</th></tr></thead>
           <tbody>
@@ -59,9 +61,9 @@ export function SuratJalanSheet({ data, kop, back, printedBy }: { data: SuratJal
     </article>
   );
   return (
-    <div className="print-wrap a5">
+    <div className={`print-wrap a5${kop ? "" : " polos"}`} data-kop={kop ? "" : undefined} data-wm={data.issuer}>
       <A5Page />
-      <div className="print-tools no-print"><a href={back} className="btn btn-ghost btn-sm">← Kembali</a><PrintButton label="Cetak / simpan PDF" /></div>
+      <div className="print-tools no-print"><a href={back} className="btn btn-ghost btn-sm">← Kembali</a>{kop && <KopSwitch />}<PrintButton label="Cetak / simpan PDF" /></div>
       {page("LEMBAR ASLI", false)}
       {page("LEMBAR COPY", true)}
     </div>

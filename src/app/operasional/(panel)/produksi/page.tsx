@@ -1,6 +1,7 @@
 // Hasil produksi — susunan & tampilan seperti app.kirimistanablock.com ("Pendapatan produksi harian"):
 // tombol input, periode cepat + filter jenis produk, kartu per produk (Grade A / Grade B / Reject), adukan cor bersama,
 // cat genteng, pemakaian semen per hari, ketidaksesuaian (TTD), kendala, lalu detail per catatan.
+import { PrintLink } from "@/components/docs/PrintLink";
 import "@/components/ops/home/home.css";
 import "./produksi.css";
 import Link from "next/link";
@@ -235,7 +236,7 @@ export default async function Produksi({ searchParams }: { searchParams: Promise
               <div className="ohome-actions">
                 {acc.canSignManager && needManager.length > 0 && <ConfirmAction className="btn btn-primary btn-sm" action={ackRejectManager.bind(null, needManager.map((r) => r.id))} label={`TTD Manager in charge (${needManager.length})`} confirmText={`Tandatangani ${needManager.length} ketidaksesuaian sebagai Manager in charge?`} />}
                 {acc.canSignLeader && needLeader.length > 0 && <ConfirmAction className="btn btn-primary btn-sm" action={ackRejectLeader.bind(null, needLeader.map((r) => r.id))} label={`TTD Pimpinan (${needLeader.length})`} confirmText={`Setujui ${needLeader.length} ketidaksesuaian sebagai Pimpinan?`} />}
-                <Link href={`/operasional/cetak/ketidaksesuaian-produksi?from=${from}&to=${to}`} className="oa-btn">Dokumen ketidaksesuaian</Link>
+                <PrintLink href={`/operasional/cetak/ketidaksesuaian-produksi?from=${from}&to=${to}`} title={`Ketidaksesuaian produksi ${from} sd ${to}`} className="oa-btn">Dokumen ketidaksesuaian</PrintLink>
               </div>
             </details>
           )}

@@ -25,7 +25,7 @@ export default async function CetakSuratJalan({ params }: { params: Promise<{ id
   ]);
   const lines = items.get(id) ?? [];
   return (
-    <PrintDoc site={site} title="SURAT JALAN" subtitle={d.number} back={`/operasional/pengiriman/${d.id}`}>
+    <PrintDoc site={site} kosongan title="SURAT JALAN" subtitle={d.number} back={`/operasional/pengiriman/${d.id}`}>
       {d.status === "batal" && <p className="print-note" style={{ borderColor: "var(--bahaya)", color: "var(--bahaya)", fontWeight: 700 }}>DIBATALKAN — dokumen ini tidak berlaku.</p>}
       <section className="print-meta">
         <div>

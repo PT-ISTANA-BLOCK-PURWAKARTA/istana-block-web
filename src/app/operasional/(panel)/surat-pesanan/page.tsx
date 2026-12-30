@@ -1,6 +1,6 @@
 // Surat pesanan barang ke pemasok — Operasional hanya melihat & mencetak; pembuatan surat dipindah ke Keuangan.
+import { PrintLink } from "@/components/docs/PrintLink";
 import { ShareButton } from "@/components/team/ShareButton";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHead } from "@/components/erp/ui";
 import { getDb } from "@/db";
@@ -38,7 +38,7 @@ export default async function SuratPesanan({ searchParams }: { searchParams: Pro
                   <td>{l.supplierName || "-"}{l.contactName && <div className="small muted">U.p. {l.contactName}</div>}</td>
                   <td className="small">{l.items.map((i) => `${i.name}${i.quantity !== null ? ` ${i.quantity.toLocaleString("id-ID")} ${i.unit ?? ""}` : ""}`.trim()).join(", ")}</td>
                   <td className="small">{l.signerName ?? "-"}</td>
-                  <td><Link href={`/operasional/cetak/surat-pesanan/${l.id}`} target="_blank" className="btn btn-ghost btn-sm">Cetak</Link> <ShareButton href={`/operasional/cetak/surat-pesanan/${l.id}`} /></td>
+                  <td><PrintLink href={`/operasional/cetak/surat-pesanan/${l.id}`} title={`Surat pesanan ${l.number}`} className="btn btn-ghost btn-sm">Preview & cetak</PrintLink> <ShareButton href={`/operasional/cetak/surat-pesanan/${l.id}`} /></td>
                 </tr>
               ))}
             </tbody>

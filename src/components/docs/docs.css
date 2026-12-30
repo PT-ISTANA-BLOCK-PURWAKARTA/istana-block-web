@@ -1,0 +1,21 @@
+.doc-btns { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.doc-btns .btn { display: inline-flex; align-items: center; gap: 7px; }
+.doc-btns .btn svg { flex: none; }
+.btn.doc-xl { color: #047857; }
+.doc-dialog { width: min(1240px, calc(100vw - 32px)); max-width: none; height: calc(100dvh - 32px); max-height: none; margin: auto; padding: 0; border: 0; border-radius: 18px; background: #fff; color: inherit; text-align: left; }
+.doc-dialog::backdrop { background: rgba(14, 25, 56, .5); }
+.doc-in { position: relative; display: flex; flex-direction: column; gap: 10px; height: 100%; padding: 20px 22px 18px; }
+.doc-in h2 { margin: 0; padding-right: 44px; font-size: 20px; overflow-wrap: anywhere; }
+.doc-in p { margin: 0; }
+.doc-close { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; font-size: 17px; cursor: pointer; }
+.doc-close:hover { background: #eef1f6; }
+.doc-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.doc-tabs { display: flex; flex: none; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.doc-tabs button { flex: none; padding: 5px 11px; border: 1px solid #d9deea; border-radius: 999px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.doc-view { flex: 1; min-height: 0; overflow: auto; border-radius: 12px; background: #e2e8f0; }
+@media (max-width: 640px) {
+  .doc-dialog { width: 100vw; height: 100dvh; margin: 0; border-radius: 0; }
+  .doc-in { padding: 14px 12px 12px; }
+  .doc-in h2 { font-size: 17px; }
+}
+.doc-tools .seg { align-self: center; }

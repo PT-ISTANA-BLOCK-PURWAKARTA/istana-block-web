@@ -1,4 +1,5 @@
 // Surat Jalan IBN (CV. Istana Bangun Nusantara) untuk proyek U-Ditch: daftar, buat / ubah (keuangan), cetak format Zahir.
+import { PrintLink } from "@/components/docs/PrintLink";
 import Link from "next/link";
 import { eq, sql } from "drizzle-orm";
 import { ActionButton } from "@/components/erp/ActionButton";
@@ -71,7 +72,7 @@ export default async function SuratJalanIbn({ searchParams }: { searchParams: Pr
                   <td className="small">{lines.map((l) => `${l.name} ${l.quantity.toLocaleString("id-ID")} ${l.unit}`).join(" · ")}</td>
                   <td>{r.pickup ? "Diambil pelanggan" : [r.driver_name, r.plate].filter(Boolean).join(" · ") || "-"}</td>
                   <td className="small">
-                    <Link href={`/akuntansi/cetak/surat-jalan-manual/${r.id}`}>Cetak</Link>
+                    <PrintLink href={`/akuntansi/cetak/surat-jalan-manual/${r.id}`} title={`Surat jalan ${r.number}`} className="link-btn" plain>Preview & cetak</PrintLink>
                     {canEdit && <> · <Link href={`/anak-usaha/surat-jalan-ibn?id=${r.id}`}>Ubah</Link> · <ActionButton action={deleteDeliveryNote.bind(null, r.id)} label="Hapus" confirmText={`Hapus surat jalan ${r.number}?`} className="link-btn" /></>}
                   </td>
                 </tr>

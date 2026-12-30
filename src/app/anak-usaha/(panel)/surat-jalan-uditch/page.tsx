@@ -1,5 +1,6 @@
 // Surat Jalan U-Ditch (SJ-UD/…, PT. Istana Block · U-Ditch): dibuat dari Invoice U-Ditch, penugasan sopir di Operasional,
 // stok U-Ditch keluar dari gudang tanpa jurnal IB. Tidak tampil di daftar surat jalan Keuangan IB.
+import { PrintLink } from "@/components/docs/PrintLink";
 import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { ZahirPage } from "@/components/erp/ZahirPage";
@@ -51,7 +52,7 @@ export default async function SuratJalanUditch({ searchParams }: { searchParams:
                 <td className="small">{r.items ?? "-"}</td>
                 <td className="small">{[r.driver, r.plate].filter(Boolean).join(" · ") || "belum ditugaskan"}</td>
                 <td>{STATUS_LABEL[r.status as DeliveryStatus] ?? r.status}</td>
-                <td><Link href={`/akuntansi/cetak/surat-jalan/${r.id}`} target="_blank">Cetak</Link></td>
+                <td><PrintLink href={`/akuntansi/cetak/surat-jalan/${r.id}`} title={`Surat jalan ${r.number}`} className="link-btn" plain>Preview & cetak</PrintLink></td>
               </tr>
             ))}
             {!rows.length && <tr><td colSpan={8} className="muted">Belum ada surat jalan U-Ditch. Buat dari halaman Invoice U-Ditch.</td></tr>}

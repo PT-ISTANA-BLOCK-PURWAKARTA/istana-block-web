@@ -24,7 +24,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
     <>
       <PageHead title="Spesifikasi produk" sub="Berat dan spesifikasi tiap ukuran. Pilihan ini jadi acuan saat mandor / QC menginput hasil produksi, beserta perkiraan berat total.">
         <SpecsExcel rows={exportRows} />
-        <Link href="/operasional/cetak/spesifikasi-produk" className="btn btn-ghost btn-sm">Cetak</Link>
         <Link href="/operasional/spesifikasi-produk/baru" className="btn btn-primary btn-sm">+ Spesifikasi</Link>
       </PageHead>
       <Ok ok={ok} />

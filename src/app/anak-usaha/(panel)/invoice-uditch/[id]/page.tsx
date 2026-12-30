@@ -1,5 +1,6 @@
 // Detail Invoice U-Ditch (PT. Istana Block · U-Ditch) & Invoice IBN (CV. Istana Bangun Nusantara): barang, status, pembayaran, cetak.
 // Pembayaran otomatis tercatat di Operational U-Ditch (U-Ditch: M03, IBN: M04) → saldo TF Lina / Cash Lina bertambah. Tidak masuk keuangan IB.
+import { PrintLink } from "@/components/docs/PrintLink";
 import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { eq, like, or, sql } from "drizzle-orm";
@@ -47,7 +48,7 @@ export default async function InvoiceUditchDetail({ params, searchParams }: { pa
   const t = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
   return (
     <ZahirPage title={inv.number} sub={`${UDITCH_INVOICE_COMPANY[issuer]} · ${UDITCH_INVOICE_TITLE[issuer]} · ${inv.customerName} · ${tgl(wibDay(inv.invoiceDate))} · ${INVOICE_STATUS_LABEL[inv.status] ?? inv.status}`} hub={base} actions={<>
-        <Link href={`/akuntansi/cetak/invoice/${inv.id}`} className="btn btn-blue btn-sm">Cetak / PDF</Link>
+        <PrintLink href={`/akuntansi/cetak/invoice/${inv.id}`} title={`Invoice ${inv.number}`} className="btn btn-blue btn-sm">Preview & cetak</PrintLink>
         <ShareButton />
         {canEdit && issuer === "ud" && canShip && <Link href={`/anak-usaha/invoice-uditch/${inv.id}/kirim`} className="btn btn-blue btn-sm">Buat PO &amp; sopir</Link>}
         {canEdit && <Link href={`${base}/baru?id=${inv.id}`} className="btn btn-ghost btn-sm">Ubah</Link>}
@@ -77,7 +78,7 @@ export default async function InvoiceUditchDetail({ params, searchParams }: { pa
       {issuer === "ud" && <h2 className="form-sub">Surat jalan U-Ditch</h2>}
       {issuer !== "ud" ? null : sj.length ? (
         <div className="admin-table"><table><thead><tr><th>No. SJ</th><th>Tanggal</th><th>Sopir / plat</th><th>Status</th><th /></tr></thead><tbody>
-          {sj.map((d) => <tr key={d.id}><td><b>{d.number}</b></td><td>{tgl(d.date)}</td><td>{deliveryModeOf(d.note) !== "kirim" ? DELIVERY_MODE_LABEL[deliveryModeOf(d.note)] : [d.driver, d.plate].filter(Boolean).join(" · ") || "belum ditugaskan"}</td><td>{STATUS_LABEL[d.status as DeliveryStatus] ?? d.status}</td><td><Link href={`/akuntansi/cetak/surat-jalan/${d.id}`} target="_blank">Cetak</Link></td></tr>)}
+          {sj.map((d) => <tr key={d.id}><td><b>{d.number}</b></td><td>{tgl(d.date)}</td><td>{deliveryModeOf(d.note) !== "kirim" ? DELIVERY_MODE_LABEL[deliveryModeOf(d.note)] : [d.driver, d.plate].filter(Boolean).join(" · ") || "belum ditugaskan"}</td><td>{STATUS_LABEL[d.status as DeliveryStatus] ?? d.status}</td><td><PrintLink href={`/akuntansi/cetak/surat-jalan/${d.id}`} title={`Surat jalan ${d.number}`} className="link-btn" plain>Preview & cetak</PrintLink></td></tr>)}
         </tbody></table></div>
       ) : <p className="small muted">Belum ada surat jalan. Tekan <b>Buat PO &amp; sopir</b> untuk mengirim barang invoice ini (dikirim sopir, diambil tamu, atau sewa mobil).</p>}
       <h2 className="form-sub">Pembayaran diterima</h2>

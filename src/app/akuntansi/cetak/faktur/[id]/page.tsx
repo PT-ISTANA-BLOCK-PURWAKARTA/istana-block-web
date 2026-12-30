@@ -1,6 +1,7 @@
 // Cetak faktur penjualan (fin_invoices) dengan tampilan sama seperti invoice IB (foto pemilik 01/12/2026): kop PT. Istana Block,
 // kotak "FAKTUR : Utama / Copy", tabel biru Banyaknya/Satuan/Nama Barang/Harga/Jumlah, catatan PERHATIAN + VIA TRANSFER,
 // Total/Grand Total/Uang Muka/Sisa, tanda tangan Tanda Terima & Hormat Kami (gambar TTD penanda tangan), cap LUNAS bila lunas.
+import { KopSwitch } from "@/components/docs/KopSwitch";
 import { ShareButton } from "@/components/team/ShareButton";
 import { notFound } from "next/navigation";
 import { and, asc, eq, gt, lte, ne } from "drizzle-orm";
@@ -80,7 +81,7 @@ export default async function CetakFaktur({ params, searchParams }: { params: Pr
   const note = [inv.note, fin.invoiceNote].filter(Boolean).join("\n");
   const page = (label: string, copy: boolean) => (
     <article key={label} className={`print-page inv-page${copy ? " inv-copy" : ""}`}>
-      <header className="sj-kop">
+      <header className="sj-kop kop-only">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/logo-ib-mark.png" alt="" />
         <div>
@@ -120,7 +121,7 @@ export default async function CetakFaktur({ params, searchParams }: { params: Pr
         </div>
         <div>
           <div className="itotalwrap">
-            {lunas && <LunasStamp kind="ib" date={null} uid={`f-${label}`} />}
+            {lunas && <><span className="kop-only"><LunasStamp kind="ib" date={null} uid={`f-${label}`} /></span><div className="istamp polos-only"><b>LUNAS</b></div></>}
             <table className="itotal"><tbody>{totals.map(([l, v]) => <tr key={l} className={l === "Grand Total" || l === "Sisa" ? "strong" : ""}><td>{l}</td><td className="r">{v < 0 ? `(${rp(-v)})` : rp(v)}</td></tr>)}</tbody></table>
           </div>
         </div>
@@ -130,11 +131,11 @@ export default async function CetakFaktur({ params, searchParams }: { params: Pr
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <div><b>Hormat Kami,</b><span className="isig-space">{sig && <img src={sig} alt="" />}</span><span>( {signer?.name || "…………"} )</span></div>
       </div>
-      <p className="iiso">ISO 9001:2015</p>
+      <p className="iiso kop-only">ISO 9001:2015</p>
     </article>
   );
   return (
-    <div className="print-wrap a5">
+    <div className="print-wrap a5" data-kop="">
       <A5Page />
       <div className="print-tools no-print">
         <a href={`/akuntansi/penjualan/${inv.id}`} className="btn btn-ghost btn-sm">← Kembali</a>
@@ -151,6 +152,7 @@ export default async function CetakFaktur({ params, searchParams }: { params: Pr
           </label>
           <button className="btn btn-ghost btn-sm">Terapkan</button>
         </form>
+        <KopSwitch />
         <ShareButton />
         <PrintButton label="Cetak / simpan PDF" />
       </div>

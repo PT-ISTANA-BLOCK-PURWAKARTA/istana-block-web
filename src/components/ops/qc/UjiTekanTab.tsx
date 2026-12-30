@@ -1,3 +1,4 @@
+import { PrintLink } from "@/components/docs/PrintLink";
 import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { approveStrengthTest, deleteStrengthTest, requestStrengthRevision, setStrengthRnd, signStrengthAsLeader } from "@/app/operasional/actions/qc";
@@ -106,7 +107,7 @@ export function UjiTekanTab({ me, from, to, now, tests, scope = "paving", readOn
                 {t.reviewStatus === "disetujui" && (t.leaderSignedByName ? <div className="qc-ok">✓ Mengetahui Pimpinan: {t.leaderSignedByName}</div> : <div className="qc-wait">⏳ Menunggu tanda tangan Pimpinan</div>)}
               </div>
               <div className="qc-row-actions">
-                <Link href={`/operasional/cetak/qc/uji-tekan/${t.id}`} target="_blank" className="btn btn-ghost btn-sm">Cetak</Link>
+                <PrintLink href={`/operasional/cetak/qc/uji-tekan/${t.id}`} title={`Uji kuat tekan ${t.reportDate}`} className="btn btn-ghost btn-sm">Preview & cetak</PrintLink>
                 <ShareButton href={`/operasional/cetak/qc/uji-tekan/${t.id}`} />
                 {c.approve && t.reviewStatus !== "disetujui" && <QcActionButton className="btn btn-blue btn-sm" label="ACC (Diperiksa Lab)" action={approveStrengthTest.bind(null, t.id)} />}
                 {c.approve && t.reviewStatus === "menunggu" && <QcActionButton label="Revisi" promptText="Catatan revisi untuk QC (apa yang harus diperbaiki?)" promptRequired action={requestStrengthRevision.bind(null, t.id)} />}

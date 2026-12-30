@@ -1,4 +1,5 @@
 // Detail invoice angkutan (Ekspedisi Istana Block): baris per mobil, status, pembayaran, cetak.
+import { PrintLink } from "@/components/docs/PrintLink";
 import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { eq } from "drizzle-orm";
@@ -30,7 +31,7 @@ export default async function InvoiceAngkutanDetail({ params, searchParams }: { 
   const t = invoiceTotals(items, inv.ppnPercent, inv.downPaymentPercent, inv.downPaymentAmount, inv);
   return (
     <ZahirPage title={inv.number} sub={`Ekspedisi Istana Block · ${inv.customerName} · ${wibDay(inv.invoiceDate)} · ${INVOICE_STATUS_LABEL[inv.status] ?? inv.status}`} hub="/anak-usaha/invoice-angkutan" actions={<>
-        <Link href={`/akuntansi/cetak/invoice/${inv.id}`} className="btn btn-blue btn-sm">Cetak / PDF</Link>
+        <PrintLink href={`/akuntansi/cetak/invoice/${inv.id}`} title={`Invoice ${inv.number}`} className="btn btn-blue btn-sm">Preview & cetak</PrintLink>
         <ShareButton />
         {canEdit && <Link href={`/anak-usaha/invoice-angkutan/baru?id=${inv.id}`} className="btn btn-ghost btn-sm">Ubah</Link>}
         {canEdit && inv.status === "draft" && <ActionButton action={deleteSalesInvoice.bind(null, inv.id)} label="Hapus" confirmText={`Hapus invoice ${inv.number}?`} className="btn btn-ghost btn-sm" />}

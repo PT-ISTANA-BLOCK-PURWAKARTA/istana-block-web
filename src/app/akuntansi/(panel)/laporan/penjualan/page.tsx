@@ -30,7 +30,6 @@ export default async function LaporanPenjualan({ searchParams }: { searchParams:
       <div className="no-print">
         <BackLink href="/akuntansi/laporan">Laporan</BackLink>
         <PageHead title="Penjualan" sub="Apa yang paling laku dan siapa pembeli terbesar, dari faktur yang diterbitkan.">
-          <a className="btn btn-ghost btn-sm" href={`/akuntansi/ekspor/penjualan?from=${from}&to=${to}`}>Unduh CSV (Excel)</a>
           <PrintButton label="Cetak / PDF" />
         </PageHead>
         <PeriodBar path="/akuntansi/laporan/penjualan" presets={rangePresets()} from={from} to={to} />

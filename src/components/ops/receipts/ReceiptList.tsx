@@ -6,6 +6,8 @@ import { deleteReceipt } from "@/app/operasional/actions/receipts";
 import { PhotoLightboxGrid } from "@/components/ImageLightbox";
 import { ConfirmAction } from "@/components/erp/ConfirmAction";
 import { Icon } from "@/components/panel/Icon";
+import { DocButtons } from "@/components/docs/DocButtons";
+import type { Deliver } from "@/lib/styledExcel";
 import { downloadWorkbook } from "@/lib/ops/excel";
 import type { ReceiptRow } from "@/lib/ops/receipts";
 import { fmt } from "@/lib/ops/shared/format";
@@ -114,7 +116,7 @@ function ReceiptCard({ row, canTest, onRateDelivery, onRatePrice }: { row: Recei
   );
 }
 
-async function exportExcel(rows: ReceiptRow[], from: string, to: string) {
+async function exportExcel(rows: ReceiptRow[], from: string, to: string, deliver: Deliver) {
   const accepted = rows.filter((row) => row.status === "diterima");
   const origin = window.location.origin;
   await downloadWorkbook(`Barang-Masuk_${from}_sd_${to}.xlsx`, [
@@ -151,7 +153,7 @@ async function exportExcel(rows: ReceiptRow[], from: string, to: string) {
         };
       }),
     },
-  ]);
+  ], { deliver });
 }
 
 /** Daftar kartu barang masuk + tombol Excel + dialog penilaian pengiriman / harga sesuai izin. */
@@ -196,9 +198,7 @@ export function ReceiptList({
       )}
       {showExcel && (
         <div className="rcv-toolbar">
-          <button type="button" className="btn btn-ghost btn-sm" disabled={!rows.length} onClick={() => { setError(null); void exportExcel(rows, from, to).catch((e) => setError(e instanceof Error ? e.message : "Gagal membuat Excel")); }}>
-            Unduh Excel
-          </button>
+          <DocButtons run={(deliver) => exportExcel(rows, from, to, deliver)} disabled={!rows.length} />
           {error && <span className="small text-bahaya" role="alert">{error}</span>}
         </div>
       )}

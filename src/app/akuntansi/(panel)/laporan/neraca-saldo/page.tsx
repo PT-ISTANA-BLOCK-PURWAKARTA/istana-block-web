@@ -25,7 +25,6 @@ export default async function NeracaSaldo({ searchParams }: { searchParams: Prom
       <div className="no-print">
         <BackLink href="/akuntansi/laporan">Laporan</BackLink>
         <PageHead title="Neraca saldo" sub="Saldo semua akun pada satu tanggal; dipakai untuk memastikan pembukuan seimbang.">
-          <a className="btn btn-ghost btn-sm" href={`/akuntansi/ekspor/neraca-saldo?to=${to}`}>Unduh CSV (Excel)</a>
           <PrintButton label="Cetak / PDF" />
         </PageHead>
         <PeriodBar path="/akuntansi/laporan/neraca-saldo" presets={asOfPresets()} to={to} single />

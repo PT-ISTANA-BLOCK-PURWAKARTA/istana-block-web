@@ -1,9 +1,11 @@
 "use client";
 
-import Link from "next/link";
+import { PrintLink } from "@/components/docs/PrintLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DateField, Select } from "@/components/ui";
+import { DocButtons } from "@/components/docs/DocButtons";
+import type { Deliver } from "@/lib/styledExcel";
 import { downloadWorkbook } from "@/lib/ops/excel";
 import {
   addDays,
@@ -325,13 +327,13 @@ export function PayslipWorkspace({
           )}
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <Link href={`/operasional/cetak/rekap-gaji?payday=${nextThu}`} target="_blank" className="btn btn-ghost btn-sm">
+          <PrintLink href={`/operasional/cetak/rekap-gaji?payday=${nextThu}`} title={`Rekap gaji ${nextThu}`} className="btn btn-ghost btn-sm">
             Cetak Rekap Barang Kamis
-          </Link>
+          </PrintLink>
           {filteredSlips.length > 0 && (
-            <Link href={batchPrintUrl} target="_blank" className="btn btn-ghost btn-sm">
+            <PrintLink href={batchPrintUrl} title="Slip gaji">
               Cetak semua A5 ({filteredSlips.length})
-            </Link>
+            </PrintLink>
           )}
         </div>
       </div>
@@ -515,9 +517,9 @@ export function PayslipWorkspace({
                   </td>
                   <td>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "flex-end" }}>
-                      <Link href={`/operasional/cetak/gaji/${slip.id}`} target="_blank" className="btn btn-ghost btn-sm">
+                      <PrintLink href={`/operasional/cetak/gaji/${slip.id}`} title={`Slip gaji ${slip.employeeName}`} className="btn btn-ghost btn-sm">
                         Cetak A5
-                      </Link>
+                      </PrintLink>
                       {canEdit && (
                         <>
                           <button
@@ -638,10 +640,7 @@ function WeeklyItemRecap({
   const recap = useMemo(() => buildWeeklyItemRecap(groups, { from: period.from, to: period.to, payday }), [groups, period.from, period.to, payday]);
   const printHref = `/operasional/cetak/rekap-gaji?from=${encodeURIComponent(period.from)}&to=${encodeURIComponent(period.to)}&payday=${encodeURIComponent(payday)}`;
 
-  const exportExcel = async () => {
-    if (!groups.length) return;
-    await downloadWorkbook(`Rekap-Barang-Gajian_${payday}.xlsx`, recap.sheets);
-  };
+  const exportExcel = (deliver: Deliver) => downloadWorkbook(`Rekap-Barang-Gajian_${payday}.xlsx`, recap.sheets, { deliver });
 
   return (
     <section className="admin-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -657,12 +656,8 @@ function WeeklyItemRecap({
             <label htmlFor="recap-payday">Tanggal gajian (Kamis)</label>
             <DateField id="recap-payday" value={payday} onChange={(v) => v && setPayday(v)} />
           </div>
-          <button type="button" className="btn btn-ghost btn-sm" disabled={!groups.length} onClick={exportExcel}>
-            Unduh Excel (.xlsx)
-          </button>
-          <Link href={printHref} target="_blank" className="btn btn-blue btn-sm">
-            Cetak / PDF Rekap (A5)
-          </Link>
+          <DocButtons run={exportExcel} disabled={!groups.length} />
+          <PrintLink href={printHref} title={`Rekap gaji ${payday}`} className="btn btn-blue btn-sm">Rekap A5</PrintLink>
         </div>
       </div>
 

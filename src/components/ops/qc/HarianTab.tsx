@@ -1,3 +1,4 @@
+import { PrintLink } from "@/components/docs/PrintLink";
 import Link from "next/link";
 import { approveMixLogs, deleteMixLog, requestMixLogRevision } from "@/app/operasional/actions/qc";
 import { Kpis } from "@/components/erp/ui";
@@ -83,7 +84,7 @@ export function HarianTab({
       <div className="qc-bar">
         <RangeBar tab="harian" from={from} to={to} now={now} />
         <div className="qc-tools no-print">
-          <Link href={printHref} target="_blank" className="btn btn-ghost btn-sm">Cetak form</Link>
+          <PrintLink href={printHref} title={`Mix desain ${from} sd ${to}`}>Preview & cetak form</PrintLink>
           <QcExcelButton fileName={`Mix-Desain_${from}_sd_${to}.xlsx`} sheets={excelSheets(logs, from, to)} dateKeys={["date"]} dateNF="dddd, dd/mm/yyyy" />
           {c.input && <Link href="/operasional/qc/harian/baru" className="btn btn-primary btn-sm">+ Isi mix desain</Link>}
         </div>

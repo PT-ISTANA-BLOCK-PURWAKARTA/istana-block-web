@@ -7,6 +7,8 @@ import { PhotoLightboxGrid } from "@/components/ImageLightbox";
 import { PhotoPicker } from "@/components/ops/receipts/PhotoPicker";
 import { DateField, Select, type SelectOption } from "@/components/ui";
 import { daysBetween, isDate, monthStart, parseRupiah, tgl, yearStart } from "@/lib/erp/util";
+import { DocButtons } from "@/components/docs/DocButtons";
+import type { Deliver } from "@/lib/styledExcel";
 import { downloadWorkbook } from "@/lib/ops/excel";
 import type {
   FleetAlert,
@@ -779,7 +781,7 @@ export function FleetWorkspace({
     });
   }
 
-  async function handleExportExcel() {
+  async function handleExportExcel(deliver: Deliver) {
     await downloadWorkbook(`biaya-armada-${fromDate}-${toDate}`, [
       {
         name: "Rekap per mobil",
@@ -868,7 +870,7 @@ export function FleetWorkspace({
           note: r.note,
         })),
       },
-    ]);
+    ], { deliver });
   }
 
   function handleShareWa() {
@@ -981,9 +983,7 @@ export function FleetWorkspace({
         </div>
 
         <div className="fl-actions">
-          <button type="button" className="admin-btn admin-btn-ghost" onClick={handleExportExcel}>
-            Unduh Excel
-          </button>
+          <DocButtons run={handleExportExcel} />
           <button type="button" className="admin-btn admin-btn-ghost" onClick={handleShareWa}>
             Bagikan WA
           </button>

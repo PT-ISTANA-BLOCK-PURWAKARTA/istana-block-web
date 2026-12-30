@@ -1,6 +1,8 @@
-// Ekspor Excel di sisi klien (SheetJS). Aman dipakai di komponen "use client"; TANPA server-only.
+// Ekspor Excel di sisi klien: berkop surat perusahaan (ExcelJS, lib/styledExcel); SheetJS untuk membaca berkas & paket audit. Aman dipakai di komponen "use client"; TANPA server-only.
 // Pustaka xlsx dimuat dinamis saat tombol ditekan dari aset statis /vendor (lihat loadXlsx), sehingga tidak masuk
 // bundel awal maupun bundel server Worker (batas 3 MB terkompresi di Workers Free).
+
+import type { Brand, Cell, Column, Deliver } from "@/lib/styledExcel";
 
 export type XLSXModule = typeof import("xlsx");
 
@@ -27,41 +29,47 @@ export type SheetColumn = {
 export type SheetData = {
   /** Nama sheet (maks 31 huruf, tanpa : \ / ? * [ ]). */
   name: string;
-  /** Judul di baris pertama sheet (opsional). */
+  /** Judul di bawah kop surat (kosong = nama sheet). */
   title?: string;
+  subtitle?: string;
+  /** Kop surat (kosong = PT. Istana Block Purwakarta). */
+  brand?: Brand;
   columns: SheetColumn[];
   rows: Record<string, unknown>[];
 };
 
-const cellText = (v: unknown) => (v instanceof Date ? "dd/mm/yyyy hh:mm" : String(v ?? ""));
-const safeName = (s: string) => s.replace(/[:\\/?*[\]]/g, " ").trim().slice(0, 31) || "Sheet";
+const cellLength = (v: unknown) => (v instanceof Date ? 16 : String(v ?? "").length);
+/** Jam dinding perangkat → tanggal Excel tanpa geser zona waktu. */
+const wallClock = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000);
+/** Lebar minimum (karakter) supaya alamat di kop surat tidak terpotong. */
+const MIN_WIDTH = 96;
 
-/** Buat berkas .xlsx dari beberapa sheet lalu unduh. fileName harus berakhiran .xlsx. */
-export async function downloadWorkbook(fileName: string, sheets: SheetData[], options: { dateNF?: string } = {}) {
-  const XLSX = await loadXlsx();
+/** Buat berkas .xlsx berkop dari beberapa sheet, lalu serahkan ke `deliver` (unduh atau pratinjau). fileName berakhiran .xlsx. */
+export async function downloadWorkbook(fileName: string, sheets: SheetData[], options: { dateNF?: string; deliver?: Deliver } = {}) {
+  const X = await import("@/lib/styledExcel");
   const dateNF = options.dateNF ?? "dd/mm/yyyy hh:mm";
-  const wb = XLSX.utils.book_new();
-  const used = new Set<string>();
-  for (const s of sheets) {
-    const head = s.columns.map((c) => c.header);
-    const body = s.rows.map((r) => s.columns.map((c) => (typeof r[c.key] === "number" ? Math.round((r[c.key] as number) * 1e6) / 1e6 : (r[c.key] ?? null)) as string | number | boolean | Date | null));
-    const aoa: (string | number | boolean | Date | null)[][] = [];
-    if (s.title) aoa.push([s.title], []);
-    const headerRow = aoa.length; // indeks baris judul kolom (0-based)
-    aoa.push(head, ...body);
-    const ws = XLSX.utils.aoa_to_sheet(aoa, { dateNF, cellDates: true });
-    ws["!cols"] = s.columns.map((c) => ({
-      wch: c.width ?? Math.min(Math.max(c.header.length, ...s.rows.map((r) => cellText(r[c.key]).length), 6) + 2, 50),
-    }));
-    if (s.rows.length) {
-      ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: headerRow, c: 0 }, e: { r: headerRow + s.rows.length, c: Math.max(0, s.columns.length - 1) } }) };
-    }
-    // Nama sheet harus unik di dalam satu berkas.
-    let name = safeName(s.name);
-    for (let n = 2; used.has(name.toLowerCase()); n++) name = `${safeName(s.name).slice(0, 28)} ${n}`;
-    used.add(name.toLowerCase());
-    XLSX.utils.book_append_sheet(wb, ws, name);
+  const wb = await X.newWorkbook();
+  for (const s of sheets.length ? sheets : [{ name: "Data", columns: [{ key: "x", header: "Data" }], rows: [] } as SheetData]) {
+    const columns = s.columns.map((c): Column => {
+      const values = s.rows.map((r) => r[c.key]);
+      const numbers = values.filter((v): v is number => typeof v === "number");
+      return {
+        header: c.header,
+        width: c.width ?? Math.min(values.reduce<number>((n, v) => Math.max(n, cellLength(v)), Math.max(c.header.length, 6)) + 2, 50),
+        numFmt: numbers.some((v) => Math.abs(v) >= 10_000) ? (numbers.every(Number.isInteger) ? "#,##0" : "#,##0.00") : undefined,
+      };
+    });
+    const total = columns.reduce((n, c) => n + c.width!, 0);
+    if (total < MIN_WIDTH) for (const c of columns) c.width = Math.round((c.width! * MIN_WIDTH) / total);
+    const ws = X.addSheet(wb, s.name || "Sheet", total > 105);
+    const head = await X.addLetterhead(wb, ws, columns.length, s.title ?? s.name, s.subtitle, s.brand);
+    X.addTable(ws, head, columns, s.rows.map((r) => s.columns.map((c): Cell => {
+      const v = r[c.key];
+      if (v instanceof Date) return wallClock(v);
+      if (typeof v === "number") return Math.round(v * 1e6) / 1e6;
+      return typeof v === "string" ? v : typeof v === "boolean" ? (v ? "Ya" : "Tidak") : v == null ? null : String(v);
+    })), { dateFormat: dateNF, autoFilter: true });
+    ws.pageSetup.printTitlesRow = `${head}:${head}`;
   }
-  if (!wb.SheetNames.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Tidak ada data."]]), "Data");
-  XLSX.writeFile(wb, /\.xlsx$/i.test(fileName) ? fileName : `${fileName}.xlsx`, { compression: true });
+  await (options.deliver ?? X.saveWorkbook)(wb, /\.xlsx$/i.test(fileName) ? fileName : `${fileName}.xlsx`);
 }

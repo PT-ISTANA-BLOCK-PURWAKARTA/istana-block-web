@@ -13,13 +13,13 @@ const dt = () => {
 export function ZahirForm({ company, title, period, children }: { company: string; title: string; period: string; children: React.ReactNode }) {
   const { time, date } = dt();
   return (
-    <article className="report-sheet zf">
+    <article className="report-sheet zf" data-wm={/bangun nusantara/i.test(company) ? "ibn" : undefined}>
       <div className="zf-stamp"><span>{time}</span><span>{date}</span></div>
       <header className="zf-head">
         <b>{company.toUpperCase()}</b>
         <h2>{title}</h2>
         <p>{period}</p>
-        <SheetExcel title={title} period={period} />
+        <SheetExcel title={title} period={period} company={company} />
       </header>
       <div className="zf-body">{children}</div>
       <footer className="zf-foot no-print">Halaman : 1</footer>

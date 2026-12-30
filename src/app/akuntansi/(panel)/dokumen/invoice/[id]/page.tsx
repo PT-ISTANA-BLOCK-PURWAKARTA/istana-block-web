@@ -1,4 +1,5 @@
 // Detail invoice penjualan: ringkasan, status, catat pembayaran (DP / lunas), ubah / cetak / hapus (draft).
+import { PrintLink } from "@/components/docs/PrintLink";
 import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { eq } from "drizzle-orm";
@@ -49,7 +50,7 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
     <>
       <BackLink href="/akuntansi/dokumen/invoice">Invoice Penjualan</BackLink>
       <PageHead title={inv.number} sub={`${issuerOf(inv.issuer).label} · ${inv.customerName} · ${date} · ${INVOICE_STATUS_LABEL[inv.status] ?? inv.status}`}>
-        <Link href={`/akuntansi/cetak/invoice/${inv.id}`} className="btn btn-blue btn-sm">Cetak / PDF</Link>
+        <PrintLink href={`/akuntansi/cetak/invoice/${inv.id}`} title={`Invoice ${inv.number}`} className="btn btn-blue btn-sm">Preview & cetak</PrintLink>
         <ShareButton href={`/akuntansi/cetak/invoice/${inv.id}`} />
         {canShip && <Link href={`/akuntansi/dokumen/invoice/${inv.id}/kirim`} className="btn btn-blue btn-sm" title="PO, surat jalan & tugas sopir sekaligus (atau diambil tamu / sewa mobil)">{ship.trips.some((t) => !t.batal) ? "Kirim sisa (PO baru)" : "Buat PO & sopir"}</Link>}
         <Link href={`/akuntansi/dokumen/invoice/baru?id=${inv.id}`} className="btn btn-ghost btn-sm">Ubah</Link>
@@ -111,12 +112,12 @@ export default async function InvoiceDetail({ params, searchParams }: { params: 
                   const before = cumulative; cumulative += r.amount;
                   const state = paid >= cumulative - 1 ? "Sudah dibayar" : paid > before ? `Dibayar sebagian (kurang ${rp(cumulative - paid)})` : "Belum dibayar";
                   return <tr key={r.no}><td>Ke-{r.no}</td><td>{terminLabel(r, plan)}<div className="small muted">{r.fromDownPayment ? "dari uang muka di invoice" : `diajukan ${r.requestedAt.split("-").reverse().join("/")}${r.byName ? ` · ${r.byName}` : ""}`}{r.note ? ` · ${r.note}` : ""}</div></td><td className="num">{pct(terminPercent(r, t.grandTotal))}</td><td className="num">{rp(r.amount)}</td><td>{state}</td>
-                    <td><Link href={`/akuntansi/cetak/invoice/${inv.id}/termin/${r.no}`} className="link-btn">Cetak</Link>{!r.fromDownPayment && <> · <Link href={`?ubahTermin=${r.no}#termin`} className="link-btn">Ubah</Link> · <ActionButton action={deleteInvoiceTermin.bind(null, inv.id, r.no)} label="Hapus" confirmText={`Hapus pengajuan termin ke-${r.no} (${rp(r.amount)})?`} className="link-btn" /></>}</td></tr>;
+                    <td><PrintLink href={`/akuntansi/cetak/invoice/${inv.id}/termin/${r.no}`} title={`Termin ke-${r.no} ${inv.number}`} className="link-btn" plain>Preview & cetak</PrintLink>{!r.fromDownPayment && <> · <Link href={`?ubahTermin=${r.no}#termin`} className="link-btn">Ubah</Link> · <ActionButton action={deleteInvoiceTermin.bind(null, inv.id, r.no)} label="Hapus" confirmText={`Hapus pengajuan termin ke-${r.no} (${rp(r.amount)})?`} className="link-btn" /></>}</td></tr>;
                 })}</tbody>
                 <tfoot><tr><td colSpan={3} className="num">Total termin</td><td className="num">{rp(used)}</td><td colSpan={2}>sisa belum diajukan <b>{rp(Math.max(0, t.grandTotal - used))}</b></td></tr></tfoot>
               </table></div>
             )}
-            {sp.ok === "termin" && <p className="alert alert-ok">Pengajuan termin ke-{sp.t} tersimpan. <Link href={`/akuntansi/cetak/invoice/${inv.id}/termin/${sp.t}`}>Cetak pengajuan</Link></p>}
+            {sp.ok === "termin" && <p className="alert alert-ok">Pengajuan termin ke-{sp.t} tersimpan. <PrintLink href={`/akuntansi/cetak/invoice/${inv.id}/termin/${sp.t}`} title={`Termin ke-${sp.t} ${inv.number}`} className="link-btn" plain>Preview & cetak pengajuan</PrintLink></p>}
             {inv.status !== "batal" && <div id="termin"><InvoiceTerminForm key={editing ? `u${editing.no}` : `b${nextNo}`} id={inv.id} grandTotal={t.grandTotal} othersByNo={Object.fromEntries(rows.map((r) => [r.no, r.amount]))} initial={initial} labelHint={terminLabel({ no: initial.no, label: null }, plan)} /></div>}
             <p className="small muted">Pengajuan termin tidak mengubah status invoice. Bila pembayaran termin sudah diterima, catat di Pembayaran diterima.</p>
           </>

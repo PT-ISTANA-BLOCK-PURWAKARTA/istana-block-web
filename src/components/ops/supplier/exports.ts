@@ -1,6 +1,7 @@
 // Cetak ringkasan (print browser) dan Excel multi-sheet halaman bahan baku. Hanya dipakai di klien.
 import { berkasUrl, monthName, shortDate, wibDay } from "@/components/ops/receipts/util";
 import { tglPanjang } from "@/lib/erp/util";
+import type { Deliver } from "@/lib/styledExcel";
 import { downloadWorkbook, type SheetData } from "@/lib/ops/excel";
 import { fmt } from "@/lib/ops/shared/format";
 import { DECISION_LABELS, DELIVERY_MODE_LABELS, GOOD_SILT_PERCENT, MAX_SILT_PERCENT, PRICE_LABELS, SAND_TIERS, SILT_LEVEL_LABELS, SPEED_LABELS, TIER_LABELS } from "@/lib/ops/shared/sand";
@@ -76,7 +77,7 @@ function sheetOf(name: string, title: string, rows: Record<string, unknown>[]): 
   return { name, title, columns: Object.keys(rows[0]).map((key) => ({ key, header: key })), rows };
 }
 
-export async function exportSupplierExcel({ rows, materials, tags, sources, vendors }: Summaries, from: string, to: string) {
+export async function exportSupplierExcel({ rows, materials, tags, sources, vendors }: Summaries, from: string, to: string, deliver: Deliver) {
   const origin = window.location.origin;
   const units = [...new Set(rows.map((row) => row.unit))];
   const unitColumns = (items: SupplierRow[]) =>
@@ -157,5 +158,5 @@ export async function exportSupplierExcel({ rows, materials, tags, sources, vend
     ),
   ].filter((sheet): sheet is SheetData => sheet !== null);
 
-  await downloadWorkbook(`Bahan-Baku_${from}_sd_${to}.xlsx`, sheets);
+  await downloadWorkbook(`Bahan-Baku_${from}_sd_${to}.xlsx`, sheets, { deliver });
 }

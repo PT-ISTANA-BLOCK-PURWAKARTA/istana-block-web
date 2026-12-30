@@ -1,3 +1,4 @@
+import { PrintLink } from "@/components/docs/PrintLink";
 import Link from "next/link";
 import { desc, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -45,7 +46,7 @@ export default async function DanaCepi() {
   const masuk = r.setoran + r.pinjamanIb + r.pinjamanLain + r.pendapatan;
   const saldo = masuk - r.keluar - r.bayarHutang;
   return (
-    <ZahirPage title="Dana Cepi" sub="Dana masuk (setoran kantor, Pinjaman IB, Pinjaman lain) ditambah pendapatan lain yang diterima Cepi, dikurangi biaya mobil bersumber Dana Cepi dan pembayaran hutang dari Dana Cepi." hub="/anak-usaha/menu/ekspedisi" actions={<a className="btn btn-ghost btn-sm" href="/anak-usaha/cetak/cashflow-ekspedisi" target="_blank" rel="noreferrer">Cetak A4</a>}>
+    <ZahirPage title="Dana Cepi" sub="Dana masuk (setoran kantor, Pinjaman IB, Pinjaman lain) ditambah pendapatan lain yang diterima Cepi, dikurangi biaya mobil bersumber Dana Cepi dan pembayaran hutang dari Dana Cepi." hub="/anak-usaha/menu/ekspedisi" actions={<PrintLink href="/anak-usaha/cetak/cashflow-ekspedisi" title={"Cashflow ekspedisi"} className="btn btn-ghost btn-sm">Laporan A4</PrintLink>}>
       <Kpis items={[
         { label: "Saldo Dana Cepi", value: rupiah(saldo), sub: saldo < 0 ? "Pengeluaran melebihi dana masuk" : "Tersedia untuk operasional armada", tone: saldo < 0 ? "bad" : "ok" },
         { label: "Total dana masuk", value: rupiah(masuk), sub: `setoran ${rupiah(r.setoran)} · Pinjaman IB ${rupiah(r.pinjamanIb)} · lain ${rupiah(r.pinjamanLain + r.pendapatan)}` },

@@ -1,3 +1,4 @@
+import { KopSwitch } from "@/components/docs/KopSwitch";
 import { ShareButton } from "@/components/team/ShareButton";
 import { PrintButton } from "./PrintButton";
 import type { Settings } from "@/lib/settings";
@@ -10,6 +11,7 @@ export function PrintDoc({
   subtitle,
   back,
   share,
+  kosongan,
   children,
 }: {
   site: Settings;
@@ -19,19 +21,22 @@ export function PrintDoc({
   back: string;
   /** Alamat yang dibagikan lewat "Kirim ke tim"; kosong = halaman ini. */
   share?: string;
+  /** Boleh dicetak tanpa kop surat (surat jalan). */
+  kosongan?: boolean;
   children: React.ReactNode;
 }) {
   const phones = [site.phone_office, site.phone || site.whatsapp].filter(Boolean).join(" · ");
   return (
-    <div className="print-wrap">
+    <div className="print-wrap" data-kop={kosongan ? "" : undefined}>
       <div className="print-tools no-print">
         <a href={back} className="btn btn-ghost btn-sm">← Kembali</a>
+        {kosongan && <KopSwitch />}
         <ShareButton href={share} />
         <PrintButton label="Cetak / simpan PDF" />
       </div>
       <article className="print-page">
         <header className="print-head">
-          <div className="print-brand">
+          <div className={`print-brand${kosongan ? " kop-only" : ""}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/logo-istana-block.webp" alt="" width={147} height={44} />
             <div>

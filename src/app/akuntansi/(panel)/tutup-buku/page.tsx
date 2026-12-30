@@ -64,7 +64,7 @@ export default async function TutupBuku({ searchParams }: { searchParams: Promis
                   <td className="small">
                     <div className="tb-aksi">
                       <Link href={`/akuntansi/tutup-buku/${p}`}>Analisa</Link>
-                      <AuditPackageButton period={p} label={r.label} className="tb-link" text="Paket audit (Excel)" />
+                      <AuditPackageButton period={p} label={r.label} />
                     </div>
                     {canClose && active && st.latest?.id === active.id && <div style={{ marginTop: 6 }}><ReopenForm id={active.id} label={r.label} /></div>}
                   </td>

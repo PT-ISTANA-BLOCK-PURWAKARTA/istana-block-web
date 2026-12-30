@@ -2,6 +2,7 @@
 
 // Daftar Kas Keluar / Kas Masuk / Transfer gaya Zahir: ← Kembali · Search · Update · Filter di atas, tabel histori,
 // tombol Baru · Hapus (kiri bawah) dan Perincian · Cetak · Tutup (kanan bawah). Klik = pilih, klik ganda = buka.
+import { PrintLink } from "@/components/docs/PrintLink";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -86,18 +87,17 @@ export function CashDaftar({ kind, rows, total, q, from, to }: { kind: keyof typ
         <span className="zd-total">Total <b>Rp{formatAmount(total)}</b></span>
         <button type="button" className="btn btn-ghost btn-sm" disabled={!cur} onClick={() => cur && router.push(cur.href)}>Perincian</button>
         {/* Baris terpilih → Bukti Kas (termasuk histori impor Zahir); tanpa pilihan → cetak daftar. */}
-        <button
+        {cur && !cur.draft ? <PrintLink href={`/akuntansi/cetak/kas/${cur.id}`} title={`Bukti kas ${cur.number}`}>Preview & cetak bukti</PrintLink> : <button
           type="button"
           className="btn btn-ghost btn-sm"
           title={cur ? `Cetak bukti ${cur.number}` : "Cetak daftar"}
           onClick={() => {
             if (!cur) return window.print();
-            if (cur.draft) return setErr(`${cur.number} masih draft. Rekam dulu sebelum mencetak bukti kas.`);
-            window.open(`/akuntansi/cetak/kas/${cur.id}`, "_blank");
+            setErr(`${cur.number} masih draft. Rekam dulu sebelum mencetak bukti kas.`);
           }}
         >
           Cetak
-        </button>
+        </button>}
         <Link href="/akuntansi/menu/kas-bank" className="btn btn-ghost btn-sm">Tutup</Link>
       </div>
     </div>

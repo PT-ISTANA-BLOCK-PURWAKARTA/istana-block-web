@@ -1,3 +1,4 @@
+import { PrintLink } from "@/components/docs/PrintLink";
 import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -79,7 +80,7 @@ export default async function PengirimanDetail({ params, searchParams }: { param
       <BackLink href="/operasional">PO &amp; pengiriman</BackLink>
       <p className="ohome-kicker">Surat jalan · {order?.number}</p>
       <PageHead title={d.number} sub={<DeliveryStatusBadge s={d.status} />}>
-        <Link href={`/operasional/cetak/surat-jalan/${d.id}`} target="_blank" className="btn btn-ghost btn-sm">Cetak surat jalan</Link>
+        <PrintLink href={`/operasional/cetak/surat-jalan/${d.id}`} title={`Surat jalan ${d.number}`} className="btn btn-ghost btn-sm">Preview & cetak surat jalan</PrintLink>
         <ShareButton />
         {canEdit && d.status === "dijadwalkan" && <Link href={`/operasional/pengiriman/${d.id}/ubah`} className="btn btn-ghost btn-sm">Ubah jadwal</Link>}
       </PageHead>

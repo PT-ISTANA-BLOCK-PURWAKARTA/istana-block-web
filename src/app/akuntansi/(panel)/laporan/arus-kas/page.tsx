@@ -32,7 +32,6 @@ export default async function ArusKas({ searchParams }: { searchParams: Promise<
       <div className="no-print">
         <BackLink href="/akuntansi/laporan">Laporan</BackLink>
         <PageHead title="Arus kas" sub="Uang masuk dari mana dan keluar untuk apa, di semua kas & rekening bank.">
-          <a className="btn btn-ghost btn-sm" href={`/akuntansi/ekspor/arus-kas?from=${from}&to=${to}`}>Unduh CSV (Excel)</a>
           <PrintButton label="Cetak / PDF" />
         </PageHead>
         <PeriodBar path="/akuntansi/laporan/arus-kas" presets={rangePresets()} from={from} to={to} />

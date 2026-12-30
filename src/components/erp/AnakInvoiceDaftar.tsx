@@ -2,6 +2,7 @@
 
 // Daftar invoice anak perusahaan gaya Zahir (Invoice Angkutan / Invoice U-Ditch): ← Kembali · Search · Update · Filter di atas,
 // tabel histori, Baru · total · Perincian · Cetak · Tutup di bawah. Klik = pilih, klik ganda = buka.
+import { PrintLink } from "@/components/docs/PrintLink";
 import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -105,7 +106,7 @@ export function AnakInvoiceDaftar({
           Total <b>Rp{formatAmount(total)}</b> · Dibayar <b>Rp{formatAmount(paid)}</b> · Sisa <b>Rp{formatAmount(Math.max(0, total - paid))}</b>
         </span>
         <button type="button" className="btn btn-ghost btn-sm" disabled={!cur} onClick={() => cur && router.push(`${path}/${cur.id}`)}>Perincian</button>
-        <button type="button" className="btn btn-ghost btn-sm" disabled={!cur} onClick={() => cur && window.open(`/akuntansi/cetak/invoice/${cur.id}`, "_blank")}>Cetak</button>
+        <PrintLink href={`/akuntansi/cetak/invoice/${cur?.id}`} title={`Invoice ${cur?.number}`} disabled={!cur} />
         {cur && <ShareButton key={cur.id} href={`${path}/${cur.id}`} />}
         <Link href={hub} className="btn btn-ghost btn-sm">Tutup</Link>
       </div>

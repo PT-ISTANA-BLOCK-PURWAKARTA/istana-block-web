@@ -1,3 +1,4 @@
+import { PrintLink } from "@/components/docs/PrintLink";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq, inArray } from "drizzle-orm";
@@ -107,7 +108,7 @@ export default async function ProduksiDetail({ params, searchParams }: { params:
               <b>Pimpinan:</b> {p.rejectLeaderAt ? `${signer.get(p.rejectLeaderBy ?? -1) ?? "-"} · ${tgl(wib(p.rejectLeaderAt))}` : "belum"}
             </p>
             <p className="small muted">TTD ditandatangani dari daftar hasil produksi (Manager in charge dulu, lalu Pimpinan); mengubah jumlah / Grade B / reject mengulang TTD.</p>
-            <Link href={`/operasional/cetak/ketidaksesuaian-produksi?from=${p.date}&to=${p.date}`} className="btn btn-ghost btn-sm">Dokumen ketidaksesuaian</Link>
+            <PrintLink href={`/operasional/cetak/ketidaksesuaian-produksi?from=${p.date}&to=${p.date}`} title={`Ketidaksesuaian produksi ${p.date}`} className="btn btn-ghost btn-sm">Dokumen ketidaksesuaian</PrintLink>
           </section>
         )}
         {p.note && <section className="admin-card"><span className="muted small">Catatan</span><p className="pre" style={{ marginTop: 4 }}>{p.note}</p></section>}

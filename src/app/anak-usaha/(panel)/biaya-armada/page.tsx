@@ -1,3 +1,4 @@
+import { PrintLink } from "@/components/docs/PrintLink";
 import { FleetWorkspace } from "@/components/ops/fleet/FleetWorkspace";
 import { requireAnak } from "@/lib/auth";
 import { isDate, monthStart, today } from "@/lib/erp/util";
@@ -37,7 +38,7 @@ export default async function BiayaArmadaPage({
     can(user.roles, "setujui_qc");
 
   return (
-    <ZahirPage title="Biaya armada" sub="Catat biaya operasional, servis & suku cadang, sewa, pendapatan lain, perjalanan (trip), dan tagihan tempo armada." hub="/anak-usaha/menu/ekspedisi" actions={<a className="btn btn-ghost btn-sm" href={`/anak-usaha/cetak/cashflow-ekspedisi?from=${from}&to=${to}`} target="_blank" rel="noreferrer">Cetak A4</a>}>
+    <ZahirPage title="Biaya armada" sub="Catat biaya operasional, servis & suku cadang, sewa, pendapatan lain, perjalanan (trip), dan tagihan tempo armada." hub="/anak-usaha/menu/ekspedisi" actions={<PrintLink href={`/anak-usaha/cetak/cashflow-ekspedisi?from=${from}&to=${to}`} title={`Cashflow ekspedisi ${from} sd ${to}`} className="btn btn-ghost btn-sm">Laporan A4</PrintLink>}>
       <FleetWorkspace
         initialExpenses={expenses}
         vehicles={vehicles}

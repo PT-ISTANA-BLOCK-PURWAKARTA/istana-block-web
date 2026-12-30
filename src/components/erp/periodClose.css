@@ -29,6 +29,3 @@
 @media (max-width: 640px) { .tb-check { grid-template-columns: 1fr; } .tb-check details { grid-column: 1; } }
 .tb-note { max-width: 320px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tb-aksi { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
-.tb-link { background: none; border: 0; padding: 0; color: var(--biru); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
-.tb-link:hover { text-decoration: underline; }
-.tb-link:disabled { color: var(--p-muted); cursor: progress; }

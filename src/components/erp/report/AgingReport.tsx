@@ -46,7 +46,6 @@ export async function AgingReport({ kind, searchParams }: { kind: "piutang" | "h
       <div className="no-print">
         <BackLink href="/akuntansi/laporan">Laporan</BackLink>
         <PageHead title={isAR ? "Umur piutang" : "Umur hutang"} sub={isAR ? "Siapa yang belum membayar, dan sudah berapa lama lewat jatuh tempo." : "Tagihan pemasok yang belum kita bayar, dan kapan jatuh temponya."}>
-          <a className="btn btn-ghost btn-sm" href={`/akuntansi/ekspor/${kind}?to=${to}`}>Unduh CSV (Excel)</a>
           <PrintButton label="Cetak / PDF" />
         </PageHead>
         <PeriodBar path={`/akuntansi/laporan/${kind}`} presets={asOfPresets()} to={to} single />

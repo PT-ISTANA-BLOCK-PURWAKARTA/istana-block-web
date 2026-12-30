@@ -1,5 +1,5 @@
+import { PrintLink } from "@/components/docs/PrintLink";
 import { ShareButton } from "@/components/team/ShareButton";
-import Link from "next/link";
 import { PhotoLightboxGrid } from "@/components/ImageLightbox";
 import { berkasUrl, elapsed, whenText } from "@/components/ops/receipts/util";
 import { EditSandButton } from "./EditSandButton";
@@ -168,7 +168,7 @@ export function SandTestList({
                       }}
                     />
                   )}
-                  <Link href={`/operasional/cetak/uji-pasir/${row.id}`} target="_blank" className="btn btn-ghost btn-sm">Cetak label</Link>
+                  <PrintLink href={`/operasional/cetak/uji-pasir/${row.id}`} title={`Label uji pasir ${row.tag ?? row.sandType}`} className="btn btn-ghost btn-sm">Preview & cetak label</PrintLink>
                   <ShareButton href={`/operasional/cetak/uji-pasir/${row.id}`} />
                 </div>
               )}

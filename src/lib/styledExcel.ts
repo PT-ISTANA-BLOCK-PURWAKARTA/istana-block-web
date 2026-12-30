@@ -14,8 +14,11 @@ export const IB_BRAND: Brand = {
   products: "Paving Block, Grass Block, Genteng Beton, Batako, U-Ditch, Buis Beton, Kanstin, Dll.",
   address: "Jl. Terusan Kapten Halim No. 121, Sawah Kulon, Kec. Pasawahan, Kab. Purwakarta, Jawa Barat 41172",
   phone: "(0264) 200476 · 0812 8177 7660 · 0878 8177 7660",
-  logo: "/brand/logo-istana-block.png",
+  logo: "/brand/logo-ib-mark.png",
 };
+const IBN_BRAND: Brand = { ...IB_BRAND, name: "CV. ISTANA BANGUN NUSANTARA", products: undefined, logo: "/brand/logo-ibn.png" };
+/** Kop sesuai nama perusahaan di laporan; selain IBN memakai kop PT. Istana Block Purwakarta. */
+export const brandOf = (company?: string): Brand => (/istana bangun nusantara/i.test(company ?? "") ? IBN_BRAND : IB_BRAND);
 export const FOOTER_TEXT = "PT. Istana Block Purwakarta";
 
 export type Cell = string | number | Date | null | undefined | { value: string | number | Date | null; numFmt?: string; bold?: boolean; color?: string };
@@ -63,6 +66,33 @@ function logoPng(src: string) {
   return logos.get(src)!;
 }
 
+/** Logo disimpan sekali saja per berkas walau dipakai di banyak sheet. */
+const logoIds = new WeakMap<Workbook, Map<string, number>>();
+async function logoId(workbook: Workbook, src: string): Promise<number | null> {
+  const base64 = await logoPng(src);
+  if (!base64) return null;
+  const ids = logoIds.get(workbook) ?? new Map<string, number>();
+  logoIds.set(workbook, ids);
+  if (!ids.has(src)) ids.set(src, workbook.addImage({ base64, extension: "png" }));
+  return ids.get(src)!;
+}
+
+/** Perkiraan jumlah baris teks di kolom selebar `width` karakter (pindah baris per kata, seperti Excel). */
+export function wrappedLines(text: string, width: number) {
+  const room = Math.max(width - 1.5, 3);
+  return text.split("\n").reduce((lines, part) => {
+    let used = 0, count = 1;
+    for (const word of part.split(" ")) {
+      if (used && used + 1 + word.length > room) { count++; used = 0; }
+      used += (used ? 1 : 0) + word.length;
+      while (used > room) { count++; used -= room; }
+    }
+    return lines + count;
+  }, 0);
+}
+/** Tinggi baris (pt) supaya teks yang melipat tidak terpotong saat dibuka / dicetak dari Excel. Batas Excel 409. */
+export const rowHeight = (texts: string[], widths: number[], size = 10) => Math.min(409, 4 + size * 1.28 * Math.max(1, ...texts.map((text, i) => wrappedLines(text, (widths[i] * 10) / size))));
+
 export async function newWorkbook(company = FOOTER_TEXT) {
   const ExcelJS = await loadExcelJS();
   const workbook = new ExcelJS.Workbook();
@@ -90,9 +120,8 @@ export function addSheet(workbook: Workbook, name: string, landscape = true, foo
  */
 export async function addLetterhead(workbook: Workbook, sheet: Worksheet, columns: number, title: string, subtitle?: string, brand: Brand = IB_BRAND) {
   const last = Math.max(columns, 6);
-  const logo = await logoPng(brand.logo);
-  if (logo) {
-    const imageId = workbook.addImage({ base64: logo, extension: "png" });
+  const imageId = await logoId(workbook, brand.logo);
+  if (imageId !== null) {
     sheet.addImage(imageId, { tl: { col: 0.15, row: 0.15 }, ext: { width: 64, height: 64 } });
   }
   const lines: [string, number, boolean][] = [[brand.name, 15, true], ...(brand.products ? [[brand.products, 9, false] as [string, number, boolean]] : []), [brand.address, 9, false], [`Telp. ${brand.phone}`, 9, false]];
@@ -103,7 +132,7 @@ export async function addLetterhead(workbook: Workbook, sheet: Worksheet, column
     cell.value = text;
     cell.font = { name: "Arial", size, bold, color: { argb: index === 0 ? "FF1F3441" : "FF333333" } };
     cell.alignment = { horizontal: "center", vertical: "middle" };
-    sheet.getRow(row).height = index === 0 ? 22 : 13;
+    sheet.getRow(row).height = index === 0 ? 22 : index === lines.length - 1 ? 18 : 13;
   });
   const lineRow = Math.max(lines.length, 4);
   for (let col = 1; col <= last; col++) sheet.getCell(lineRow, col).border = { bottom: { style: "double", color: { argb: "FF000000" } } };
@@ -121,6 +150,41 @@ export async function addLetterhead(workbook: Workbook, sheet: Worksheet, column
     sub.alignment = { horizontal: "center" };
   }
   return titleRow + (subtitle ? 3 : 2);
+}
+
+/** Kop surat dalam SATU baris tinggi (baris 1), untuk berkas yang nomor barisnya tidak boleh bergeser (form F-IB, paket audit). */
+export async function addKopRow(workbook: Workbook, sheet: Worksheet, last: number, widths: number[], brand: Brand = IB_BRAND) {
+  const lines = [brand.products, brand.address, `Telp. ${brand.phone}`].filter((x): x is string => Boolean(x));
+  const room = Math.max(widths.slice(0, last).reduce((a, b) => a + b, 0) * 1.05 - 22, 20);
+  sheet.unMergeCells(1, 1, 1, last);
+  sheet.mergeCells(1, 1, 1, last);
+  const cell = sheet.getCell(1, 1);
+  cell.value = { richText: [
+    { text: `${brand.name}\n`, font: { name: "Arial", size: 16, bold: true, color: { argb: "FF1F3441" } } },
+    { text: lines.join("\n"), font: { name: "Arial", size: 9, color: { argb: "FF333333" } } },
+  ] };
+  cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+  for (let col = 1; col <= last; col++) sheet.getCell(1, col).border = { bottom: { style: "double", color: { argb: "FF000000" } } };
+  sheet.getRow(1).height = Math.max(68, 30 + 12.5 * lines.reduce((n, text) => n + Math.ceil(text.length / room), 0));
+  const imageId = await logoId(workbook, brand.logo);
+  if (imageId !== null) sheet.addImage(imageId, { tl: { col: 0.15, row: 0.08 }, ext: { width: 70, height: 70 } });
+}
+
+/** Paket audit (dirangkai SheetJS: baris 1 perusahaan, 2 judul, 3 periode, 4 waktu cetak, 6 judul kolom) → berkop & bergaris. */
+export async function styleAuditWorkbook(workbook: Workbook) {
+  for (const sheet of workbook.worksheets) {
+    const last = Math.max(sheet.columnCount, 1), widths = Array.from({ length: last }, (_, i) => sheet.getColumn(i + 1).width ?? 9);
+    sheet.eachRow((row, r) => row.eachCell((cell) => {
+      if (r === 2) Object.assign(cell, { font: { name: "Arial", size: 13, bold: true }, alignment: { horizontal: "center" } });
+      else if (r < 6) Object.assign(cell, { font: { name: "Arial", size: 9.5 }, alignment: { horizontal: "center" } });
+      else if (r === 6) Object.assign(cell, { font: { name: "Arial", size: 9.5, bold: true }, fill: { type: "pattern", pattern: "solid", fgColor: { argb: "FFE7EAEE" } }, alignment: { horizontal: "center", vertical: "middle", wrapText: true }, border: { top: MEDIUM, bottom: MEDIUM, left: THIN, right: THIN } });
+      else Object.assign(cell, { font: { name: "Arial", size: 9 }, alignment: { vertical: "top", wrapText: typeof cell.value === "string" }, border: { top: THIN, bottom: THIN, left: THIN, right: THIN } });
+    }));
+    sheet.eachRow((row, r) => { if (r > 5) row.height = rowHeight(widths.map((_, i) => { const v = row.getCell(i + 1).value; return typeof v === "string" ? v : ""; }), widths, r === 6 ? 9.5 : 9) + (r === 6 ? 4 : 0); });
+    await addKopRow(workbook, sheet, last, widths);
+    sheet.pageSetup = { ...sheet.pageSetup, paperSize: 9, orientation: widths.reduce((a, b) => a + b, 0) > 105 ? "landscape" : "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: "6:6" };
+    sheet.headerFooter = { ...sheet.headerFooter, oddFooter: `&L&8${FOOTER_TEXT}&C&8Halaman &P dari &N&R&8Dicetak &D` };
+  }
 }
 
 const isDateValue = (value: unknown): value is Date => value instanceof Date && !Number.isNaN(value.getTime());
@@ -149,7 +213,8 @@ export function addTable(sheet: Worksheet, startRow: number, columns: Column[], 
     const width = column.width ?? Math.min(Math.max(column.header.length + 3, ...rows.map((row) => cellText(row[index]).length + 2), 8), 48);
     if (!current.width || current.width < width) current.width = width;
   });
-  header.height = 20;
+  const widths = columns.map((_, index) => sheet.getColumn(1 + index).width ?? 9);
+  header.height = Math.max(20, rowHeight(columns.map((column) => column.header), widths, 9.5) + 4);
   rows.forEach((values, rowIndex) => {
     const row = sheet.getRow(startRow + 1 + rowIndex);
     const lastRow = rowIndex === rows.length - 1;
@@ -162,9 +227,11 @@ export function addTable(sheet: Worksheet, startRow: number, columns: Column[], 
       const numFmt = spec?.numFmt ?? (isDateValue(value) ? options.dateFormat ?? "dd/mm/yyyy" : column.numFmt);
       if (numFmt) cell.numFmt = numFmt;
       cell.font = { name: "Arial", size: 9.5, bold: spec?.bold, color: spec?.color ? { argb: spec.color } : undefined };
-      cell.alignment = { vertical: "top", wrapText: typeof value === "string" && value.length > 40, horizontal: column.align ?? (typeof value === "number" || isDateValue(value) ? "right" : "left") };
+      cell.alignment = { vertical: "top", wrapText: typeof value === "string" && value.length > widths[index] - 1.5, horizontal: column.align ?? (typeof value === "number" || isDateValue(value) ? "right" : "left") };
       cell.border = { top: THIN, bottom: lastRow ? MEDIUM : THIN, left: index === 0 ? MEDIUM : THIN, right: index === columns.length - 1 ? MEDIUM : THIN };
     });
+    // Baris judul kelompok (satu sel saja) digabung / meluber ke samping, tidak perlu ditinggikan.
+    if (values.filter((value) => cellText(value)).length > 1) row.height = rowHeight(columns.map((_, index) => cellText(values[index])), widths, 9.5);
   });
   if (!rows.length) {
     sheet.mergeCells(startRow + 1, 1, startRow + 1, columns.length);
@@ -193,10 +260,17 @@ export function addSummary(sheet: Worksheet, row: number, labelCol: number, valu
   return row + items.length + 1;
 }
 
+/** Tujuan berkas jadi: langsung diunduh (saveWorkbook) atau dibuka di pratinjau (DocButtons). */
+export type Deliver = (workbook: Workbook, filename: string) => void | Promise<void>;
+
 /** Simpan sebagai berkas .xlsx (unduhan di browser). */
-export async function saveWorkbook(workbook: Workbook, filename: string) {
+export const saveWorkbook: Deliver = async (workbook, filename) => {
   const buffer = await workbook.xlsx.writeBuffer();
-  const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  saveBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), filename);
+};
+
+export function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
   const link = Object.assign(document.createElement("a"), { href: url, download: filename.replace(/[\\/:*?"<>|]/g, "-") });
   document.body.appendChild(link);
   link.click();

@@ -66,8 +66,8 @@ export default async function CetakTermin({ params, searchParams }: { params: Pr
   const totals: [string, number, boolean][] = [["Nilai Kontrak (Grand Total)", t.grandTotal, false], [`Termin ke-${termin.no} (${pct(terminPercent(termin, t.grandTotal))})`, termin.amount, false], ["Sudah Dibayar", paid, false], ["Jumlah Ditagihkan", due, true], ["Sisa Nilai Kontrak", remaining, false]];
   const page = (copyLabel: string, copy: boolean) => (
     <article key={copyLabel} className={`print-page inv-page${copy ? " inv-copy" : ""}`}>
-      {inv.issuer !== "polos" && !noKop && (
-        <header className="sj-kop">
+      {inv.issuer !== "polos" && (
+        <header className="sj-kop kop-only">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={inv.issuer === "ibn" ? "/brand/logo-ibn.png" : eib ? "/brand/logo-ekspedisi.png" : "/brand/logo-ib-mark.png"} alt="" />
           <div><b>{company}</b>{(inv.issuer === "ib" || inv.issuer === "ud") && <div>{PRODUCTS}</div>}{site.address && <div>Office : {site.address}</div>}{(site.phone_office || site.phone) && <div>Phone : {[site.phone_office, site.phone || site.whatsapp].filter(Boolean).join(" · ")}</div>}</div>
@@ -114,12 +114,12 @@ export default async function CetakTermin({ params, searchParams }: { params: Pr
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <div><b>Hormat Kami,</b><span className="isig-space">{sig && <img src={sig} alt="" />}</span><span>( {inv.signerName || "…………"} )</span></div>
       </div>
-      {(inv.issuer === "ib" || inv.issuer === "ud") && <p className="iiso">ISO 9001:2015</p>}
+      {(inv.issuer === "ib" || inv.issuer === "ud") && <p className="iiso kop-only">ISO 9001:2015</p>}
     </article>
   );
   const back = eib ? `/anak-usaha/invoice-angkutan/${inv.id}` : inv.issuer === "ud" ? `/anak-usaha/invoice-uditch/${inv.id}` : inv.issuer === "ibn" ? `/anak-usaha/invoice-ibn/${inv.id}` : `/akuntansi/dokumen/invoice/${inv.id}`;
   return (
-    <div className="print-wrap inv-a4">
+    <div className={`print-wrap inv-a4${noKop || inv.issuer === "polos" ? " polos" : ""}`} data-kop={inv.issuer === "polos" ? undefined : ""} data-wm={inv.issuer}>
       <style>{"@page { size: A4 portrait; margin: 10mm; }"}</style>
       <div className="print-tools no-print"><a href={back} className="btn btn-ghost btn-sm">← Kembali</a>
         <span className="seg"><a href="?" className={`seg-btn${!noKop ? " is-on" : ""}`}>Dengan kop</a><a href="?kop=0" className={`seg-btn${noKop ? " is-on" : ""}`}>Tanpa kop</a></span>

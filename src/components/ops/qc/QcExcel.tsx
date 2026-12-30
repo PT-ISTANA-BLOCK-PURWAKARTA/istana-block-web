@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { DocButtons } from "@/components/docs/DocButtons";
+import type { Deliver } from "@/lib/styledExcel";
 import { downloadWorkbook, type SheetColumn } from "@/lib/ops/excel";
 import "./qc.css";
 
@@ -18,32 +19,17 @@ const localDate = (s: unknown) => {
 };
 
 /** Tombol "Excel": data disusun di server, berkasnya dibuat di browser (pustaka xlsx dimuat saat ditekan). */
-export function QcExcelButton({ fileName, sheets, dateKeys = [], dateNF = "dd/mm/yyyy", label = "Excel", empty = "Tidak ada data pada periode ini." }: { fileName: string; sheets: QcSheet[]; dateKeys?: string[]; dateNF?: string; label?: string; empty?: string }) {
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+export function QcExcelButton({ fileName, sheets, dateKeys = [], dateNF = "dd/mm/yyyy", empty = "Tidak ada data pada periode ini." }: { fileName: string; sheets: QcSheet[]; dateKeys?: string[]; dateNF?: string; empty?: string }) {
 
-  async function run() {
-    setErr(null);
+  async function run(deliver: Deliver) {
     const usable = sheets.filter((s) => s.rows.length);
-    if (!usable.length) return setErr(empty);
-    setBusy(true);
-    try {
-      await downloadWorkbook(
-        fileName,
-        usable.map((s) => ({ ...s, rows: s.rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, dateKeys.includes(k) ? localDate(v) ?? v : v]))) })),
-        { dateNF },
-      );
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Gagal membuat berkas Excel.");
-    } finally {
-      setBusy(false);
-    }
+    if (!usable.length) throw new Error(empty);
+    await downloadWorkbook(
+      fileName,
+      usable.map((s) => ({ ...s, rows: s.rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, dateKeys.includes(k) ? localDate(v) ?? v : v]))) })),
+      { dateNF, deliver },
+    );
   }
 
-  return (
-    <span className="qc-act">
-      <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={run}>{busy ? "Menyiapkan…" : label}</button>
-      {err && <span className="small text-bahaya" role="alert">{err}</span>}
-    </span>
-  );
+  return <DocButtons run={run} className="qc-act" />;
 }
