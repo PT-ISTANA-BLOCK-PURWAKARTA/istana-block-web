@@ -1,4 +1,3 @@
-import { PrintLink } from "@/components/docs/PrintLink";
 import { ShareButton } from "@/components/team/ShareButton";
 import Link from "next/link";
 import { approveStrengthTest, deleteStrengthTest, requestStrengthRevision, setStrengthRnd, signStrengthAsLeader } from "@/app/operasional/actions/qc";
@@ -11,6 +10,7 @@ import { qnum } from "./labels";
 import { QcActionButton } from "./QcActionButton";
 import { QcExcelButton, type QcSheet } from "./QcExcel";
 import { RangeBar } from "./RangeBar";
+import { StrengthPrintLink } from "./StrengthPrintLink";
 import "./qc.css";
 
 const round2 = (v: number | null) => (v === null ? null : Math.round(v * 100) / 100);
@@ -107,7 +107,7 @@ export function UjiTekanTab({ me, from, to, now, tests, scope = "paving", readOn
                 {t.reviewStatus === "disetujui" && (t.leaderSignedByName ? <div className="qc-ok">✓ Mengetahui Pimpinan: {t.leaderSignedByName}</div> : <div className="qc-wait">⏳ Menunggu tanda tangan Pimpinan</div>)}
               </div>
               <div className="qc-row-actions">
-                <PrintLink href={`/operasional/cetak/qc/uji-tekan/${t.id}`} title={`Uji kuat tekan ${t.reportDate}`} className="btn btn-ghost btn-sm">Preview & cetak</PrintLink>
+                <StrengthPrintLink test={{ id: t.id, reportDate: t.reportDate, companyName: t.companyName, address: t.address, concreteGrade: t.concreteGrade, addressedTo: t.addressedTo, composition: t.composition, notes: t.notes, isRnd: t.isRnd, labSignedByName: t.labSignedByName, leaderSignedByName: t.leaderSignedByName, samples: t.samples }} />
                 <ShareButton href={`/operasional/cetak/qc/uji-tekan/${t.id}`} />
                 {c.approve && t.reviewStatus !== "disetujui" && <QcActionButton className="btn btn-blue btn-sm" label="ACC (Diperiksa Lab)" action={approveStrengthTest.bind(null, t.id)} />}
                 {c.approve && t.reviewStatus === "menunggu" && <QcActionButton label="Revisi" promptText="Catatan revisi untuk QC (apa yang harus diperbaiki?)" promptRequired action={requestStrengthRevision.bind(null, t.id)} />}

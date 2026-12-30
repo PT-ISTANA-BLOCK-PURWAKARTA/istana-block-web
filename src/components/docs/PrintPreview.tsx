@@ -8,9 +8,19 @@ import { PaperDialog } from "./PaperDialog";
 /** Di dalam pop-up: tombol halaman cetak disembunyikan (kecuali isian seperti pilihan tanda tangan), sisanya sama persis dengan yang dicetak. */
 const EMBED = "@media screen { html, body { background: #e2e8f0 !important; } html { overflow: hidden; } .print-wrap { padding: 14px 12px !important; } .print-tools > :not(form) { display: none !important; } .print-tools:not(:has(> form)) { display: none !important; } .print-wrap > p.no-print, .print-page .no-print { display: none !important; } }";
 
-export default function PrintPreview({ href, title, onClose }: { href: string; title: string; onClose: () => void }) {
+export type PrintExtras = {
+  /** Centang tambahan yang memuat ulang dokumen dengan `query` (mis. "rincian=1"). */
+  toggle?: { label: string; query: string };
+  /** Tombol "Unduh Excel"; menerima keadaan centang. */
+  excel?: (on: boolean) => Promise<void>;
+};
+
+export default function PrintPreview({ href, title, toggle, excel, onClose }: PrintExtras & { href: string; title: string; onClose: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
-  const [src, setSrc] = useState(href);
+  const [a4, setA4] = useState(false);
+  const [on, setOn] = useState(false);
+  const query = [on && toggle?.query, a4 && "kertas=a4"].filter(Boolean).join("&");
+  const src = query ? `${href}${href.includes("?") ? "&" : "?"}${query}` : href;
   const [ready, setReady] = useState(false);
   const [size, setSize] = useState({ w: 830, h: 900 });
   const [kop, setKop] = useState<boolean | null>(null); // null = dokumen ini tidak punya pilihan kop
@@ -18,7 +28,6 @@ export default function PrintPreview({ href, title, onClose }: { href: string; t
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const kertas = /\/cetak\/(invoice\/[^/?]+|tagihan-do\/[^/?]+)(\?|$)/.test(href);
-  const a4 = src.includes("kertas=a4");
 
   const measure = () => {
     const doc = frame.current?.contentDocument;
@@ -55,6 +64,11 @@ export default function PrintPreview({ href, title, onClose }: { href: string; t
       setBusy(null);
     }
   };
+  const xlsx = async () => {
+    setBusy("Excel…");
+    setError(null);
+    try { await excel!(on); } catch (e) { setError(e instanceof Error ? e.message : "Excel gagal dibuat. Coba lagi."); } finally { setBusy(null); }
+  };
   const print = () => { const w = frame.current?.contentWindow; w?.focus(); w?.print(); };
   const pick = <T,>(value: T, options: [T, string][], set: (v: T) => void) => (
     <span className="seg">{options.map(([v, label]) => <button key={label} type="button" className={`seg-btn${v === value ? " is-on" : ""}`} aria-pressed={v === value} onClick={() => set(v)}>{label}</button>)}</span>
@@ -63,16 +77,18 @@ export default function PrintPreview({ href, title, onClose }: { href: string; t
   return (
     <PaperDialog
       title={title}
-      note={kop === null ? "Periksa dokumen di bawah, lalu unduh PDF atau cetak." : "Pilih pakai kop surat atau kosongan, lalu unduh PDF atau cetak."}
+      note={kop === null ? `Periksa dokumen di bawah, lalu unduh PDF${excel ? " / Excel" : ""} atau cetak.` : "Pilih pakai kop surat atau kosongan, lalu unduh PDF atau cetak."}
       width={size.w}
       height={size.h}
       onClose={onClose}
       frame={{ ref: frame, src, onLoad: load }}
       tools={<>
-        <button type="button" className="btn btn-blue btn-sm" disabled={!ready || busy !== null} onClick={pdf}>{busy ?? "Unduh PDF"}</button>
+        <button type="button" className="btn btn-blue btn-sm" disabled={!ready || busy !== null} onClick={pdf}>{busy?.startsWith("PDF") ? busy : "Unduh PDF"}</button>
+        {excel && <button type="button" className="btn btn-ghost btn-sm doc-xl" disabled={busy !== null} onClick={xlsx}>{busy?.startsWith("Excel") ? "Menyiapkan…" : "Unduh Excel"}</button>}
         <button type="button" className="btn btn-ghost btn-sm" disabled={!ready || busy !== null} onClick={print}>Cetak</button>
         {kop !== null && pick(polos, [[false, "Pakai kop surat"], [true, "Kosongan"]], setPolos)}
-        {kertas && pick(a4, [[false, "Setengah A4"], [true, "A4 penuh"]], (v) => { setReady(false); setSrc(v ? `${href}${href.includes("?") ? "&" : "?"}kertas=a4` : href); })}
+        {kertas && pick(a4, [[false, "Setengah A4"], [true, "A4 penuh"]], (v) => { setReady(false); setA4(v); })}
+        {toggle && <label className="doc-check"><input type="checkbox" checked={on} disabled={busy !== null} onChange={(e) => { setReady(false); setOn(e.target.checked); }} /> {toggle.label}</label>}
       </>}
       extra={error && <p className="small text-bahaya" role="alert">{error}</p>}
     />
