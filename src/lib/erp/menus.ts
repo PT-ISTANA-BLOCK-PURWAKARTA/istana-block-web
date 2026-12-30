@@ -4,7 +4,7 @@ import type { ShellItem } from "@/components/panel/PanelNav";
 import { can, type Perm, type Role } from "@/lib/roles";
 
 export type Tab = { href: string; label: string; perm?: Perm | Perm[] };
-export type Entry = { label: string; icon: IconName; group?: string; /** berdiri sendiri di bawah semua grup */ bottom?: boolean; tabs: Tab[] };
+export type Entry = { label: string; /** nama pendek di bilah bawah & ubin HP */ short?: string; icon: IconName; group?: string; /** berdiri sendiri di bawah semua grup */ bottom?: boolean; tabs: Tab[] };
 
 /**
  * Menu ringkas: halaman yang sejenis disatukan jadi satu menu dengan tab di atas halaman.
@@ -13,28 +13,36 @@ export type Entry = { label: string; icon: IconName; group?: string; /** berdiri
  */
 export const OPS_MENU: Entry[] = [
   { label: "Ringkasan", icon: "home", tabs: [{ href: "/operasional" }].map((t) => ({ ...t, label: "Ringkasan" })) },
-  { label: "Produksi & target", icon: "factory", tabs: [
-    { href: "/operasional/produksi", label: "Hasil produksi", perm: ["stok", "keuangan", "lihat_produksi", "produksi_lapangan", "setujui_qc", "ttd_pimpinan"] },
-    { href: "/operasional/target-produksi", label: "Target produksi", perm: ["stok", "keuangan", "produksi_lapangan", "lihat_produksi"] },
-  ] },
-  { label: "Pesanan", icon: "clipboard", group: "Penjualan", tabs: [
+  { label: "Laporan pimpinan", short: "Laporan", icon: "report", tabs: [{ href: "/operasional/laporan", label: "Laporan pimpinan", perm: "laporan" }] },
+  { label: "Kalender", icon: "calendar", tabs: [{ href: "/operasional/kalender", label: "Kalender", perm: "kalender" }] },
+  { label: "Pesanan", icon: "clipboard", group: "Penjualan & Dokumen", tabs: [
     { href: "/operasional/pesanan", label: "Pesanan (PO)" },
     { href: "/operasional/pending-order", label: "Pending Order" },
     { href: "/operasional/rencana-pesanan", label: "Rencana pesanan", perm: ["pesanan", "keuangan"] },
   ] },
-  { label: "Pengiriman", icon: "truck", group: "Penjualan", tabs: [
-    { href: "/operasional/pengiriman", label: "Pengiriman" },
-    { href: "/operasional/muatan", label: "Muatan", perm: "muat" },
-    { href: "/operasional/lacak", label: "Lacak truk", perm: "lacak" },
-  ] },
-  { label: "Tugas antar saya", icon: "route", group: "Penjualan", tabs: [{ href: "/sopir", label: "Tugas antar saya", perm: "antar" }] },
-  { label: "Pelanggan", icon: "users", group: "Penjualan", tabs: [
+  { label: "Pelanggan", icon: "users", group: "Penjualan & Dokumen", tabs: [
     { href: "/operasional/pelanggan", label: "Pelanggan", perm: ["pesanan", "pengiriman", "keuangan"] },
     { href: "/operasional/rekap-pelanggan", label: "Rekap Pelanggan", perm: "rekap_pelanggan" },
   ] },
   // Penawaran, invoice & surat jalan hanya di Keuangan (pemilik 28/12/2026); menu ini membukanya langsung dari Operasional.
-  { label: "Penawaran & invoice", icon: "invoice", group: "Penjualan", tabs: [{ href: "/akuntansi/dokumen/invoice", label: "Penawaran & invoice (Keuangan)", perm: "jual" }] },
-  { label: "Stok", icon: "stack", group: "Gudang", tabs: [
+  { label: "Penawaran & invoice", short: "Penawaran", icon: "invoice", group: "Penjualan & Dokumen", tabs: [{ href: "/akuntansi/dokumen/invoice", label: "Penawaran & invoice (Keuangan)", perm: "jual" }] },
+  { label: "Pengiriman", icon: "truck", group: "Pengiriman & Kendaraan", tabs: [
+    { href: "/operasional/pengiriman", label: "Pengiriman" },
+    { href: "/operasional/muatan", label: "Muatan", perm: "muat" },
+    { href: "/operasional/lacak", label: "Lacak truk", perm: "lacak" },
+  ] },
+  { label: "Tugas antar saya", short: "Tugas saya", icon: "route", group: "Pengiriman & Kendaraan", tabs: [{ href: "/sopir", label: "Tugas antar saya", perm: "antar" }] },
+  { label: "Armada & sopir", short: "Armada", icon: "car", group: "Pengiriman & Kendaraan", tabs: [
+    { href: "/operasional/armada", label: "Armada", perm: ["pengiriman", "keuangan", "ekspedisi"] },
+    { href: "/operasional/sopir", label: "Sopir", perm: ["pengiriman", "keuangan", "ekspedisi"] },
+    { href: "/operasional/jadwal-sopir", label: "Jadwal sopir", perm: ["pengiriman", "keuangan", "ekspedisi"] },
+    { href: "/operasional/gerbang", label: "Buku gerbang", perm: ["muat", "pengiriman", "keamanan", "keuangan"] },
+  ] },
+  { label: "Produksi & target", short: "Produksi", icon: "factory", group: "Produksi & Stok", tabs: [
+    { href: "/operasional/produksi", label: "Hasil produksi", perm: ["stok", "keuangan", "lihat_produksi", "produksi_lapangan", "setujui_qc", "ttd_pimpinan"] },
+    { href: "/operasional/target-produksi", label: "Target produksi", perm: ["stok", "keuangan", "produksi_lapangan", "lihat_produksi"] },
+  ] },
+  { label: "Stok", icon: "stack", group: "Produksi & Stok", tabs: [
     { href: "/operasional/stok", label: "Stok barang" },
     { href: "/operasional/stok/penyesuaian", label: "Penyesuaian", perm: ["stok", "keuangan"] },
     { href: "/operasional/stok/opname", label: "Opname", perm: "opname" },
@@ -42,36 +50,37 @@ export const OPS_MENU: Entry[] = [
     { href: "/operasional/stok/cat-genteng", label: "Cat genteng", perm: "cat_genteng" },
     { href: "/operasional/hapus-produksi", label: "Produksi dihapus", perm: ["stok", "keuangan"] },
   ] },
-  { label: "Barang masuk", icon: "inbox", group: "Gudang", tabs: [{ href: "/operasional/barang-masuk", label: "Barang masuk", perm: ["barang_masuk", "lihat_barang_masuk"] }] },
-  { label: "QC", icon: "flask", group: "Mutu", tabs: [
+  { label: "Barang masuk", icon: "inbox", group: "Produksi & Stok", tabs: [{ href: "/operasional/barang-masuk", label: "Barang masuk", perm: ["barang_masuk", "lihat_barang_masuk"] }] },
+  { label: "QC", short: "Uji mutu", icon: "flask", group: "QC & Mutu", tabs: [
     { href: "/operasional/qc", label: "QC paving", perm: ["qc", "setujui_qc", "ttd_pimpinan"] },
     { href: "/operasional/qc-beton", label: "QC Beton", perm: "qc_beton" },
   ] },
-  { label: "Uji & bahan baku", icon: "sand", group: "Mutu", tabs: [
+  { label: "Uji & bahan baku", short: "Bahan baku", icon: "sand", group: "QC & Mutu", tabs: [
     { href: "/operasional/uji-pasir", label: "Uji lumpur pasir", perm: ["uji_pasir", "lihat_uji_pasir", "ttd_sekretaris"] },
     { href: "/operasional/bahan-baku", label: "Bahan baku & supplier", perm: ["lihat_uji_pasir", "nilai_mutu", "nilai_kirim", "nilai_harga"] },
     { href: "/operasional/spesifikasi-produk", label: "Spesifikasi produk", perm: "spesifikasi_produk" },
   ] },
-  { label: "Kalender", icon: "calendar", group: "Kantor", tabs: [{ href: "/operasional/kalender", label: "Kalender", perm: "kalender" }] },
-  { label: "Laporan pimpinan", icon: "report", group: "Kantor", tabs: [{ href: "/operasional/laporan", label: "Laporan pimpinan", perm: "laporan" }] },
-  { label: "Absensi pekerja", icon: "users", group: "Kantor", tabs: [{ href: "/operasional/absensi-pekerja", label: "Absensi pekerja", perm: "absensi_pekerja" }] },
-  { label: "Piket & keamanan", icon: "shield", group: "Kantor", tabs: [
+  { label: "Absensi pekerja", short: "Absensi", icon: "users", group: "Tim & Pengaturan", tabs: [{ href: "/operasional/absensi-pekerja", label: "Absensi pekerja", perm: "absensi_pekerja" }] },
+  { label: "Piket & keamanan", short: "Piket", icon: "shield", group: "Tim & Pengaturan", tabs: [
     { href: "/operasional/piket", label: "Piket", perm: ["piket", "selesaikan", "kalender_kelola"] },
     { href: "/operasional/keamanan", label: "Keamanan data", perm: "keamanan" },
   ] },
-  { label: "Armada & sopir", icon: "car", group: "Armada", tabs: [
-    { href: "/operasional/armada", label: "Armada", perm: ["pengiriman", "keuangan", "ekspedisi"] },
-    { href: "/operasional/sopir", label: "Sopir", perm: ["pengiriman", "keuangan", "ekspedisi"] },
-    { href: "/operasional/jadwal-sopir", label: "Jadwal sopir", perm: ["pengiriman", "keuangan", "ekspedisi"] },
-    { href: "/operasional/gerbang", label: "Buku gerbang", perm: ["muat", "pengiriman", "keamanan", "keuangan"] },
-  ] },
-  { label: "Akun saya", icon: "user", group: "Akun", tabs: [{ href: "/operasional/profil", label: "Akun saya" }] },
+  { label: "Akun saya", short: "Akun", icon: "user", group: "Tim & Pengaturan", tabs: [{ href: "/operasional/profil", label: "Akun saya" }] },
   // Permintaan pemilik 28/12: Form ISO berdiri sendiri (bukan di dalam grup) di paling bawah menu.
   { label: "Form ISO", icon: "award", bottom: true, tabs: [
     { href: "/operasional/rekap-iso", label: "Rekap ISO", perm: "iso" },
     { href: "/operasional/insiden", label: "Lapor Insiden", perm: "insiden" },
     { href: "/operasional/surat-pesanan", label: "Surat pesanan", perm: "pesanan" },
   ] },
+];
+
+/** Kelompok menu Operasional + ikonnya, susunan sama dengan app kirim (permintaan pemilik 30/12/2026). */
+export const OPS_GROUPS: { label: string; icon: IconName }[] = [
+  { label: "Penjualan & Dokumen", icon: "doc" },
+  { label: "Pengiriman & Kendaraan", icon: "truck" },
+  { label: "Produksi & Stok", icon: "factory" },
+  { label: "QC & Mutu", icon: "flask" },
+  { label: "Tim & Pengaturan", icon: "users" },
 ];
 
 /** Tab/menu tanpa izin khusus terbuka untuk semua yang boleh membuka aplikasinya. */
@@ -134,6 +143,7 @@ export const KEUANGAN_ITEMS: ShellItem[] = [
   { href: "/akuntansi/giro", label: "Giro Masuk", group: "Kas & Bank", icon: "doc" },
   { href: "/akuntansi/giro?jenis=keluar", label: "Giro Keluar", group: "Kas & Bank", icon: "doc" },
   { href: "/akuntansi/menu/persediaan", label: "Semua menu Persediaan", group: "Persediaan", icon: "menu" },
+  { href: "/akuntansi/penyesuaian-stok", label: "Penyesuaian Stok", group: "Persediaan", icon: "adjust" },
   { href: "/akuntansi/ops/barang-masuk", label: "Penerimaan Barang", group: "Persediaan", icon: "inbox" },
   { href: "/akuntansi/ops/rencana", label: "Rencana Pesanan", group: "Persediaan", icon: "calendar" },
   { href: "/akuntansi/laporan", label: "Pusat Laporan", group: "Laporan", icon: "chart" },

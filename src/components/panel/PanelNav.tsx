@@ -4,14 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Perm } from "@/lib/roles";
+import { activeItem } from "./activeItem";
 import { Icon, type IconName } from "./Icon";
 
 /** also = alamat lain yang ikut menandai menu ini aktif (mis. tab-tab satu kelompok halaman). */
 export type NavItem = { href: string; label: string; group?: string; icon: IconName; badge?: number | string; also?: string[]; /** tampil sendiri di bawah semua grup */ bottom?: boolean };
 /** Menu dengan izin: hanya tampil untuk akun yang punya salah satunya. */
 export type ShellItem = NavItem & { perm?: Perm | Perm[] };
-
-const matches = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
 
 /**
  * Menu samping modul. Item pertama dianggap beranda modul (aktif hanya bila path sama persis).
@@ -25,13 +24,7 @@ export function PanelNav({ items, label, footer }: { items: NavItem[]; label: st
   const path = usePathname();
   const [open, setOpen] = useState(false);
 
-  const root = items[0]?.href;
-  // Yang aktif adalah tautan terpanjang yang cocok (mis. /stok/penyesuaian mengalahkan /stok), termasuk alamat "also".
-  const scored = items.flatMap((i) => [i.href, ...(i.also ?? [])].map((h) => ({ i, h })));
-  const best = scored
-    .filter(({ h, i }) => (i.href === root && h === root ? path === root : matches(path, h)))
-    .sort((a, b) => b.h.length - a.h.length)[0];
-  const current = best?.i;
+  const current = activeItem(items, path);
   const activeGroup = current?.group ?? null;
 
   // Grup yang terbuka: grup halaman aktif + grup yang dibuka sendiri (diingat per tab browser).

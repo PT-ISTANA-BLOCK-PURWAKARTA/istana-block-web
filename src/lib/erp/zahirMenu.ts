@@ -102,6 +102,7 @@ export const HUBS: Hub[] = [
     sub: "Produk, stok per gudang, opname, pindah barang dan produksi.",
     tiles: [
       { label: "Data Produk", href: "/akuntansi/barang", icon: "box", color: "red" },
+      { label: "Penyesuaian Stok", href: "/akuntansi/penyesuaian-stok", icon: "adjust", color: "blue" },
       { label: "Rencana Pesanan", href: "/akuntansi/ops/rencana", icon: "calendar", color: "lime" },
       
       

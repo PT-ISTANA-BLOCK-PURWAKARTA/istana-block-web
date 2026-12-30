@@ -39,7 +39,7 @@ export function sourceHref(source: string, sourceId: string | null, journalId: s
     case "penyusutan":
       return `/akuntansi/harta-tetap/penyusutan?periode=${sourceId}`;
     case "penyesuaian":
-      return `/operasional/stok/penyesuaian/${sourceId}`;
+      return `/akuntansi/penyesuaian-stok/${sourceId}`;
     default:
       return `/akuntansi/jurnal/${journalId}`;
   }

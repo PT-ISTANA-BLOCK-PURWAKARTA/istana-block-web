@@ -7,6 +7,7 @@ import type { FormState } from "@/components/admin/FormMessage";
 import { getDb, schema } from "@/db";
 import { productionCategories as PRODUCTION_CATEGORIES, productionMethods, type ProductionCategory, type ProductionMethod } from "@/db/erp";
 import { requirePermWrite } from "@/lib/auth";
+import { ADJUST_BASE, adjustArea, type AdjustArea } from "@/lib/erp/adjustPath";
 import { assertLive } from "@/lib/erp/archive";
 import { stockItemsById } from "@/lib/erp/ops";
 import {
@@ -474,9 +475,11 @@ const ADJ_SOURCES = ["penyesuaian", "saldo_awal"] as const;
 /**
  * Penyesuaian stok (hasil stok opname, rusak, dll.) atau saldo awal stok.
  * Tambah: Dr Persediaan / Cr Selisih persediaan (atau Saldo awal). Kurang: kebalikannya, dinilai harga pokok rata-rata.
+ * Dipakai Operasional dan Keuangan (isian "area" hanya menentukan halaman yang dibuka sesudahnya; datanya satu).
  */
 export async function saveAdjustment(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePermWrite("stok");
+  const me = await requirePermWrite("stok", "keuangan");
+  const area = adjustArea(form.get("area"));
   const res = await guard(async () => {
     const db = await getDb();
     const id = String(form.get("id") ?? "");
@@ -525,14 +528,15 @@ export async function saveAdjustment(_prev: FormState, form: FormData): Promise<
       db.insert(schema.stockMoves).values({ itemId: item.id, date, qty, value, source: opening ? "saldo_awal" : "penyesuaian", sourceId: adjId, note: number }),
       ...journalOps(db, { number, date, memo, source: "penyesuaian", sourceId: adjId, createdBy: me.id, lines: jl }),
     ]);
-    return { id: adjId, number };
+    return { id: adjId, number, edited: !!existing, summary: `${number} · ${item.name} ${qty > 0 ? "+" : ""}${qty} ${item.unit}` };
   });
   if ("error" in res) return res;
-  redirect(`/operasional/stok/penyesuaian/${res.id}?ok=${encodeURIComponent(res.number)}`);
+  await logActivity(me, { action: res.edited ? "stok.penyesuaian_ubah" : "stok.penyesuaian", label: res.edited ? "Mengubah penyesuaian stok" : "Menyimpan penyesuaian stok", summary: `${res.summary} · dari ${area === "keuangan" ? "Keuangan" : "Operasional"}` });
+  redirect(`${ADJUST_BASE[area]}/${res.id}?ok=${encodeURIComponent(res.number)}`);
 }
 
-export async function deleteAdjustment(id: string): Promise<FormState> {
-  await requirePermWrite("stok");
+export async function deleteAdjustment(id: string, area: AdjustArea = "operasional"): Promise<FormState> {
+  const me = await requirePermWrite("stok", "keuangan");
   const res = await guard(async () => {
     const db = await getDb();
     const a = await db.query.adjustments.findFirst({ where: eq(schema.adjustments.id, id) });
@@ -545,8 +549,9 @@ export async function deleteAdjustment(id: string): Promise<FormState> {
       ...deleteJournalOps(db, "penyesuaian", id),
       db.delete(schema.adjustments).where(eq(schema.adjustments.id, id)),
     ]);
+    await logActivity(me, { action: "stok.penyesuaian_hapus", label: "Menghapus penyesuaian stok", summary: a.number });
     return { ok: "deleted" };
   });
   if ("error" in res) return res;
-  redirect("/operasional/stok/penyesuaian?ok=dihapus");
+  redirect(`${ADJUST_BASE[adjustArea(area)]}?ok=dihapus`);
 }

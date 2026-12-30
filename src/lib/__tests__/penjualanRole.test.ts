@@ -32,8 +32,8 @@ describe("peran Penjualan (Salsa, keputusan pemilik 28/12/2026)", () => {
     const used = files("src/app").filter((f) => /\.tsx?$/.test(f) && /requireSales(Write)?\(/.test(readFileSync(f, "utf8"))).map((f) => f.replace(/\\/g, "/"));
     const ok = /akuntansi\/\(panel\)\/(layout|profil\/page|dokumen\/(penawaran|invoice|surat-jalan)\/.*)\.tsx$|akuntansi\/actions\/(documents|deliveryOrders|deliveryEdit)\.ts$|akuntansi\/cetak\/tagihan-do\//;
     expect(used.filter((f) => !ok.test(f))).toEqual([]);
-    // Semua halaman Keuangan punya penjaga sendiri (langsung, atau lewat reportContext / komponen laporan).
-    const open = files("src/app/akuntansi/(panel)").filter((f) => f.endsWith("page.tsx")).filter((f) => !/requireModule\("keuangan"\)|requireSales\(\)|reportContext\(\)|ZahirReportPage|AgingReport|OpeningImportPage/.test(readFileSync(f, "utf8")));
+    // Semua halaman Keuangan punya penjaga sendiri (langsung, atau lewat reportContext / komponen laporan / Adjustments.tsx).
+    const open = files("src/app/akuntansi/(panel)").filter((f) => f.endsWith("page.tsx")).filter((f) => !/requireModule\("keuangan"\)|requireSales\(\)|reportContext\(\)|ZahirReportPage|AgingReport|OpeningImportPage|<Adjustment\w+ area="keuangan"/.test(readFileSync(f, "utf8")));
     expect(open).toEqual([]);
   });
 });

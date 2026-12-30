@@ -7,6 +7,7 @@ import { ExportButton } from "@/components/ops/delivery/ExportButton";
 import { LoadButton } from "@/components/ops/delivery/LoadButton";
 import { NotificationPanel } from "@/components/ops/order/NotificationPanel";
 import { OrderActions } from "@/components/ops/home/OrderActions";
+import { Icon, type IconName } from "@/components/panel/Icon";
 import { PaymentBadge } from "@/components/ops/order/PaymentBadge";
 import { TruckTracker } from "@/components/ops/TruckTracker";
 import type { DB } from "@/lib/erp/server";
@@ -100,13 +101,13 @@ export async function OfficeHome({ db, canOrders, canShip, canLoad, canComplete,
           <p className="ohome-lead">Kelola PO, tugaskan sopir, konfirmasi muatan, dan kirim detail pengiriman ke tamu.</p>
         </div>
         <div className="ohome-actions">
-          <Link href="/operasional/muatan" className="btn btn-ghost btn-sm">Muatan &amp; tugas sopir</Link>
-          <Link href="/operasional" className="btn btn-ghost btn-sm">Segarkan</Link>
+          <Link href="/operasional/muatan" className="btn btn-ghost btn-sm"><Icon name="packageCheck" size={16} /> Muatan &amp; tugas sopir</Link>
+          <Link href="/operasional" className="btn btn-ghost btn-sm"><Icon name="refresh" size={16} /> Segarkan</Link>
           <details className="ohome-export">
-            <summary className="btn btn-ghost btn-sm">Unduh Excel</summary>
+            <summary className="btn btn-ghost btn-sm"><Icon name="receive" size={16} /> Unduh Excel</summary>
             <div className="ohome-export-pop"><ExportButton defaultFrom={monthStart(now)} defaultTo={now} /></div>
           </details>
-          {canOrders && <Link href="/operasional/pesanan/impor" className="btn btn-ghost btn-sm">Impor dari Zahir</Link>}
+          {canOrders && <Link href="/operasional/pesanan/impor" className="btn btn-ghost btn-sm"><Icon name="inbox" size={16} /> Impor dari Zahir</Link>}
           {canOrders && <Link href="/operasional/pesanan/baru" className="btn btn-primary btn-sm">+ Buat PO baru</Link>}
         </div>
       </header>
@@ -114,14 +115,14 @@ export async function OfficeHome({ db, canOrders, canShip, canLoad, canComplete,
       {(canShip || canLoad) && <NotificationPanel items={notices} />}
 
       <section className="ohome-stats">
-        {[
-          { label: "Total PO", value: s.total, note: "semua periode", tone: "c-orange" },
-          { label: "Dalam perjalanan", value: s.road, note: "perlu dipantau", tone: "c-amber" },
-          { label: "Sudah selesai", value: s.done, note: "pengiriman berhasil", tone: "c-green" },
-          { label: "Sopir aktif", value: s.drivers, note: "terdaftar & aktif", tone: "c-navy" },
-        ].map((k) => (
+        {([
+          { label: "Total PO", value: s.total, note: "semua periode", tone: "c-orange", icon: "clipboard" },
+          { label: "Dalam perjalanan", value: s.road, note: "perlu dipantau", tone: "c-amber", icon: "truck" },
+          { label: "Sudah selesai", value: s.done, note: "pengiriman berhasil", tone: "c-green", icon: "check" },
+          { label: "Sopir aktif", value: s.drivers, note: "terdaftar & aktif", tone: "c-navy", icon: "users" },
+        ] satisfies { label: string; value: number; note: string; tone: string; icon: IconName }[]).map((k) => (
           <article key={k.label} className="ohome-card ohome-stat">
-            <span className="ohome-stat-label">{k.label}</span>
+            <span className="ohome-stat-label">{k.label}<i className={k.tone} aria-hidden="true"><Icon name={k.icon} size={19} /></i></span>
             <b className={k.tone}>{k.value.toLocaleString("id-ID")}</b>
             <span className="small muted">{k.note}</span>
           </article>

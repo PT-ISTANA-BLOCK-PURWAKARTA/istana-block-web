@@ -41,6 +41,7 @@ const PATHS = {
   route: "M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h7.5a3 3 0 0 0 0-6h-7a3 3 0 0 1 0-6H16",
   signal: "M5 19v-3M9.5 19v-6.5M14 19V9.5M18.5 19V5.5",
   check: "M5 12.5l4.5 4.5L19 7.5",
+  panel: "M4 5h16v14H4zM9.5 5v14",
   back: "M15 5l-7 7 7 7",
   chevron: "M9 5l7 7-7 7",
   ledger: "M5 3.5h14v17H5zM9 3.5v17M12 8h4.5M12 12h4.5M12 16h3",

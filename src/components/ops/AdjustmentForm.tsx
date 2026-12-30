@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ActionForm } from "@/components/admin/ActionForm";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { saveAdjustment } from "@/app/operasional/actions/stock";
+import type { AdjustArea } from "@/lib/erp/adjustPath";
 import { formatAmount, formatQty } from "@/lib/erp/util";
 import { DateField, Select } from "@/components/ui";
 
@@ -11,6 +12,7 @@ type Opt = { id: string; code: string; name: string; unit: string; onHand: numbe
 
 /** Penyesuaian stok (stok opname, rusak, hilang) atau saldo awal stok. */
 export function AdjustmentForm({
+  area = "operasional",
   id,
   date,
   itemId,
@@ -21,6 +23,7 @@ export function AdjustmentForm({
   items,
   showCost,
 }: {
+  area?: AdjustArea;
   id?: string;
   date: string;
   itemId?: string;
@@ -37,6 +40,7 @@ export function AdjustmentForm({
   const sel = items.find((i) => i.id === item);
   return (
     <ActionForm action={saveAdjustment} className="form-section">
+      <input type="hidden" name="area" value={area} />
       {id && <input type="hidden" name="id" value={id} />}
       <div className="form-grid cols-4">
         <div className="field"><label htmlFor="adj-date">Tanggal</label><DateField id="adj-date" name="date" defaultValue={date} required /></div>

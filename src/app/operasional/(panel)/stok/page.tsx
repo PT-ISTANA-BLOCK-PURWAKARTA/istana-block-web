@@ -59,7 +59,7 @@ export default async function Stok({ searchParams }: { searchParams: Promise<{ j
         {canEdit && <Link href="/operasional/produksi/baru" className="btn btn-primary btn-sm">+ Hasil produksi</Link>}
         {perms.has("opname") && <Link href="/operasional/stok/opname/baru" className="btn btn-ghost btn-sm">Stok opname</Link>}
         {perms.has("cat_genteng") && <Link href="/operasional/stok/cat-genteng" className="btn btn-ghost btn-sm">Cat genteng</Link>}
-        {canEdit && <Link href="/operasional/stok/penyesuaian/baru" className="btn btn-ghost btn-sm">+ Penyesuaian / saldo awal</Link>}
+        {(canEdit || perms.has("keuangan")) && <Link href="/operasional/stok/penyesuaian/baru" className="btn btn-ghost btn-sm">+ Penyesuaian / saldo awal</Link>}
       </PageHead>
       <form className="filter-bar" method="get">
         <nav className="seg" aria-label="Jenis barang">

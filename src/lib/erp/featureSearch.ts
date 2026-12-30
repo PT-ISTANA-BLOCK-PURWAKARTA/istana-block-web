@@ -13,6 +13,8 @@ const ALIAS: Record<string, string> = {
   "/operasional/pengiriman": "kirim antar delivery",
   "/operasional/lacak": "gps posisi mobil peta",
   "/operasional/stok": "gudang persediaan inventori",
+  "/operasional/stok/penyesuaian": "koreksi stok saldo awal rusak hilang",
+  "/akuntansi/penyesuaian-stok": "koreksi stok opname saldo awal rusak hilang persediaan",
   "/operasional/stok/opname": "hitung stok",
   "/operasional/produksi": "hasil pabrik adukan",
   "/operasional/uji-pasir": "tes lumpur quarry",

@@ -11,7 +11,7 @@
 .ohome-card-head { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
 .ohome-card-head h2 { margin: 0; font-size: 17px; color: var(--biru-tua); }
 .ohome-card-head p { margin: 2px 0 0; }
-.ohome-stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.ohome-stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .ohome-stat { display: grid; gap: 2px; }
 .ohome-stat-label { font-size: 13px; color: var(--p-muted); font-weight: 600; }
 .ohome-stat b { font-family: var(--font-judul); font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
@@ -58,3 +58,6 @@
 .oa-danger { border-color: #f3b4ae; color: var(--bahaya); } .oa-danger:hover { background: var(--bad-bg); }
 .ohome-row-actions form { display: contents; }
 .ohome-po td:last-child { min-width: 320px; }
+.ohome-stat-label { display: flex; justify-content: space-between; gap: 8px; }
+.ohome-stat-label i { display: inline-flex; }
+.ohome-export > summary.btn { display: inline-flex; }

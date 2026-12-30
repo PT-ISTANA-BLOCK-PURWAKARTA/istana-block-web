@@ -39,7 +39,7 @@ export default async function BarangDetail({ params }: { params: Promise<{ id: s
         {item.trackStock && (
           <section className="admin-table">
             <table>
-              <caption>Kartu stok (20 terakhir) · <Link href={`/operasional/stok/${item.id}`}>lengkap</Link></caption>
+              <caption>Kartu stok (20 terakhir) · <Link href={`/operasional/stok/${item.id}`}>lengkap</Link> · <Link href={`/akuntansi/penyesuaian-stok/baru?barang=${item.id}`}>sesuaikan stok</Link></caption>
               <thead><tr><th>Tanggal</th><th>Sumber</th><th>Keterangan</th><th className="num">Qty</th><th className="num">Nilai</th></tr></thead>
               <tbody>
                 {moves.map((m) => (
