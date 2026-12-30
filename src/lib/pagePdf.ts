@@ -79,7 +79,7 @@ async function watermarkOf(page: HTMLElement): Promise<{ img: HTMLImageElement; 
   try { await img.decode(); } catch { return null; }
   const [sw, sh] = cs.backgroundSize.split(" ").map(parseFloat), ratio = img.naturalWidth / img.naturalHeight;
   const w = sw || sh * ratio;
-  return { img, w, h: w / ratio, opacity: Number(cs.opacity) || 0.07 };
+  return { img, w, h: w / ratio, opacity: Number(cs.opacity) || 0.18 };
 }
 
 /** Tiap lembar → satu halaman PDF (lembar yang panjang dipotong di batas baris). */

@@ -60,7 +60,7 @@ export function FormsTab({ view, forms, counts, form, rows, nextOffset, canInput
         {forms.map((item) => (
           <Link key={item.code} href={isoUrl({ range: view.range, tab: "form", code: item.code })} aria-current={item.code === form.code ? "page" : undefined}>
             <span className="code">{item.code}<span>{openLabel(item.code, counts[item.code], tasks) && <span className="cnt is-open">{openLabel(item.code, counts[item.code], tasks)}</span>} <span className="cnt">{counts[item.code]}</span></span></span>
-            <b>{item.short}</b>
+            <b>{item.short.replace("/", "/\u200b")}</b>
             <span className="kind">{item.app && item.manual ? "Aplikasi + isi di sini" : item.app ? "Otomatis dari aplikasi" : "Isi di sini"}</span>
           </Link>
         ))}

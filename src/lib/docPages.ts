@@ -6,7 +6,7 @@ import { loadPdfLibs } from "@/lib/pagePdf";
 import { FOOTER_TEXT } from "@/lib/styledExcel";
 
 export const LAND = { w: 1123, h: 794 }, PORT = { w: 794, h: 1123 };
-/** Setengah A4 (A5 landscape, 210 × 148 mm) seperti invoice & surat jalan: ditata selebar yang tabelnya perlukan, lalu diperkecil ke 210 mm. */
+/** Setengah A4 (210 × 148 mm) seperti invoice & surat jalan, dicetak di setengah atas halaman A4 tegak (lihat A5Page.tsx): ditata selebar yang tabelnya perlukan, lalu diperkecil ke 210 mm. */
 const HALF = { w: 794, h: 559 };
 /** Lembar yang sangat panjang (mis. jurnal setahun) dipotong di pratinjau; Excel tetap lengkap. */
 export const MAX_ROWS = 2000;
@@ -15,11 +15,11 @@ export const PAGE_CSS = `
 *{box-sizing:border-box}html,body{margin:0;background:#e2e8f0}body{padding:12px 0;font-family:Arial,Helvetica,sans-serif;color:#000}
 .pg{position:relative;margin:0 auto 14px;background:#fff;padding:28px 30px 36px;box-shadow:0 1px 5px rgba(0,0,0,.25);overflow:hidden}
 .pg.land{width:${LAND.w}px;height:${LAND.h}px}.pg.port{width:${PORT.w}px;height:${PORT.h}px}.pg.tall{height:auto!important}
-.pg{z-index:0}.pg>.wm{position:absolute;z-index:2;pointer-events:none;left:50%;top:50%;height:380px;transform:translate(-50%,-50%);opacity:.07}.pg.half>.wm{height:48%}.pg.tall>.wm{top:397px}
+.pg{z-index:0}.pg>.wm{position:absolute;z-index:2;pointer-events:none;left:50%;top:50%;height:380px;transform:translate(-50%,-50%);opacity:.18}.pg.half>.wm{height:48%}.pg.half .ft{bottom:20px}.pg.tall>.wm{top:397px}
 .tb{position:relative}.tb img{position:absolute}table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0}
 td{padding:2px 4px;overflow-wrap:break-word;word-break:normal;white-space:pre-wrap;border:0 solid #000;line-height:1.22}
 .ft{position:absolute;left:30px;right:30px;bottom:12px;display:flex;justify-content:space-between;gap:12px;font-size:9.5px;color:#333}
-@page land{size:A4 landscape;margin:0}@page port{size:A4 portrait;margin:0}@page half{size:A5 landscape;margin:0}
+@page land{size:A4 landscape;margin:0}@page port{size:A4 portrait;margin:0}@page half{size:A4 portrait;margin:0}
 @media print{html,body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{margin:0;box-shadow:none;break-after:page}.pg:last-child{break-after:auto}.pg.land{page:land;width:297mm;height:209mm}.pg.port{page:port;width:210mm;height:296mm}.pg.half{page:half;zoom:var(--k)}.pg.tall{height:auto}}
 `;
 

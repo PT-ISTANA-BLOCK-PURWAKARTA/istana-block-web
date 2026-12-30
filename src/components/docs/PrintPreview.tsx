@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { paperOf, SHEETS, sheetsToPdf } from "@/lib/pagePdf";
 import { saveBlob } from "@/lib/styledExcel";
-import { PaperDialog } from "./PaperDialog";
+import { HALF_HINT, PaperDialog } from "./PaperDialog";
 
 /** Di dalam pop-up: tombol halaman cetak disembunyikan (kecuali isian seperti pilihan tanda tangan), sisanya sama persis dengan yang dicetak. */
 const EMBED = "@media screen { html, body { background: #e2e8f0 !important; } html { overflow: hidden; } .print-wrap { padding: 14px 12px !important; } .print-tools > :not(form) { display: none !important; } .print-tools:not(:has(> form)) { display: none !important; } .print-wrap > p.no-print, .print-page .no-print { display: none !important; } }";
@@ -23,6 +23,7 @@ export default function PrintPreview({ href, title, toggle, excel, onClose }: Pr
   const src = query ? `${href}${href.includes("?") ? "&" : "?"}${query}` : href;
   const [ready, setReady] = useState(false);
   const [size, setSize] = useState({ w: 830, h: 900 });
+  const [half, setHalf] = useState(false);
   const [kop, setKop] = useState<boolean | null>(null); // null = dokumen ini tidak punya pilihan kop
   const [polos, setPolos] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -32,7 +33,7 @@ export default function PrintPreview({ href, title, toggle, excel, onClose }: Pr
   const measure = () => {
     const doc = frame.current?.contentDocument;
     const wraps = doc ? [...doc.querySelectorAll(".print-wrap")] : [];
-    if (doc && wraps.length) setSize({ w: Math.round((paperOf(doc).w * 96) / 25.4) + 36, h: Math.max(400, Math.ceil(Math.max(...wraps.map((el) => el.getBoundingClientRect().bottom + doc.defaultView!.scrollY)))) });
+    if (doc && wraps.length) { setHalf(paperOf(doc).w > paperOf(doc).h && paperOf(doc).w === 210); setSize({ w: Math.round((paperOf(doc).w * 96) / 25.4) + 36, h: Math.max(400, Math.ceil(Math.max(...wraps.map((el) => el.getBoundingClientRect().bottom + doc.defaultView!.scrollY)))) }); }
   };
   const load = () => {
     const doc = frame.current?.contentDocument, wrap = doc?.querySelector<HTMLElement>(".print-wrap");
@@ -78,6 +79,7 @@ export default function PrintPreview({ href, title, toggle, excel, onClose }: Pr
     <PaperDialog
       title={title}
       note={kop === null ? `Periksa dokumen di bawah, lalu unduh PDF${excel ? " / Excel" : ""} atau cetak.` : "Pilih pakai kop surat atau kosongan, lalu unduh PDF atau cetak."}
+      hint={half ? HALF_HINT : undefined}
       width={size.w}
       height={size.h}
       onClose={onClose}

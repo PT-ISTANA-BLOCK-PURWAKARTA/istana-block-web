@@ -1,6 +1,7 @@
 // Surat jalan format Zahir (sama seperti app lama): tanpa harga, sopir & nomor polisi, 6 kotak tanda tangan
 // (Hormat Kami / Sopir / Control Qty 1 & 2 / Cek Security / Penerima). Dua lembar: LEMBAR ASLI (biru) & LEMBAR COPY (abu).
 import { KopSwitch } from "@/components/docs/KopSwitch";
+import { A5Fit } from "@/components/erp/A5Fit";
 import { A5Page } from "@/components/erp/A5Page";
 import { LunasStamp, stampKindOf } from "@/components/erp/LunasStamp";
 import { PrintButton } from "@/components/erp/PrintButton";
@@ -62,7 +63,7 @@ export function SuratJalanSheet({ data, kop, back, printedBy }: { data: SuratJal
   );
   return (
     <div className={`print-wrap a5${kop ? "" : " polos"}`} data-kop={kop ? "" : undefined} data-wm={data.issuer}>
-      <A5Page />
+      <A5Page /><A5Fit />
       <div className="print-tools no-print"><a href={back} className="btn btn-ghost btn-sm">← Kembali</a>{kop && <KopSwitch />}<PrintButton label="Cetak / simpan PDF" /></div>
       {page("LEMBAR ASLI", false)}
       {page("LEMBAR COPY", true)}

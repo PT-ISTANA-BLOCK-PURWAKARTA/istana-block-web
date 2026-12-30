@@ -486,7 +486,7 @@ export function longSlipDate(day: string): string {
 }
 
 export const PAYSLIP_A5_STYLE = `
-@page { size: A5 landscape; margin: 6mm; }
+/* lembar size: A5 landscape */ @page { size: A4 portrait; margin: 0; }
 .ps-sheet-list { display: flex; flex-direction: column; gap: 18px; align-items: center; }
 .ps-sheet {
   --doc: #2f5fae;
@@ -536,7 +536,7 @@ table.ps-total td.r { text-align: right; font-variant-numeric: tabular-nums; }
 .ps-note { font-size: 7.5pt; margin: 4px 0 0; color: #333; white-space: pre-line; }
 @media print {
   .ps-sheet-list { display: block; }
-  .ps-sheet { max-width: none; padding: 0; box-shadow: none; }
+  .ps-sheet { max-width: none; padding: calc(6mm / var(--z, 1)); min-height: calc(147mm / var(--z, 1)); box-shadow: none; }
   .ps-sheet.page-break { page-break-before: always; break-before: page; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

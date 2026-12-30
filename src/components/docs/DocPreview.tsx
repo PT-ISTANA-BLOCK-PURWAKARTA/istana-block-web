@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Workbook } from "exceljs";
 import { LAND, MAX_ROWS, PAGE_CSS, pagesToPdf, renderPages, type Rendered } from "@/lib/docPages";
 import { saveBlob, saveWorkbook } from "@/lib/styledExcel";
-import { PaperDialog } from "./PaperDialog";
+import { HALF_HINT, PaperDialog } from "./PaperDialog";
 
 const SHELL = `<!doctype html><html lang="id"><head><meta charset="utf-8"><style>${PAGE_CSS}</style></head><body></body></html>`;
 
@@ -50,6 +50,7 @@ export function DocPreview({ workbook, fileName, a5 = false, onClose }: { workbo
     <PaperDialog
       title={title}
       note={`Periksa dokumen di bawah, lalu unduh PDF / Excel atau cetak.${result ? ` ${result.pages.length} halaman.` : ""}`}
+      hint={half ? HALF_HINT : undefined}
       width={LAND.w + 28}
       height={height}
       onClose={onClose}

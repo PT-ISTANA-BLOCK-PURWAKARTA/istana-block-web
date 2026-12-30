@@ -4,8 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import "./docs.css";
 
+/** Petunjuk cetak setengah A4 (lihat components/erp/A5Page.tsx). */
+export const HALF_HINT = "Cetak setengah A4: masukkan kertas A5 melebar, lalu di jendela cetak pilih kertas A4, tegak (Portrait), skala 100% / Default.";
+
 /** Kerangka pop-up dokumen: judul, tombol, lalu kertas (iframe) yang diperkecil selebar layar. */
-export function PaperDialog({ title, note, tools, extra, width, height, onClose, frame, view }: { title: string; note: React.ReactNode; tools: React.ReactNode; extra?: React.ReactNode; width: number; height: number; onClose: () => void; frame: React.IframeHTMLAttributes<HTMLIFrameElement> & { ref: React.Ref<HTMLIFrameElement> }; /** Kotak yang bisa digulir + skala saat ini (untuk lompat ke lembar). */ view?: React.RefObject<{ box: HTMLDivElement; scale: number } | null> }) {
+export function PaperDialog({ title, note, hint, tools, extra, width, height, onClose, frame, view }: { title: string; note: React.ReactNode; hint?: string; tools: React.ReactNode; extra?: React.ReactNode; width: number; height: number; onClose: () => void; frame: React.IframeHTMLAttributes<HTMLIFrameElement> & { ref: React.Ref<HTMLIFrameElement> }; /** Kotak yang bisa digulir + skala saat ini (untuk lompat ke lembar). */ view?: React.RefObject<{ box: HTMLDivElement; scale: number } | null> }) {
   const dialog = useRef<HTMLDialogElement>(null), box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   useEffect(() => {
@@ -30,7 +33,7 @@ export function PaperDialog({ title, note, tools, extra, width, height, onClose,
       <div className="doc-in">
         <button type="button" className="doc-close" onClick={onClose} aria-label="Tutup">✕</button>
         <h2>{title}</h2>
-        <p className="small muted">{note}</p>
+        <p className="small muted">{note}{hint && <> <b>{hint}</b></>}</p>
         <div className="doc-tools">{tools}</div>
         {extra}
         <div className="doc-view" ref={box}>

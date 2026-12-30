@@ -1,3 +1,4 @@
+import { A5Fit } from "@/components/erp/A5Fit";
 import { PrintButton } from "@/components/erp/PrintButton";
 import { getDb } from "@/db";
 import { requireAnak, requirePerm } from "@/lib/auth";
@@ -31,7 +32,7 @@ export default async function CetakSemuaGaji({
 
   return (
     <div className="print-wrap">
-      <style>{PAYSLIP_A5_STYLE}</style>
+      <style>{PAYSLIP_A5_STYLE}</style><A5Fit selector=".ps-sheet" />
       <div className="print-tools no-print" style={{ maxWidth: "210mm" }}>
         <a href={unit === "uditch" ? "/anak-usaha/gaji" : "/akuntansi/gaji"} className="btn btn-ghost btn-sm">
           ← Kembali ke Gaji

@@ -5,6 +5,7 @@ import { KopSwitch } from "@/components/docs/KopSwitch";
 import { ShareButton } from "@/components/team/ShareButton";
 import { notFound } from "next/navigation";
 import { and, asc, eq, gt, lte, ne } from "drizzle-orm";
+import { A5Fit } from "@/components/erp/A5Fit";
 import { A5Page } from "@/components/erp/A5Page";
 import { LunasStamp } from "@/components/erp/LunasStamp";
 import { PrintButton } from "@/components/erp/PrintButton";
@@ -136,7 +137,7 @@ export default async function CetakFaktur({ params, searchParams }: { params: Pr
   );
   return (
     <div className="print-wrap a5" data-kop="">
-      <A5Page />
+      <A5Page /><A5Fit />
       <div className="print-tools no-print">
         <a href={`/akuntansi/penjualan/${inv.id}`} className="btn btn-ghost btn-sm">← Kembali</a>
         <form method="get" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
