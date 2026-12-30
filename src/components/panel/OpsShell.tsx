@@ -30,7 +30,7 @@ export function OpsShell({ items, user, children }: { items: (ShellItem & { shor
       />
       <main className="admin-main" id="konten">
         <div className="main-inner">
-          <Suspense fallback={null}><ReadOnlyNotice readOnly={readOnlyIn(user.roles, "operasional")} appName="Operasional" except={canWrite(user.roles, "pesanan") ? "input orderan (PO)" : ""} /></Suspense>
+          <Suspense fallback={null}><ReadOnlyNotice readOnly={readOnlyIn(user.roles, "operasional")} appName="Operasional" except={canWrite(user.roles, "pesanan") ? "input orderan (PO) dan mengatur kalender" : ""} /></Suspense>
           {children}
         </div>
       </main>

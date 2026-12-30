@@ -18,7 +18,9 @@ import { monthsInRange, rangeText } from "@/lib/ops/shared/isoRecap";
 import { can } from "@/lib/roles";
 import { TaskForm } from "@/components/ops/iso/TaskForm";
 import { TasksPanel } from "@/components/ops/iso/TasksPanel";
-import { calendarPeople } from "@/lib/ops/calendar";
+import { wibTime } from "@/components/ops/calendar/common";
+import { calendarPeople, getEvent } from "@/lib/ops/calendar";
+import { canAssignAny, canManageTask } from "@/lib/ops/iso-core";
 import { loadIsoTasks } from "@/lib/ops/iso-tasks";
 import { MUST_FILL } from "@/lib/ops/shared/isoTasks";
 import "./rekap-iso.css";
@@ -87,9 +89,10 @@ export default async function Halaman({ searchParams }: { searchParams: Promise<
 
     const aksi = one(sp.aksi);
     let editor: React.ReactNode = null;
-    if (aksi === "tugas" && (canInput || isOffice)) {
+    if (aksi === "tugas" && canManageTask(user.roles, code)) {
       const task = tasks.find((t) => t.id === one(sp.id) && t.code === code);
-      editor = <TaskForm key={`tugas-${task?.id ?? one(sp.judul) ?? ""}`} code={code} task={task} judul={(one(sp.judul) ?? "").slice(0, 120)} people={await calendarPeople(db)} today={today} back={here} />;
+      const event = task?.eventId ? await getEvent(db, user.id, task.eventId) : null;
+      editor = <TaskForm key={`tugas-${task?.id ?? one(sp.judul) ?? ""}`} code={code} kinds={["pekerjaan"]} kind="pekerjaan" task={task} initial={{ judul: (one(sp.judul) ?? "").slice(0, 120), ...(event ? { jam: wibTime(event.startAt), jamSelesai: event.endAt ? wibTime(event.endAt) : "" } : {}) }} people={await calendarPeople(db)} today={today} back={here} cancel={here} />;
     } else if (aksi === "tambah" && form.manual && canInput) {
       const saran = suggestions.find((s) => s.from === one(sp.saran));
       editor = <IsoRecordForm key={`tambah-${saran?.from ?? ""}`} code={code} mode="tambah" initial={saran?.values ?? {}} from={saran?.from} userName={user.name} today={today} back={here} cancelHref={here} office={isOffice} />;
@@ -171,7 +174,7 @@ export default async function Halaman({ searchParams }: { searchParams: Promise<
         ))}
       </nav>
 
-      {tab === "ringkasan" && <SummaryTab overview={overview} range={range} visible={forms.map((f) => f.code)} tasks={<TasksPanel tasks={tasks} range={range} userId={user.id} isOffice={isOffice} canManage={false} empty={forms.map((f) => f.code).filter((c) => MUST_FILL[c] && !overview.counts[c])} />} />}
+      {tab === "ringkasan" && <SummaryTab overview={overview} range={range} visible={forms.map((f) => f.code)} tasks={<TasksPanel tasks={tasks} range={range} userId={user.id} isOffice={isOffice} canAll={canAssignAny(user.roles)} canManage={false} empty={forms.map((f) => f.code).filter((c) => MUST_FILL[c] && !overview.counts[c])} />} />}
       {objectivesTab}
       {formsTab}
 

@@ -7,10 +7,14 @@ import { RecapExport } from "@/components/ops/calendar/RecapExport";
 import { SignAttendance } from "@/components/ops/calendar/SignAttendance";
 import { PushToggle } from "@/components/ops/push/PushToggle";
 import { getDb } from "@/db";
-import { requirePerm } from "@/lib/auth";
+import { requirePerm, type CurrentUser } from "@/lib/auth";
 import { addDays, isDate, tgl, today as todayWib } from "@/lib/erp/util";
 import { getEvent, guestNames, listEvents, listRecap, type RecapItem } from "@/lib/ops/calendar";
-import { can, canWrite } from "@/lib/roles";
+import { canDeleteAny, canManageTask } from "@/lib/ops/iso-core";
+import { loadIsoTasks, loadServiceDue } from "@/lib/ops/iso-tasks";
+import { ISO_CODES } from "@/lib/ops/shared/isoForms";
+import { isService, SERVICE_FORM } from "@/lib/ops/shared/isoTasks";
+import { can, canSchedule, canWrite } from "@/lib/roles";
 import type { CalMode } from "@/components/ops/calendar/schedule";
 import "./kalender.css";
 
@@ -31,21 +35,22 @@ export default async function Kalender({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHead title="Kalender" sub="Jadwal rapat & training. Peserta mendapat pengingat sebelum acara dimulai; hasilnya direkap di tab Rekap.">
+      <PageHead title="Kalender" sub="Rapat, training, maintenance mesin, ganti cetakan, dan pekerjaan. Peserta & penanggung jawab mendapat pengingat.">
         <nav className="seg" aria-label="Tampilan">
           <Link href="/operasional/kalender" aria-current={tab === "kalender" ? "page" : undefined}>Kalender</Link>
           <Link href="/operasional/kalender?tab=rekap" aria-current={tab === "rekap" ? "page" : undefined}>Rekap rapat &amp; training</Link>
         </nav>
       </PageHead>
       <Ok ok={sp.ok} />
-      <div style={{ marginBottom: 16 }}><PushToggle description="Aktifkan agar pengingat rapat & training muncul di HP/komputer ini." /></div>
-      {tab === "rekap" ? <RecapTab sp={sp} meId={me.id} canManage={canManage} canIso={can(me.roles, "iso")} now={now} /> : <CalendarTab sp={sp} meId={me.id} canManage={canWrite(me.roles, "kalender_kelola")} now={now} />}
+      <div style={{ marginBottom: 16 }}><PushToggle description="Aktifkan agar pengingat jadwal muncul di HP/komputer ini." /></div>
+      {tab === "rekap" ? <RecapTab sp={sp} meId={me.id} canManage={canManage} canIso={can(me.roles, "iso")} now={now} /> : <CalendarTab sp={sp} me={me} canManage={canSchedule(me.roles)} now={now} />}
     </>
   );
 }
 
-async function CalendarTab({ sp, meId, canManage, now }: { sp: SP; meId: number; canManage: boolean; now: string }) {
+async function CalendarTab({ sp, me, canManage, now }: { sp: SP; me: CurrentUser; canManage: boolean; now: string }) {
   const db = await getDb();
+  const meId = me.id;
   const deep = sp.acara ? await getEvent(db, meId, sp.acara) : null;
   const deepDay = deep ? wibKey(deep.startAt) : null;
   const mode: CalMode = sp.tampilan === "hari" || sp.tampilan === "bulan" ? sp.tampilan : "minggu";
@@ -55,9 +60,22 @@ async function CalendarTab({ sp, meId, canManage, now }: { sp: SP; meId: number;
   const grid = monthGrid(month);
   const fromDay = grid[0] < now ? grid[0] : now;
   const toDay = addDays(now, 61) > addDays(grid[41], 1) ? addDays(now, 61) : addDays(grid[41], 1);
-  const list = await listEvents(db, meId, wibStart(fromDay), new Date(wibStart(toDay).getTime() - 1));
-  const events: EventView[] = deep && !list.some((e) => e.id === deep.id) ? [...list, deep] : list;
-  return <CalendarView key={`${mode}:${selected}`} mode={mode} today={now} events={events} canManage={canManage} initialDay={selected} initialEvent={deep?.id ?? null} />;
+  const [list, tasks] = await Promise.all([listEvents(db, meId, wibStart(fromDay), new Date(wibStart(toDay).getTime() - 1)), loadIsoTasks(db, now)]);
+  const canTask = ISO_CODES.some((c) => canManageTask(me.roles, c));
+  const byEvent = new Map(tasks.filter((t) => t.eventId).map((t) => [t.eventId!, t]));
+  const withTask = (e: EventView): EventView => {
+    const t = byEvent.get(e.id);
+    if (!t) return e;
+    const manage = canManageTask(me.roles, t.code);
+    const service = isService(t.jenis);
+    return { ...e, task: { id: t.id, pj: t.pj, open: t.open, late: t.late, service, canEdit: manage && (t.open || !service), canDone: t.open && (manage || t.pjId === meId), canDelete: canDeleteAny(me.roles) || t.createdBy === meId } };
+  };
+  const due = (await loadServiceDue(db, now, tasks)).filter((d) => d.due >= fromDay && d.due < toDay).map((d): EventView => ({
+    id: `jadwal-${d.recordId}`, title: `${d.mesin}: ${d.judul}`, type: "maintenance", startAt: `${d.due}T01:00:00.000Z`, endAt: `${d.due}T02:00:00.000Z`, location: "F-IB-06", description: `Berulang tiap ${d.ulang} hari.`,
+    reminderMinutes: [], seriesId: null, createdByName: null, participants: [], isMine: false, dueUrl: canManageTask(me.roles, SERVICE_FORM) ? `/operasional/kalender/pekerjaan?jadwal=${d.recordId}` : "",
+  }));
+  const events = [...(deep && !list.some((e) => e.id === deep.id) ? [...list, deep] : list).map(withTask), ...due].sort((a, b) => a.startAt.localeCompare(b.startAt));
+  return <CalendarView key={`${mode}:${selected}`} mode={mode} today={now} events={events} canManage={canManage} canTask={canTask} canDelete={canWrite(me.roles, "kalender_kelola")} initialDay={selected} initialEvent={deep?.id ?? null} />;
 }
 
 async function RecapTab({ sp, meId, canManage, canIso, now }: { sp: SP; meId: number; canManage: boolean; canIso: boolean; now: string }) {

@@ -1154,7 +1154,8 @@ export const sandTests = sqliteTable(
 
 /* ---------------------------------------------------------------- Kalender rapat/training */
 
-export const calendarTypes = ["rapat", "training", "lainnya"] as const;
+/** pekerjaan / maintenance / cetakan = acara milik pekerjaan (iso_records kind "task"); diubah lewat pekerjaannya. */
+export const calendarTypes = ["rapat", "training", "lainnya", "pekerjaan", "maintenance", "cetakan"] as const;
 export type CalendarType = (typeof calendarTypes)[number];
 
 export const calendarEvents = sqliteTable(

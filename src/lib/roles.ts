@@ -142,6 +142,9 @@ export function canWrite(roles: readonly Role[], perm: Perm) {
   return roles.some((r) => (ROLE_WRITE[r] ?? ROLE_PERMS[r])?.includes(perm));
 }
 
+/** Membuat & mengubah jadwal kalender serta menunjuk orangnya: manajer (kantor, manajer QC) dan pimpinan (permintaan pemilik 30/12). Menghapus & mengisi hasil tetap kalender_kelola. */
+export const canSchedule = (roles: readonly Role[]) => canWrite(roles, "kalender_kelola") || roles.includes("manajer_qc") || roles.includes("pimpinan");
+
 /** Izin yang dibutuhkan untuk MENGUBAH data di sebuah aplikasi (aksi server). */
 export const MODULE_WRITE: Record<ModuleKey, readonly Perm[]> = {
   sopir: ["antar"],

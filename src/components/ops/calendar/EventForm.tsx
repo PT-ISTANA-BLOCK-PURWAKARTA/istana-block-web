@@ -6,9 +6,8 @@ import { ActionForm } from "@/components/admin/ActionForm";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { DateField } from "@/components/ui";
 import { ROLE_SHORT } from "@/lib/roles";
-import { REMINDER_OPTIONS, TYPE_LABEL, wibKey, wibTime, type CalType, type EventView, type Person } from "./common";
+import { EVENT_TYPES, REMINDER_OPTIONS, TYPE_LABEL, wibKey, wibTime, type EventView, type Person } from "./common";
 
-const TYPES: CalType[] = ["rapat", "training", "lainnya"];
 
 /** Form acara. Baru: boleh berulang. Ubah: satu acara ini, atau (acara berulang) semua berikutnya juga. */
 export function EventForm({ people, event, date: initialDate, startTime = "09:00", endTime = "10:00" }: { people: Person[]; event?: EventView; date: string; startTime?: string; endTime?: string }) {
@@ -38,7 +37,7 @@ export function EventForm({ people, event, date: initialDate, startTime = "09:00
           <div className="field span-2">
             <span className="label">Jenis</span>
             <div className="cal-seg" role="radiogroup" aria-label="Jenis acara">
-              {TYPES.map((t) => <label key={t}><input type="radio" name="type" value={t} defaultChecked={(event?.type ?? "rapat") === t} />{TYPE_LABEL[t]}</label>)}
+              {EVENT_TYPES.map((t) => <label key={t}><input type="radio" name="type" value={t} defaultChecked={(event?.type ?? "rapat") === t} />{TYPE_LABEL[t]}</label>)}
             </div>
           </div>
           <div className="field"><label htmlFor="ev-date">Tanggal mulai</label><DateField id="ev-date" name="date" required value={date} onChange={(v) => { setDate(v); if (!endDate || endDate < v) setEndDate(v); }} /></div>

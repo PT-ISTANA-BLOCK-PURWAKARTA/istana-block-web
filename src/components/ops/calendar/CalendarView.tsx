@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
+import { deleteIsoTask, setIsoTaskDone } from "@/app/operasional/actions/iso-tasks";
 import { deleteEvent, moveEvent } from "@/app/operasional/actions/calendar";
 import { ConfirmAction } from "@/components/erp/ConfirmAction";
-import { monthGrid, monthLabel, occursOn, reminderText, shiftMonth, TYPE_LABEL, wibKey, wibTime, whenText, longDay, type CalType, type EventView } from "./common";
+import { QcActionButton } from "@/components/ops/qc/QcActionButton";
+import { taskEditUrl } from "@/lib/ops/shared/isoTasks";
+import { EVENT_TYPES, hasResult, TASK_TYPES, monthGrid, monthLabel, occursOn, reminderText, shiftMonth, TYPE_LABEL, wibKey, wibTime, whenText, longDay, type CalType, type EventView } from "./common";
 import { downloadIcs } from "./ics";
 import { toTime, weekDays, type CalMode } from "./schedule";
 import { WeekGrid, type Move } from "./WeekGrid";
@@ -13,7 +16,7 @@ import { addDays } from "@/lib/erp/util";
 import { linkify } from "@/lib/team/core";
 
 const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
-const TYPES: CalType[] = ["rapat", "training", "lainnya"];
+const TYPES: CalType[] = [...EVENT_TYPES, ...TASK_TYPES];
 const MODES: [CalMode, string][] = [["hari", "Hari"], ["minggu", "Minggu"], ["bulan", "Bulan"]];
 
 function EventRow({ event, onOpen }: { event: EventView; onOpen: () => void }) {
@@ -24,20 +27,23 @@ function EventRow({ event, onOpen }: { event: EventView; onOpen: () => void }) {
         <span className="small">{whenText(event)}{event.location ? ` · ${event.location}` : ""}</span>
         <span className="cal-tags">
           <span className="cal-tag">{TYPE_LABEL[event.type]}</span>
-          {event.isMine && <span className="cal-tag mine">Anda diundang</span>}
-          <span className="small">{event.participants.length} peserta</span>
+          {event.task || event.dueUrl !== undefined
+            ? <span className="small">{event.task ? `PJ ${event.task.pj || "-"}` : "Belum ada penanggung jawab"}{event.task?.late && <b className="text-bahaya"> · TERLAMBAT</b>}</span>
+            : <>{event.isMine && <span className="cal-tag mine">Anda diundang</span>}<span className="small">{event.participants.length} peserta</span></>}
         </span>
       </span>
     </button>
   );
 }
 
-function Detail({ event, canManage, onClose }: { event: EventView; canManage: boolean; onClose: () => void }) {
+function Detail({ event, canManage, canDelete, onClose }: { event: EventView; canManage: boolean; canDelete: boolean; onClose: () => void }) {
   const groups = useMemo(() => {
     const map = new Map<string, string[]>();
     for (const p of event.participants) map.set(p.role, [...(map.get(p.role) ?? []), p.name]);
     return [...map.entries()];
   }, [event.participants]);
+  const task = event.task;
+  const due = event.dueUrl !== undefined;
   return (
     <section className={`admin-card cal-detail cal-tone-${event.type}`} role="dialog" aria-label="Detail acara">
       <div className="card-head">
@@ -47,21 +53,26 @@ function Detail({ event, canManage, onClose }: { event: EventView; canManage: bo
       <h2>{event.title}</h2>
       <p className="muted">{whenText(event)}</p>
       <dl>
-        {event.location && <div><dt>Tempat</dt><dd>{event.location}</dd></div>}
-        {event.description && <div><dt>Agenda</dt><dd style={{ whiteSpace: "pre-wrap" }}>{linkify(event.description).map((p, i) => (p.internal ? <Link key={i} href={p.href!}>Buka halaman terkait</Link> : p.href ? <a key={i} href={p.href} target="_blank" rel="noreferrer">{p.text}</a> : p.text))}</dd></div>}
-        <div>
+        {event.location && <div><dt>{task || due ? "Form" : "Tempat"}</dt><dd>{event.location}</dd></div>}
+        {event.description && <div><dt>{task || due ? "Keterangan" : "Agenda"}</dt><dd style={{ whiteSpace: "pre-wrap" }}>{linkify(task ? event.description.replace(/^Penanggung jawab:.*\n?/, "") : event.description).map((p, i) => (p.internal ? <Link key={i} href={p.href!}>Buka halaman terkait</Link> : p.href ? <a key={i} href={p.href} target="_blank" rel="noreferrer">{p.text}</a> : p.text))}</dd></div>}
+        {task && <div><dt>Penanggung jawab</dt><dd>{task.pj || "-"}{task.open ? task.late && <b className="text-bahaya"> · TERLAMBAT</b> : <b className="text-sukses"> · sudah selesai</b>}</dd></div>}
+        {!task && !due && <div>
           <dt>Peserta ({event.participants.length}){event.isMine ? " · Anda diundang" : ""}</dt>
           <dd>{groups.length ? groups.map(([role, names]) => <div key={role} className="small"><b>{role}:</b> {names.join(", ")}</div>) : <span className="muted">Belum ada peserta</span>}</dd>
-        </div>
-        <div><dt>Pengingat</dt><dd>{event.reminderMinutes.length ? event.reminderMinutes.map(reminderText).join(", ") : "Tanpa pengingat"}</dd></div>
+        </div>}
+        {!due && <div><dt>Pengingat</dt><dd>{event.reminderMinutes.length ? event.reminderMinutes.map(reminderText).join(", ") : "Tanpa pengingat"}</dd></div>}
       </dl>
-      <p className="small muted">Dibuat oleh {event.createdByName ?? "-"}</p>
+      <p className="small muted">{due ? "Jatuh tempo dari form F-IB-06." : `Dibuat oleh ${event.createdByName ?? "-"}`}</p>
       <div className="cal-actions">
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => downloadIcs(event)}>Simpan ke kalender HP (.ics)</button>
-        {canManage && <Link className="btn btn-ghost btn-sm" href={`/operasional/kalender/${event.id}/ubah`}>Ubah</Link>}
-        {canManage && event.type !== "lainnya" && <Link className="btn btn-ghost btn-sm" href={`/operasional/kalender/hasil/${event.id}`}>Isi hasil</Link>}
-        {canManage && <ConfirmAction action={() => deleteEvent(event.id, false)} label={event.seriesId ? "Hapus tanggal ini" : "Hapus"} confirmText={`Hapus "${event.title}"?`} />}
-        {canManage && event.seriesId && <ConfirmAction action={() => deleteEvent(event.id, true)} label="Hapus seluruh seri" confirmText={`Hapus SEMUA jadwal berulang "${event.title}"?`} />}
+        {event.dueUrl && <Link className="btn btn-primary btn-sm" href={event.dueUrl}>Tunjuk penanggung jawab</Link>}
+        {task?.canDone && <QcActionButton className="btn btn-primary btn-sm" label="✓ Selesai" confirmText={task.service ? `Tandai selesai hari ini: ${event.title}?\nTercatat di form F-IB-06.` : `Tandai selesai: ${event.title}?`} action={setIsoTaskDone.bind(null, task.id, true)} />}
+        {task?.canEdit && <Link className="btn btn-blue btn-sm" href={taskEditUrl(task.id)}>Ubah / ganti orang</Link>}
+        {!due && <button type="button" className="btn btn-ghost btn-sm" onClick={() => downloadIcs(event)}>Simpan ke kalender HP (.ics)</button>}
+        {task?.canDelete && <ConfirmAction action={deleteIsoTask.bind(null, task.id)} label="Hapus" confirmText={`Hapus "${event.title}" dari kalender dan daftar pekerjaan?`} />}
+        {canManage && !task && !due && <Link className="btn btn-ghost btn-sm" href={`/operasional/kalender/${event.id}/ubah`}>Ubah / atur orang</Link>}
+        {canDelete && hasResult(event.type) && <Link className="btn btn-ghost btn-sm" href={`/operasional/kalender/hasil/${event.id}`}>Isi hasil</Link>}
+        {canDelete && !task && !due && <ConfirmAction action={() => deleteEvent(event.id, false)} label={event.seriesId ? "Hapus tanggal ini" : "Hapus"} confirmText={`Hapus "${event.title}"?`} />}
+        {canDelete && event.seriesId && <ConfirmAction action={() => deleteEvent(event.id, true)} label="Hapus seluruh seri" confirmText={`Hapus SEMUA jadwal berulang "${event.title}"?`} />}
       </div>
     </section>
   );
@@ -83,7 +94,7 @@ function rangeTitle(mode: CalMode, day: string) {
  * Kalender bergaya jadwal: Hari / Minggu (kolom jam) dan Bulan (6x7), dengan bulan mini, saringan, dan agenda di samping.
  * Pindah tanggal lewat tautan (server); di layar sempit tampilan Minggu hanya menampilkan hari terpilih (lihat kalender.css).
  */
-export function CalendarView({ mode, today, events, canManage, initialDay, initialEvent }: { mode: CalMode; today: string; events: EventView[]; canManage: boolean; initialDay: string; initialEvent: string | null }) {
+export function CalendarView({ mode, today, events, canManage, canTask, canDelete, initialDay, initialEvent }: { mode: CalMode; today: string; events: EventView[]; canManage: boolean; /** Boleh membuat pekerjaan & jadwal mesin. */ canTask: boolean; /** Hapus acara & isi hasil rapat (kantor). */ canDelete: boolean; initialDay: string; initialEvent: string | null }) {
   const router = useRouter();
   const [selected, setSelected] = useState(initialDay);
   const [hidden, setHidden] = useState<CalType[]>([]);
@@ -123,11 +134,12 @@ export function CalendarView({ mode, today, events, canManage, initialDay, initi
     <div className="cs">
       {detail && (
         <div className="cal-pop" onClick={(e) => { if (e.target === e.currentTarget) setDetailId(null); }}>
-          <Detail event={detail} canManage={canManage} onClose={() => setDetailId(null)} />
+          <Detail event={detail} canManage={canManage} canDelete={canDelete} onClose={() => setDetailId(null)} />
         </div>
       )}
       <aside className="cs-side">
         {canManage && <Link href={`/operasional/kalender/baru?tanggal=${selected}`} className="btn btn-primary">+ Buat acara</Link>}
+        {canTask && <Link href={`/operasional/kalender/pekerjaan?tanggal=${selected}`} className={`btn ${canManage ? "btn-ghost" : "btn-primary"}`}>+ Maintenance / pekerjaan</Link>}
         <section className="cs-mini" aria-label="Pilih tanggal">
           <div className="cs-mini-head">
             <b>{monthLabel(gridMonth)}</b>
@@ -142,12 +154,12 @@ export function CalendarView({ mode, today, events, canManage, initialDay, initi
         <section className="cs-cals" aria-label="Saring acara">
           <h2>Kalender</h2>
           {TYPES.map((t) => <label key={t} className={`cal-tone-${t}`}><input type="checkbox" checked={!hidden.includes(t)} onChange={() => setHidden((h) => (h.includes(t) ? h.filter((x) => x !== t) : [...h, t]))} />{TYPE_LABEL[t]}</label>)}
-          <label><input type="checkbox" checked={mine} onChange={() => setMine(!mine)} />Hanya undangan saya</label>
+          <label><input type="checkbox" checked={mine} onChange={() => setMine(!mine)} />Hanya untuk saya</label>
         </section>
         <section className="cs-next">
           <h2>Akan datang</h2>
           <div className="cal-list">
-            {agenda.length ? agenda.map((e) => <EventRow key={e.id} event={e} onOpen={() => setDetailId(e.id)} />) : <p className="cs-empty">Belum ada acara 60 hari ke depan.</p>}
+            {agenda.length ? agenda.map((e) => <EventRow key={e.id} event={e} onOpen={() => setDetailId(e.id)} />) : <p className="cs-empty">Belum ada jadwal 60 hari ke depan.</p>}
           </div>
         </section>
       </aside>
@@ -208,6 +220,7 @@ export function CalendarView({ mode, today, events, canManage, initialDay, initi
               <div className="card-head">
                 <h2>{longDay(selected)}</h2>
                 {canManage && <Link href={`/operasional/kalender/baru?tanggal=${selected}`} className="btn btn-primary btn-sm">+ Tambah di tanggal ini</Link>}
+                {!canManage && canTask && <Link href={`/operasional/kalender/pekerjaan?tanggal=${selected}`} className="btn btn-primary btn-sm">+ Tambah di tanggal ini</Link>}
               </div>
               <div className="cal-list">
                 {selectedEvents.length ? selectedEvents.map((e) => <EventRow key={e.id} event={e} onOpen={() => setDetailId(e.id)} />) : <p className="cs-empty">Tidak ada acara.</p>}

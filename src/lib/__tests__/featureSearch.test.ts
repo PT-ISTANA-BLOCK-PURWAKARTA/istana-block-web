@@ -34,7 +34,9 @@ describe("cari fitur", () => {
     expect(apps(["satpam"])).toEqual(["operasional"]);
     expect(featuresFor(["satpam"]).some((f) => f.href === "/operasional/laporan")).toBe(false);
     expect(featuresFor(["uditch"]).some((f) => f.href === "/anak-usaha/dana-cepi")).toBe(false);
-    expect(featuresFor(["pimpinan"]).some((f) => f.href === "/operasional/kalender/baru")).toBe(false);
+    // Sejak 30/12 pimpinan boleh mengatur jadwal kalender (permintaan pemilik); petugas lapangan tidak.
+    expect(featuresFor(["pimpinan"]).some((f) => f.href === "/operasional/kalender/baru")).toBe(true);
+    expect(featuresFor(["mandor"]).some((f) => f.href === "/operasional/kalender/baru")).toBe(false);
     expect(featuresFor(["keuangan"]).some((f) => f.href === "/internal/pengguna")).toBe(false);
     for (const r of ROLES) expect(() => featuresFor([r])).not.toThrow();
   });

@@ -4,7 +4,7 @@ import { calendarEvents, calendarParticipants, calendarReminders } from "../../.
 import { pushToUsers } from "../push";
 import type { CronContext } from "./types";
 
-const TYPE_LABELS = { rapat: "Rapat", training: "Training", lainnya: "Acara" } as const;
+const TYPE_LABELS = { rapat: "Rapat", training: "Training", lainnya: "Acara", pekerjaan: "Pekerjaan", maintenance: "Maintenance", cetakan: "Ganti cetakan" } as const;
 /** Pengingat yang terlewat lebih dari ini ditandai saja, tidak dikirim (mis. layanan sempat mati). */
 const STALE_MS = 2 * 3600_000;
 /**

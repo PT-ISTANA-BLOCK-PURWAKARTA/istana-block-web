@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { BackLink, PageHead } from "@/components/erp/ui";
+import { hasResult } from "@/components/ops/calendar/common";
 import { ResultForm } from "@/components/ops/calendar/ResultForm";
 import { getDb, schema } from "@/db";
 import { requirePerm } from "@/lib/auth";
@@ -17,7 +18,7 @@ export default async function HasilAcara({ params }: { params: Promise<{ id: str
   const db = await getDb();
   const event = await getEvent(db, me.id, id);
   if (!event) notFound();
-  if (event.type === "lainnya") redirect(`/operasional/kalender?acara=${event.id}`);
+  if (!hasResult(event.type)) redirect(`/operasional/kalender?acara=${event.id}`);
   const [row, decisions, people] = await Promise.all([
     db.query.calendarResults.findFirst({ where: eq(schema.calendarResults.eventId, id) }),
     eventDecisionRows(db, [id]),

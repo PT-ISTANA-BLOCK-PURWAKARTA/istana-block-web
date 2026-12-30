@@ -6,7 +6,7 @@ import { deleteIsoRecordAction, signIsoRecordAction } from "@/app/operasional/ac
 import { QcActionButton } from "@/components/ops/qc/QcActionButton";
 import type { Role } from "@/lib/roles";
 import { ConfirmAction } from "@/components/erp/ConfirmAction";
-import { PAGE_SIZE, type IsoRow, type IsoSuggestion } from "@/lib/ops/iso-core";
+import { canAssignAny, canManageTask, PAGE_SIZE, type IsoRow, type IsoSuggestion } from "@/lib/ops/iso-core";
 import { canSignColumn, isSignColumn, type IsoCode, type IsoColumn, type IsoForm } from "@/lib/ops/shared/isoForms";
 import { cellText, rangeText } from "@/lib/ops/shared/isoRecap";
 import { Chip, NOTE_STYLE, ROW_BG, rowTone } from "./Chip";
@@ -99,7 +99,7 @@ export function FormsTab({ view, forms, counts, form, rows, nextOffset, canInput
 
       {editor}
 
-      <TasksPanel tasks={tasks} range={view.range} userId={userId} isOffice={isOffice} code={form.code} canManage={canInput || isOffice} empty={MUST_FILL[form.code] && !counts[form.code] ? [form.code] : []} />
+      <TasksPanel tasks={tasks} range={view.range} userId={userId} isOffice={isOffice} code={form.code} canAll={canAssignAny(roles)} canManage={canManageTask(roles, form.code)} empty={MUST_FILL[form.code] && !counts[form.code] ? [form.code] : []} />
 
       {canInput && suggestions.length > 0 && (
         <div className="flag flag-info" style={{ flexDirection: "column" }}>

@@ -4,10 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq, gt, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import type { FormState } from "@/components/admin/FormMessage";
+import { EVENT_TYPES, hasResult } from "@/components/ops/calendar/common";
 import { shiftWith } from "@/components/ops/calendar/schedule";
 import { getDb, schema } from "@/db";
-import { calendarTypes, type CalendarAttendee, type CalendarFile, type CalendarType } from "@/db/erp";
+import { type CalendarAttendee, type CalendarFile, type CalendarType } from "@/db/erp";
 import { requirePermWrite } from "@/lib/auth";
+import { canSchedule } from "@/lib/roles";
 import { chunk, guard, insertMany, requireDate, runBatch, UserError } from "@/lib/erp/server";
 import { addDays, parseQty } from "@/lib/erp/util";
 import { logActivity } from "@/lib/ops/activity";
@@ -19,6 +21,8 @@ import { FILE_TYPES, MAX_FILE_UPLOAD } from "@/lib/media";
 const { calendarEvents, calendarParticipants, calendarReminders, calendarResults, isoRecords } = schema;
 
 const MAX_OCCURRENCES = 52;
+const NO_SCHEDULE = "Akun Anda tidak bisa mengatur jadwal kalender.";
+const TASK_ONLY = "Ini jadwal pekerjaan. Ubah atau hapus lewat tombol pekerjaannya di kalender.";
 const BASE = "/operasional/kalender";
 
 /* ------------------------------------------------------------ pembantu */
@@ -75,6 +79,12 @@ async function laterInSeries(db: Awaited<ReturnType<typeof getDb>>, event: { ser
   return db.select().from(calendarEvents).where(and(eq(calendarEvents.seriesId, event.seriesId), gt(calendarEvents.startAt, after)));
 }
 
+/** Acara milik pekerjaan (iso_records kind "task"): isinya harus lewat pekerjaan supaya keduanya tetap sama. */
+async function linkedTask(db: Awaited<ReturnType<typeof getDb>>, eventId: string) {
+  const [row] = await db.select({ id: isoRecords.id }).from(isoRecords).where(and(eq(isoRecords.kind, "task"), sql`json_extract(${isoRecords.data}, '$.eventId') = ${eventId}`)).limit(1);
+  return row?.id;
+}
+
 function parseJsonList(v: FormDataEntryValue | null, max: number, label: string): Record<string, unknown>[] {
   let list: unknown;
   try {
@@ -95,10 +105,11 @@ const str = (v: unknown, max: number, label: string) => {
 
 /* ------------------------------------------------------------ acara */
 
-/** Buat acara (opsional berulang), atau ubah satu acara / acara itu dan semua berikutnya dalam seri (scope = next). Izin: kalender_kelola. */
+/** Buat acara (opsional berulang), atau ubah satu acara / acara itu dan semua berikutnya dalam seri (scope = next). Izin: canSchedule. */
 export async function saveEvent(_prev: FormState, form: FormData): Promise<FormState> {
-  const me = await requirePermWrite("kalender_kelola");
+  const me = await requirePermWrite("kalender");
   const res = await guard(async () => {
+    if (!canSchedule(me.roles)) throw new UserError(NO_SCHEDULE);
     const db = await getDb();
     const id = String(form.get("id") ?? "");
     const existing = id ? await db.query.calendarEvents.findFirst({ where: eq(calendarEvents.id, id) }) : undefined;
@@ -106,8 +117,9 @@ export async function saveEvent(_prev: FormState, form: FormData): Promise<FormS
 
     const title = str(form.get("title"), 120, "Judul");
     if (title.length < 2) throw new UserError("Judul minimal 2 huruf.");
+    if (existing && (await linkedTask(db, existing.id))) throw new UserError(TASK_ONLY);
     const type = String(form.get("type") ?? "") as CalendarType;
-    if (!calendarTypes.includes(type)) throw new UserError("Pilih jenis acara.");
+    if (!(EVENT_TYPES as readonly string[]).includes(type)) throw new UserError("Pilih jenis acara.");
     const date = requireDate(form.get("date"), "Tanggal mulai");
     const startTime = requireTime(form.get("startTime"), "Jam mulai");
     const startAt = wibInstant(date, startTime);
@@ -190,8 +202,9 @@ export async function saveEvent(_prev: FormState, form: FormData): Promise<FormS
  * `next` = acara berikutnya dalam seri ikut. Tanpa `endTime`, lama acara tetap; pengingat yang belum terkirim dihitung ulang.
  */
 export async function moveEvent(id: string, date: string, time: string, endTime: string | null = null, next = false): Promise<FormState> {
-  const me = await requirePermWrite("kalender_kelola");
+  const me = await requirePermWrite("kalender");
   const res = await guard(async () => {
+    if (!canSchedule(me.roles)) throw new UserError(NO_SCHEDULE);
     const db = await getDb();
     const event = await db.query.calendarEvents.findFirst({ where: eq(calendarEvents.id, String(id)) });
     if (!event) throw new UserError("Acara tidak ditemukan. Muat ulang halaman.");
@@ -224,6 +237,7 @@ export async function deleteEvent(id: string, wholeSeries = false): Promise<Form
     const db = await getDb();
     const event = await db.query.calendarEvents.findFirst({ where: eq(calendarEvents.id, id) });
     if (!event) return { count: 0, title: "" };
+    if (await linkedTask(db, event.id)) throw new UserError(TASK_ONLY);
     const ids =
       wholeSeries && event.seriesId
         ? (await db.select({ id: calendarEvents.id }).from(calendarEvents).where(eq(calendarEvents.seriesId, event.seriesId))).map((r) => r.id)
@@ -256,7 +270,7 @@ export async function saveResult(_prev: FormState, form: FormData): Promise<Form
     const db = await getDb();
     const event = await db.query.calendarEvents.findFirst({ where: eq(calendarEvents.id, String(form.get("eventId") ?? "")) });
     if (!event) throw new UserError("Acara tidak ditemukan.");
-    if (event.type === "lainnya") throw new UserError("Rekap hanya untuk rapat dan training.");
+    if (!hasResult(event.type)) throw new UserError("Rekap hanya untuk rapat dan training.");
     const rapat = event.type === "rapat";
 
     const leader = str(form.get("leader"), 120, "Pimpinan/pemateri");
@@ -346,7 +360,7 @@ export async function signAttendance(eventId: string): Promise<FormState> {
     const db = await getDb();
     const event = await db.query.calendarEvents.findFirst({ where: eq(calendarEvents.id, eventId) });
     if (!event) throw new UserError("Acara tidak ditemukan.");
-    if (event.type === "lainnya") throw new UserError("TTD hadir hanya untuk rapat dan training.");
+    if (!hasResult(event.type)) throw new UserError("TTD hadir hanya untuk rapat dan training.");
     if (event.startAt.getTime() > Date.now()) throw new UserError("Acara belum dimulai; TTD hadir bisa dilakukan setelah acara dimulai.");
     const row = await db.query.calendarParticipants.findFirst({ where: and(eq(calendarParticipants.eventId, event.id), eq(calendarParticipants.userId, me.id)) });
     if (!row) throw new UserError("Anda tidak terdaftar sebagai peserta acara ini.");

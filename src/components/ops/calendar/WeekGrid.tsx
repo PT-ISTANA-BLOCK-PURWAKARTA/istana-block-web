@@ -135,23 +135,26 @@ export function WeekGrid({ days, selected, today, events, canEdit, pending, onSe
               onCreate({ day: d, start, end: start + 60 });
             }}
           >
-            {(byDay.get(d) ?? []).map((b) => (
+            {(byDay.get(d) ?? []).map((b) => {
+              const can = canEdit && b.event.dueUrl === undefined; // jatuh tempo F-IB-06 bukan acara: hanya dibuka
+              return (
               <button
                 key={b.event.id}
                 type="button"
-                className={`cw-ev cal-tone-${b.event.type}${b.event.isMine ? " mine" : ""}${b.event.id === movingId ? " moving" : ""}${canEdit ? " can" : ""}`}
+                className={`cw-ev cal-tone-${b.event.type}${b.event.isMine ? " mine" : ""}${b.event.id === movingId ? " moving" : ""}${can ? " can" : ""}`}
                 style={{ top: b.start * PX, height: (b.end - b.start) * PX - 2, left: `${(b.col / b.cols) * 100}%`, width: `calc(${100 / b.cols}% - 3px)` }}
                 title={`${wibTime(b.event.startAt)}${b.event.endAt ? `–${wibTime(b.event.endAt)}` : ""} ${b.event.title}`}
-                onPointerDown={(e) => { if (canEdit) down(e, d, b); else e.stopPropagation(); }}
+                onPointerDown={(e) => { if (can) down(e, d, b); else e.stopPropagation(); }}
                 {...handlers}
                 // Mouse yang boleh memindah: dibuka lewat pointerup. Sentuh, keyboard (detail 0), dan akun lihat saja: lewat klik.
-                onClick={(e) => { e.stopPropagation(); if (!canEdit || !mouse.current || e.detail === 0) onOpen(b.event.id); }}
+                onClick={(e) => { e.stopPropagation(); if (!can || !mouse.current || e.detail === 0) onOpen(b.event.id); }}
               >
                 <b>{b.event.title}</b>
                 <span>{wibTime(b.event.startAt)}{b.event.endAt ? `–${wibTime(b.event.endAt)}` : ""}{b.event.location ? ` · ${b.event.location}` : ""}</span>
-                {canEdit && toMin(wibTime(b.event.startAt)) <= DAY_MIN - 30 && <i className="cw-edge" onPointerDown={(e) => downEdge(e, d, b)} />}
+                {can && toMin(wibTime(b.event.startAt)) <= DAY_MIN - 30 && <i className="cw-edge" onPointerDown={(e) => downEdge(e, d, b)} />}
               </button>
-            ))}
+              );
+            })}
             {ghost?.day === d && (
               <div className={`cw-ghost${ghost.event ? ` cal-tone-${ghost.event.type}` : ""}`} style={{ top: ghost.start * PX, height: (ghost.end - ghost.start) * PX - 2 }}>
                 <b>{ghost.event?.title ?? "Acara baru"}</b><span>{toTime(ghost.start)}–{toTime(ghost.end % DAY_MIN)}</span>

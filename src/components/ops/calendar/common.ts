@@ -1,16 +1,25 @@
 // Tipe dan pembantu bersama komponen kalender (aman untuk klien maupun server; tanpa server-only).
 import { addDays } from "@/lib/erp/util";
 
-export type CalType = "rapat" | "training" | "lainnya";
+export type CalType = "rapat" | "training" | "lainnya" | "pekerjaan" | "maintenance" | "cetakan";
+/** Jenis yang dibuat lewat form acara; sisanya milik pekerjaan & jadwal mesin. */
+export const EVENT_TYPES = ["rapat", "training", "lainnya"] as const satisfies readonly CalType[];
+export const TASK_TYPES = ["maintenance", "cetakan", "pekerjaan"] as const satisfies readonly CalType[];
+export const hasResult = (t: CalType) => t === "rapat" || t === "training";
+/** Pekerjaan di balik sebuah acara, beserta hak akun yang sedang melihat. */
+export type EventTask = { id: string; pj: string; open: boolean; late: boolean; service: boolean; canEdit: boolean; canDone: boolean; canDelete: boolean };
 export type EventPerson = { userId: number; name: string; role: string; /** Waktu TTD hadir (ISO), null = belum. */ signedAt?: string | null };
 /** Acara untuk tampilan; waktu berupa ISO string (UTC) supaya bisa melintasi batas server/klien. */
 export type EventView = {
   id: string; title: string; type: CalType; startAt: string; endAt: string | null; location: string; description: string;
   reminderMinutes: number[]; seriesId: string | null; createdByName: string | null; participants: EventPerson[]; isMine: boolean;
+  task?: EventTask;
+  /** Jatuh tempo berkala dari F-IB-06 yang belum ada orangnya (bukan acara tersimpan): alamat untuk menunjuk orang, "" = tidak boleh. */
+  dueUrl?: string;
 };
 export type Person = { id: number; name: string; role: string };
 
-export const TYPE_LABEL: Record<CalType, string> = { rapat: "Rapat", training: "Training", lainnya: "Acara lain" };
+export const TYPE_LABEL: Record<CalType, string> = { rapat: "Rapat", training: "Training", lainnya: "Acara lain", pekerjaan: "Pekerjaan", maintenance: "Maintenance", cetakan: "Ganti cetakan" };
 export const REMINDER_OPTIONS: [number, string][] = [[1440, "H-1 (sehari sebelum)"], [180, "3 jam sebelum"], [60, "1 jam sebelum"], [30, "30 menit sebelum"], [15, "15 menit sebelum"], [0, "Saat mulai"]];
 export const reminderText = (minutes: number) => REMINDER_OPTIONS.find(([v]) => v === minutes)?.[1] ?? `${minutes} menit sebelum`;
 

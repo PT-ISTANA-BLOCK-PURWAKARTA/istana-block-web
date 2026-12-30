@@ -5,7 +5,10 @@ import { wibKey } from "@/components/ops/calendar/common";
 import { getDb } from "@/db";
 import { requirePerm } from "@/lib/auth";
 import { calendarPeople, getEvent } from "@/lib/ops/calendar";
-import { can } from "@/lib/roles";
+import { today } from "@/lib/erp/util";
+import { loadIsoTasks } from "@/lib/ops/iso-tasks";
+import { taskEditUrl } from "@/lib/ops/shared/isoTasks";
+import { canSchedule } from "@/lib/roles";
 import "../../kalender.css";
 
 export const metadata = { title: "Ubah acara" };
@@ -13,8 +16,11 @@ export const metadata = { title: "Ubah acara" };
 export default async function UbahAcara({ params }: { params: Promise<{ id: string }> }) {
   const me = await requirePerm("kalender");
   const { id } = await params;
-  if (!can(me.roles, "kalender_kelola")) redirect(`/operasional/kalender?acara=${encodeURIComponent(id)}`);
   const db = await getDb();
+  // Acara milik pekerjaan diubah lewat pekerjaannya (penanggung jawab, target, F-IB-06).
+  const task = (await loadIsoTasks(db, today())).find((t) => t.eventId === id);
+  if (task) redirect(taskEditUrl(task.id));
+  if (!canSchedule(me.roles)) redirect(`/operasional/kalender?acara=${encodeURIComponent(id)}`);
   const [event, people] = await Promise.all([getEvent(db, me.id, id), calendarPeople(db)]);
   if (!event) notFound();
   // Peserta lama yang sudah tidak punya izin kalender tetap tampil sebagai pilihan agar tidak hilang diam-diam.

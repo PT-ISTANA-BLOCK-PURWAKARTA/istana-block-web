@@ -5,6 +5,9 @@
 .cal-tone-rapat { --tone: var(--biru); --tone-bg: var(--info-bg); }
 .cal-tone-training { --tone: var(--sukses); --tone-bg: var(--ok-bg); }
 .cal-tone-lainnya { --tone: var(--warn); --tone-bg: var(--warn-bg); }
+.cal-tone-pekerjaan { --tone: #0f766e; --tone-bg: #e3f4f2; }
+.cal-tone-maintenance { --tone: #6b3fa0; --tone-bg: #f1eafa; }
+.cal-tone-cetakan { --tone: #9d2f5f; --tone-bg: #fbe9f1; }
 
 .cal-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .cal-bar h2 { font-size: 18px; font-weight: 600; min-width: 150px; text-align: center; }

@@ -3,7 +3,7 @@ import type { IconName } from "@/components/panel/Icon";
 import { ANAK_HUBS } from "@/lib/erp/anakMenu";
 import { allowed, ANAK_ITEMS, KEUANGAN_ITEMS, OPS_MENU, SALES_TABS, situsItems } from "@/lib/erp/menus";
 import { HUBS, REPORT_CATS } from "@/lib/erp/zahirMenu";
-import { can, canOpen, canWrite, MODULES, moduleOf, salesOnly, type ModuleKey, type Role } from "@/lib/roles";
+import { can, canOpen, canSchedule, canWrite, MODULES, moduleOf, salesOnly, type ModuleKey, type Role } from "@/lib/roles";
 
 export type Feature = { href: string; label: string; module: ModuleKey; app: string; group?: string; icon: IconName; keys: string };
 
@@ -66,7 +66,8 @@ export function featuresFor(roles: readonly Role[]): Feature[] {
     for (const e of OPS_MENU) for (const t of e.tabs) if (allowed(roles, t) && !t.href.startsWith("/akuntansi")) add(t.href === "/sopir" ? "sopir" : "operasional", { ...t, icon: e.icon, group: e.tabs.length > 1 ? e.label : e.group });
     if (canWrite(roles, "pesanan")) add("operasional", { href: "/operasional/pesanan/baru", label: "Buat pesanan (PO) baru", icon: "pencil", group: "Pesanan" });
     if (canWrite(roles, "pengiriman")) add("operasional", { href: "/operasional/pengiriman/baru", label: "Buat pengiriman baru", icon: "pencil", group: "Pengiriman" });
-    if (canWrite(roles, "kalender_kelola")) add("operasional", { href: "/operasional/kalender/baru", label: "Buat acara kalender", icon: "pencil", group: "Kantor" });
+    if (canSchedule(roles)) add("operasional", { href: "/operasional/kalender/baru", label: "Buat acara kalender", icon: "pencil", group: "Kantor" });
+    if (can(roles, "kalender") && can(roles, "iso")) add("operasional", { href: "/operasional/kalender/pekerjaan", label: "Jadwal maintenance & ganti cetakan", icon: "pencil", group: "Kantor" });
   }
   if (salesOnly(roles)) for (const t of SALES_TABS) add("keuangan", { ...t, icon: "doc", group: "Penjualan" });
   else if (canOpen(roles, "keuangan")) {

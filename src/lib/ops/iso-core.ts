@@ -6,7 +6,7 @@ import { and, asc, count, eq, gte, inArray, like, lt, lte, notInArray, or, sql }
 import { alias } from "drizzle-orm/sqlite-core";
 import type { MaterialLine, OrderStatus } from "../../db/erp";
 import * as schema from "../../db/schema";
-import { can, type Role } from "../roles";
+import { can, canSchedule, type Role } from "../roles";
 import { leadObjectives } from "./customer-leads-core";
 import { fmt } from "./shared/format";
 import { productionLine } from "./shared/goods";
@@ -122,6 +122,9 @@ export const canInputForm = (roles: readonly Role[], form: IsoForm) => {
 };
 export const canSetObjective = (roles: readonly Role[]) => can(roles, "iso") && (isOfficeRole(roles) || roles.includes("qc") || roles.includes("manajer_qc"));
 export const canDeleteAny = isOfficeRole;
+/** Menunjuk penanggung jawab & mengatur pekerjaan form apa pun. */
+export const canAssignAny = canSchedule;
+export const canManageTask = (roles: readonly Role[], code: IsoCode) => canAssignAny(roles) || canInputForm(roles, FORM_BY_CODE[code]);
 
 // ---------------------------------------------------------------------------
 // Isian langsung (kind = record) & pelengkap (kind = supplement)

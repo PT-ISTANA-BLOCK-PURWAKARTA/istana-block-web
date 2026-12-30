@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import type { FormState } from "@/components/admin/FormMessage";
 import { getDb } from "@/db";
 import { requirePermWrite } from "@/lib/auth";
-import { guard, UserError } from "@/lib/erp/server";
+import { guard, runBatch, UserError } from "@/lib/erp/server";
+import { closeLinkedOps } from "@/lib/ops/iso-task-write";
 import { logActivity } from "@/lib/ops/activity";
 import { asUserError, deleteIsoRecord, saveIsoRecord, saveIsoSupplement, setObjective, signIsoRecord } from "@/lib/ops/iso";
 import { revalidatePath } from "next/cache";
@@ -159,6 +160,7 @@ export async function completeIsoRecordAction(_prev: FormState, form: FormData):
       Object.assign(values, { terakhir: date, pelaksana, sertifikat: sertifikat || null, keterangan: ket || row.data.keterangan || null, ketSelesai: note });
     }
     await asUserError(() => saveIsoRecord(db, me, { code, id, values }));
+    if (code === "F-IB-06") await runBatch(db, await closeLinkedOps(db, me, id, date));
     await logActivity(me, { action: "iso.selesaikan", label: code === "F-IB-14" ? "Menyelesaikan tindak lanjut rapat" : "Menyelesaikan jadwal kalibrasi / maintenance", summary: `${code} · ${String(row.data.nama ?? row.data.topik ?? "")}`.slice(0, 120) });
     return { done: true };
   });
