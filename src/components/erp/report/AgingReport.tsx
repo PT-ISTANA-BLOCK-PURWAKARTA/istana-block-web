@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { inArray } from "drizzle-orm";
 import { PrintButton } from "@/components/erp/PrintButton";
+import { ListFilter } from "@/components/erp/ListFilter";
 import { BackLink, Kpis, PageHead } from "@/components/erp/ui";
 import { schema } from "@/db";
 import { asOfPresets } from "@/lib/erp/periods";
 import { reportContext } from "@/lib/erp/reportctx";
+import { AGE_OPTIONS, filterAging } from "@/lib/erp/listFilter";
 import { aging } from "@/lib/erp/reports";
 import { formatAmount, isDate, tgl, tglPanjang, today } from "@/lib/erp/util";
 import { waLink } from "@/lib/format";
@@ -17,11 +19,18 @@ const BUCKETS = ["Belum jatuh tempo", "Lewat 1–30 hari", "Lewat 31–60 hari",
 const BUCKET_COLOR = ["#8a94a8", "#f2a77c", "#e57f45", "#c95a22", "#9c3d12"];
 
 /** Umur piutang (pelanggan) atau umur hutang (pemasok). */
-export async function AgingReport({ kind, searchParams }: { kind: "piutang" | "hutang"; searchParams: Promise<{ to?: string }> }) {
+export async function AgingReport({ kind, searchParams }: { kind: "piutang" | "hutang"; searchParams: Promise<{ to?: string; q?: string; umur?: string }> }) {
   const { me, db, site, npwp } = await reportContext();
   const sp = await searchParams;
   const to = isDate(sp.to) ? sp.to : today();
-  const ag = await aging(db, kind, to);
+  const full = await aging(db, kind, to);
+  const age = AGE_OPTIONS.find((o) => o.value === sp.umur);
+  const term = sp.q?.trim();
+  const ag = filterAging(full, { q: term, age: age?.value });
+  // Pesan WhatsApp selalu memuat semua faktur pelanggan yang lewat tempo, walau daftarnya sedang disaring.
+  const allDocs = new Map(full.contacts.map((c) => [c.id, c.docs]));
+  const filterText = [term && `cari "${term}"`, age?.label].filter(Boolean).join(" · ");
+  const keep: Record<string, string> = { ...(term ? { q: term } : {}), ...(age ? { umur: age.value } : {}) };
   const overdue = ag.grand - ag.totals[0];
   const old = ag.totals[3] + ag.totals[4];
   const ids = ag.contacts.map((c) => c.id);
@@ -35,7 +44,7 @@ export async function AgingReport({ kind, searchParams }: { kind: "piutang" | "h
   const reminder = (c: (typeof contacts)[number]) => {
     const phone = phones.get(c.id);
     if (!isAR || !phone) return null;
-    const lines = c.docs.filter((d) => d.overdue > 0).map((d) => `• ${d.number}: Rp${formatAmount(d.open)} (jatuh tempo ${tgl(d.dueDate)})`);
+    const lines = (allDocs.get(c.id) ?? c.docs).filter((d) => d.overdue > 0).map((d) => `• ${d.number}: Rp${formatAmount(d.open)} (jatuh tempo ${tgl(d.dueDate)})`);
     if (!lines.length) return null;
     const text = `Yth. ${c.name},\n\nKami dari ${company} ingin mengingatkan tagihan yang sudah jatuh tempo:\n${lines.join("\n")}\n\nMohon konfirmasi rencana pembayarannya. Abaikan pesan ini bila sudah dibayar. Terima kasih.`;
     return waLink(phone, text);
@@ -48,9 +57,14 @@ export async function AgingReport({ kind, searchParams }: { kind: "piutang" | "h
         <PageHead title={isAR ? "Umur piutang" : "Umur hutang"} sub={isAR ? "Siapa yang belum membayar, dan sudah berapa lama lewat jatuh tempo." : "Tagihan pemasok yang belum kita bayar, dan kapan jatuh temponya."}>
           <PrintButton label="Cetak / PDF" />
         </PageHead>
-        <PeriodBar path={`/akuntansi/laporan/${kind}`} presets={asOfPresets()} to={to} single />
+        <PeriodBar path={`/akuntansi/laporan/${kind}`} presets={asOfPresets()} to={to} single keep={keep} presetsOnly />
+        <ListFilter
+          q={sp.q} placeholder={`Cari ${who.toLowerCase()}, nomor faktur`} to={to} single="Per tanggal"
+          selects={[{ name: "umur", label: "Umur", all: "Semua umur", value: age?.value, options: AGE_OPTIONS }]}
+          reset={`/akuntansi/laporan/${kind}`} active={!!(term || age || to !== today())}
+        />
       </div>
-      <ReportSheet site={site} npwp={npwp} title={isAR ? "Laporan Umur Piutang" : "Laporan Umur Hutang"} period={`Per ${tglPanjang(to)}`} printedBy={me.name}>
+      <ReportSheet site={site} npwp={npwp} title={isAR ? "Laporan Umur Piutang" : "Laporan Umur Hutang"} period={`Per ${tglPanjang(to)}${filterText ? ` · Filter: ${filterText}` : ""}`} printedBy={me.name}>
         <Kpis
           items={[
             { label: isAR ? "Total piutang" : "Total hutang", value: formatAmount(ag.grand), sub: `${ag.docs.length} faktur dari ${ag.contacts.length} ${who.toLowerCase()}` },
@@ -89,7 +103,7 @@ export async function AgingReport({ kind, searchParams }: { kind: "piutang" | "h
                   </tr>
                 );
               })}
-              {contacts.length === 0 && <tr><td colSpan={7} className="muted">{isAR ? "Semua pelanggan sudah lunas." : "Semua tagihan pemasok sudah dibayar."}</td></tr>}
+              {contacts.length === 0 && <tr><td colSpan={7} className="muted">{filterText ? `Tidak ada ${kind} yang cocok.` : isAR ? "Semua pelanggan sudah lunas." : "Semua tagihan pemasok sudah dibayar."}</td></tr>}
             </tbody>
             <tfoot><tr><th>Total</th>{ag.totals.map((v, i) => <th key={i} className="num">{formatAmount(v)}</th>)}<th className="num">{formatAmount(ag.grand)}</th></tr></tfoot>
           </table>

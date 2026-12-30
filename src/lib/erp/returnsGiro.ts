@@ -18,12 +18,15 @@ export async function depositBalances(db: DB, kind: "penjualan" | "pembelian", a
 }
 
 /** Mutasi akun uang muka terbaru (penerimaan, pemakaian, pengembalian, retur). */
-export async function depositMoves(db: DB, accountId: string, kind: "penjualan" | "pembelian", limit = 200) {
+export async function depositMoves(db: DB, accountId: string, kind: "penjualan" | "pembelian", f: { q?: string; from?: string; to?: string } = {}, limit = 200) {
+  const q = f.q ?? "", term = `%${q}%`, from = f.from ?? "", to = f.to ?? "";
   const sign = kind === "penjualan" ? sql`l.credit - l.debit` : sql`l.debit - l.credit`;
   const rows = await db.all<{ journalId: string; number: string; date: string; source: string; sourceId: string | null; name: string | null; memo: string; amount: number }>(sql`
     select j.id journalId, j.number, l.date, j.source, j.source_id sourceId, c.name, coalesce(nullif(l.memo,''), j.memo) memo, (${sign}) amount
       from fin_journal_lines l join fin_journals j on j.id = l.journal_id left join fin_contacts c on c.id = l.contact_id
-     where l.account_id = ${accountId} order by l.date desc, j.created_at desc limit ${limit}`);
+     where l.account_id = ${accountId} and (${from} = '' or l.date >= ${from}) and (${to} = '' or l.date <= ${to})
+       and (${q} = '' or j.number like ${term} or coalesce(c.name, '') like ${term} or coalesce(l.memo, '') like ${term} or j.memo like ${term})
+     order by l.date desc, j.created_at desc limit ${limit}`);
   return rows.map((r) => ({ ...r, amount: Number(r.amount) }));
 }
 

@@ -1,28 +1,36 @@
 import Link from "next/link";
-import { and, desc, eq, gte, like, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, like, lte, or } from "drizzle-orm";
+import { ListFilter } from "@/components/erp/ListFilter";
 import { Ok, PageHead, Rp } from "@/components/erp/ui";
 import { getDb, schema } from "@/db";
 import { requireModule } from "@/lib/auth";
-import { isDate, monthStart, tgl, today } from "@/lib/erp/util";
-import { DateField } from "@/components/ui";
+import { isDate, tgl } from "@/lib/erp/util";
 
 export const metadata = { title: "Penerimaan" };
 
-export default async function Daftar({ searchParams }: { searchParams: Promise<{ ok?: string; q?: string; from?: string; to?: string }> }) {
+const MAX = 1000;
+
+export default async function Daftar({ searchParams }: { searchParams: Promise<{ ok?: string; q?: string; akun?: string; from?: string; to?: string }> }) {
   await requireModule("keuangan");
   const sp = await searchParams;
-  const now = today();
-  const from = isDate(sp.from) ? sp.from : monthStart(now);
-  const to = isDate(sp.to) ? sp.to : now;
+  // Seperti Invoice: tanpa tanggal = semua, terbaru di atas.
+  const from = isDate(sp.from) ? sp.from : "";
+  const to = isDate(sp.to) ? sp.to : "";
+  const term = sp.q?.trim();
   const db = await getDb();
+  const accounts = await db.selectDistinct({ value: schema.accounts.id, label: schema.accounts.name }).from(schema.receipts).innerJoin(schema.accounts, eq(schema.accounts.id, schema.receipts.accountId)).orderBy(asc(schema.accounts.name));
   const rows = await db
     .select({ r: schema.receipts, c: schema.contacts, a: schema.accounts })
     .from(schema.receipts)
     .innerJoin(schema.contacts, eq(schema.contacts.id, schema.receipts.contactId))
     .innerJoin(schema.accounts, eq(schema.accounts.id, schema.receipts.accountId))
-    .where(and(gte(schema.receipts.date, from), lte(schema.receipts.date, to), sp.q ? or(like(schema.receipts.number, `%${sp.q}%`), like(schema.contacts.name, `%${sp.q}%`)) : undefined))
+    .where(and(
+      from ? gte(schema.receipts.date, from) : undefined, to ? lte(schema.receipts.date, to) : undefined,
+      sp.akun ? eq(schema.receipts.accountId, sp.akun) : undefined,
+      term ? or(like(schema.receipts.number, `%${term}%`), like(schema.contacts.name, `%${term}%`), like(schema.receipts.memo, `%${term}%`)) : undefined,
+    ))
     .orderBy(desc(schema.receipts.date), desc(schema.receipts.number))
-    .limit(300);
+    .limit(MAX);
   const total = rows.reduce((a, r) => a + r.r.amount, 0);
   return (
     <>
@@ -30,12 +38,11 @@ export default async function Daftar({ searchParams }: { searchParams: Promise<{
         <Link href="/akuntansi/penerimaan/baru" className="btn btn-primary btn-sm">+ Penerimaan</Link>
       </PageHead>
       <Ok ok={sp.ok} />
-      <form className="filter-bar" method="get">
-        <div className="field grow"><label htmlFor="q">Cari</label><input id="q" name="q" defaultValue={sp.q} placeholder="nomor atau nama" /></div>
-        <div className="field"><label htmlFor="from">Dari</label><DateField id="from" name="from" defaultValue={from} /></div>
-        <div className="field"><label htmlFor="to">Sampai</label><DateField id="to" name="to" defaultValue={to} /></div>
-        <button className="btn btn-blue btn-sm" type="submit">Tampilkan</button>
-      </form>
+      <ListFilter
+        q={sp.q} placeholder="Cari nomor, pelanggan, keterangan" from={from} to={to}
+        selects={[{ name: "akun", label: "Akun kas/bank", all: "Semua akun", value: sp.akun, options: accounts }]}
+        reset="/akuntansi/penerimaan" active={!!(term || sp.akun || from || to)}
+      />
       <div className="admin-table">
         <table>
           <thead><tr><th>Tanggal</th><th>Nomor</th><th>Pelanggan</th><th>Akun</th><th>Keterangan</th><th className="num">Jumlah</th></tr></thead>
@@ -50,9 +57,9 @@ export default async function Daftar({ searchParams }: { searchParams: Promise<{
                 <td className="num"><Rp n={r.amount} /></td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={6} className="muted">Belum ada data pada rentang ini.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={6} className="muted">{term || sp.akun || from || to ? "Tidak ada data yang cocok." : "Belum ada data."}</td></tr>}
           </tbody>
-          {rows.length > 0 && <tfoot><tr><th colSpan={5}>{rows.length} transaksi</th><th className="num"><Rp n={total} /></th></tr></tfoot>}
+          {rows.length > 0 && <tfoot><tr><th colSpan={5}>{rows.length === MAX ? `${MAX.toLocaleString("id-ID")} transaksi terbaru (persempit tanggal untuk yang lebih lama)` : `${rows.length} transaksi`}</th><th className="num"><Rp n={total} /></th></tr></tfoot>}
         </table>
       </div>
     </>

@@ -1,6 +1,7 @@
 // Histori dokumen Zahir (hanya baca): daftar per jenis, cari nomor/pihak/barang, rentang tanggal. Nilai jurnal = jurnal Zahir tautan.
 import Link from "next/link";
 import { sql } from "drizzle-orm";
+import { ListFilter } from "@/components/erp/ListFilter";
 import { ZahirPage } from "@/components/erp/ZahirPage";
 import { getDb } from "@/db";
 import { requireModule } from "@/lib/auth";
@@ -40,14 +41,11 @@ export default async function HistoriZahir({ searchParams }: { searchParams: Pro
         <Link key={k} href={`/akuntansi/histori-zahir?jenis=${k}`} className={`btn btn-sm ${k === kind ? "btn-blue" : "btn-ghost"}`}>{k[0].toUpperCase() + k.slice(1)}</Link>
       ))}
     >
-      <form method="get" className="filter-bar">
-        <input type="hidden" name="jenis" value={kind} />
-        <input name="q" defaultValue={sp.q} placeholder={`Cari nomor, ${meta.party.toLowerCase()}, barang`} aria-label="Cari" />
-        <input type="date" name="from" defaultValue={from} aria-label="Dari" />
-        <input type="date" name="to" defaultValue={to} aria-label="Sampai" />
-        <button className="btn btn-blue btn-sm" type="submit">Tampilkan</button>
-        <span className="muted small">{rows.length.toLocaleString("id-ID")} dokumen · Rp{formatAmount(Math.round(total))}</span>
-      </form>
+      <ListFilter
+        q={sp.q} placeholder={`Cari nomor, ${meta.party.toLowerCase()}, barang`} from={from} to={to} hidden={{ jenis: kind }}
+        reset={`/akuntansi/histori-zahir?jenis=${kind}`} active={!!(sp.q?.trim() || from || to)}
+        note={<>{rows.length.toLocaleString("id-ID")} dokumen · Rp{formatAmount(Math.round(total))}</>}
+      />
       <div className="admin-table">
         <table>
           <thead><tr><th>Tanggal</th><th>No. Ref</th><th>{meta.party}</th><th>Barang</th><th className="num">Nilai barang</th><th>Jurnal</th></tr></thead>

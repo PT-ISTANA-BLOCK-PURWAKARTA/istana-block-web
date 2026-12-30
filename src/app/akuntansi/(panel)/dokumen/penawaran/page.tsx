@@ -1,9 +1,11 @@
 // Surat Penawaran (Keuangan): daftar + cari + status. Pembuatan surat hanya di Keuangan; Operasional melihat saja.
 import Link from "next/link";
-import { desc, like, or, sql } from "drizzle-orm";
+import { and, desc, gte, like, lt, or, sql } from "drizzle-orm";
+import { ListFilter } from "@/components/erp/ListFilter";
 import { PageHead } from "@/components/erp/ui";
 import { getDb, schema } from "@/db";
 import { requireSales } from "@/lib/auth";
+import { dateBounds, dateRange } from "@/lib/erp/dateFilter";
 import { QUOTATION_STATUS_LABEL } from "@/lib/erp/quotation";
 
 export const metadata = { title: "Surat Penawaran" };
@@ -12,13 +14,15 @@ export const dynamic = "force-dynamic";
 const tanggal = (d: Date) => d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 type Item = { price: number; quantity?: number | null };
 
-export default async function DaftarPenawaran({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
+export default async function DaftarPenawaran({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; dari?: string; sampai?: string }> }) {
   await requireSales();
   const sp = await searchParams;
   const db = await getDb();
   const term = sp.q?.trim();
+  const { dari, sampai } = dateRange(sp);
+  const { from, to } = dateBounds({ dari, sampai });
   const all = await db.select().from(schema.quotations)
-    .where(term ? or(like(schema.quotations.number, `%${term}%`), like(schema.quotations.customerName, `%${term}%`), like(schema.quotations.projectName, `%${term}%`), like(schema.quotations.location, `%${term}%`)) : undefined)
+    .where(and(from ? gte(schema.quotations.quoteDate, from) : undefined, to ? lt(schema.quotations.quoteDate, to) : undefined, term ? or(like(schema.quotations.number, `%${term}%`), like(schema.quotations.customerName, `%${term}%`), like(schema.quotations.projectName, `%${term}%`), like(schema.quotations.location, `%${term}%`)) : undefined))
     .orderBy(desc(schema.quotations.seq), desc(schema.quotations.quoteDate)).limit(500);
   const rows = sp.status ? all.filter((r) => r.status === sp.status) : all;
   // Invoice yang sudah dibuat dari tiap surat (tombol "Buat invoice" sama dengan app kirim).
@@ -30,14 +34,11 @@ export default async function DaftarPenawaran({ searchParams }: { searchParams: 
       <PageHead title="Surat Penawaran" sub="Nomor otomatis melanjutkan 01.xxx/IBP · harga diisi manual · cetak dengan TTD otomatis">
         <Link href="/akuntansi/dokumen/penawaran/baru" className="btn btn-blue btn-sm">+ Surat penawaran baru</Link>
       </PageHead>
-      <form className="filter-bar" method="get">
-        <input name="q" defaultValue={sp.q} placeholder="Cari nomor, pelanggan, proyek, lokasi" aria-label="Cari" />
-        <select name="status" defaultValue={sp.status ?? ""} aria-label="Status">
-          <option value="">Semua status ({all.length})</option>
-          {Object.entries(QUOTATION_STATUS_LABEL).map(([k, l]) => <option key={k} value={k}>{l} ({count(k)})</option>)}
-        </select>
-        <button className="btn btn-ghost btn-sm">Tampilkan</button>
-      </form>
+      <ListFilter
+        q={sp.q} placeholder="Cari nomor, pelanggan, proyek, lokasi" from={dari} to={sampai} names={["dari", "sampai"]}
+        selects={[{ name: "status", label: "Status", all: `Semua status (${all.length})`, value: sp.status, options: Object.entries(QUOTATION_STATUS_LABEL).map(([k, l]) => ({ value: k, label: `${l} (${count(k)})` })) }]}
+        reset="/akuntansi/dokumen/penawaran" active={!!(term || sp.status || dari || sampai)}
+      />
       <div className="admin-table">
         <table>
           <thead><tr><th>Nomor</th><th>Tanggal</th><th>Kepada</th><th>Proyek / pekerjaan</th><th className="num">Barang</th><th className="num">Total (bila ada volume)</th><th>Status</th><th>Penanda tangan</th><th>Invoice</th></tr></thead>
@@ -62,7 +63,7 @@ export default async function DaftarPenawaran({ searchParams }: { searchParams: 
                 </tr>
               );
             })}
-            {!rows.length && <tr><td colSpan={9} className="muted">Belum ada surat penawaran.</td></tr>}
+            {!rows.length && <tr><td colSpan={9} className="muted">{term || sp.status || dari || sampai ? "Tidak ada surat penawaran yang cocok." : "Belum ada surat penawaran."}</td></tr>}
           </tbody>
         </table>
       </div>
