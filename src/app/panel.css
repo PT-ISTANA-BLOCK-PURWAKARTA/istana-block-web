@@ -1988,7 +1988,7 @@ button.inv-ship-btn { cursor: pointer; font-family: inherit; line-height: inheri
 
 /* ===== Dokumen cetak: logo samar di tengah kertas (pemilik 30/12/2026); kosongan (.polos) = tanpa kop, logo, cap berlogo & tulisan ISO ===== */
 :is(.print-page, .ps-sheet, .rk-sheet, .sand-label, .report-sheet) { position: relative; z-index: 0; }
-:is(.print-page, .ps-sheet, .rk-sheet, .sand-label)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--wm, url(/brand/logo-ib-mark.png)) center / auto 340px no-repeat; opacity: .07; pointer-events: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+:is(.print-page, .ps-sheet, .rk-sheet, .sand-label)::before { content: ""; position: absolute; inset: 0; z-index: 3; background: var(--wm, url(/brand/logo-ib-mark.png)) center / auto 340px no-repeat; opacity: .07; pointer-events: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 [data-wm="ibn"] { --wm: url(/brand/logo-ibn-mark.png); } [data-wm="eib"] { --wm: url(/brand/logo-ekspedisi.png); }
 :is([data-wm="ibn"], [data-wm="eib"]) .print-page::before, .report-sheet[data-wm="ibn"]::before { background-size: 380px auto; }
 .polos .print-page::before { display: none; }
@@ -1997,7 +1997,12 @@ button.inv-ship-btn { cursor: pointer; font-family: inherit; line-height: inheri
 @media print {
   /* Dokumen satu berkas yang bisa berhalaman-halaman: logo samar ikut di tiap halaman. */
   .print-wrap:not(.a5):not(.inv-a4) > .print-page::before, .report-sheet::before { position: fixed; }
-  .report-sheet::before { content: ""; inset: 0; z-index: -1; background: var(--wm, url(/brand/logo-ib-mark.png)) center / auto 340px no-repeat; opacity: .07; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .report-sheet::before { content: ""; inset: 0; z-index: 3; background: var(--wm, url(/brand/logo-ib-mark.png)) center / auto 340px no-repeat; opacity: .07; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .qc-doc + .qc-doc .print-page::before { display: none; }
 }
 .doc-print:is(.btn) { display: inline-flex; align-items: center; gap: 7px; } button.inv-ship-btn { font: inherit; cursor: pointer; }
+/* Satu lembar form F-IB (A5 landscape). */
+.iso-page .sjtitle span { text-decoration: none; } .iso-meta { margin: 0; font-size: 9.5px; color: #444; } .iso-notice { margin: 0; font-size: 8px; color: #b00000; font-weight: 700; }
+table.sj.iso-fields { table-layout: fixed; } table.sj.iso-fields td { overflow-wrap: anywhere; white-space: pre-wrap; } .iso-page table.signs2 th { white-space: pre-line; } .iso-page table.signs2 td { font-size: 10px; } table.sj.iso-fields td.k { background: #e9eef8; font-weight: 700; font-size: 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.iso-photos { display: flex; gap: 6px; } .iso-photos img { height: 78px; max-width: 24%; object-fit: cover; border: 1px solid #999; }
+.iso-print { display: block; padding: 0; border: 0; background: none; font: 600 12.5px var(--font-isi); color: var(--biru); cursor: pointer; text-decoration: underline; }

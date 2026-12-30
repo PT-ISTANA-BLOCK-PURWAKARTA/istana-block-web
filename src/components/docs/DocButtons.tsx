@@ -15,7 +15,7 @@ const DOWN = "M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0
  * Dua tombol untuk tiap dokumen yang bisa diunduh: "Preview & cetak" (pop-up: unduh PDF, unduh Excel, cetak) dan Excel langsung.
  * `run` menyusun buku kerja lalu menyerahkannya ke `deliver`; lemparkan Error untuk menampilkan pesan.
  */
-export function DocButtons({ run, disabled, excelLabel = "Excel", previewLabel = "Preview & cetak", anchor, className = "" }: { run: (deliver: Deliver, step: (text: string) => void) => Promise<void>; disabled?: boolean; excelLabel?: string; previewLabel?: string; anchor?: RefObject<HTMLSpanElement | null>; className?: string }) {
+export function DocButtons({ run, a5, disabled, excelLabel = "Excel", previewLabel = "Preview & cetak", anchor, className = "" }: { run: (deliver: Deliver, step: (text: string) => void) => Promise<void>; /** Kertas awal pop-up setengah A4 (A5 landscape), bukan A4 penuh. */ a5?: boolean; disabled?: boolean; excelLabel?: string; previewLabel?: string; anchor?: RefObject<HTMLSpanElement | null>; className?: string }) {
   const [busy, setBusy] = useState<"lihat" | "unduh" | null>(null);
   const [step, setStep] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +41,7 @@ export function DocButtons({ run, disabled, excelLabel = "Excel", previewLabel =
       <button type="button" className="btn btn-ghost btn-sm" disabled={disabled || busy !== null} onClick={start("lihat")}><Icon d={EYE} /> {busy === "lihat" ? wait : previewLabel}</button>
       <button type="button" className="btn btn-ghost btn-sm doc-xl" disabled={disabled || busy !== null} onClick={start("unduh")}><Icon d={DOWN} /> {busy === "unduh" ? wait : excelLabel}</button>
       {error && <span className="small text-bahaya" role="alert">{error}</span>}
-      {doc && <DocPreview {...doc} onClose={() => setDoc(null)} />}
+      {doc && <DocPreview {...doc} a5={a5} onClose={() => setDoc(null)} />}
     </span>
   );
 }

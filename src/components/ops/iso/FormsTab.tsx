@@ -1,4 +1,5 @@
 import { ShareButton } from "@/components/team/ShareButton";
+import { PrintLink } from "@/components/docs/PrintLink";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { deleteIsoRecordAction, signIsoRecordAction } from "@/app/operasional/actions/iso";
@@ -132,6 +133,7 @@ export function FormsTab({ view, forms, counts, form, rows, nextOffset, canInput
                   <td className="iso-sticky">
                     <b className="muted">{row.number ?? view.offset + index + 1}</b>
                     {row.source === "app" && <span className="iso-dot" title="Dari data aplikasi" />}
+                    <PrintLink plain className="iso-print" title={`${form.code} no ${row.number ?? view.offset + index + 1}`} href={`/operasional/cetak/form-iso/${form.code}?${new URLSearchParams({ key: row.key, no: String(view.offset + index + 1), dari: view.range.from, sampai: view.range.to })}`}>Cetak</PrintLink>
                   </td>
                   {columns.map((c) => {
                     const text = cellText(c, row.values[c.key]);

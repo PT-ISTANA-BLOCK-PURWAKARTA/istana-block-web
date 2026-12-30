@@ -6,19 +6,21 @@ import { loadPdfLibs } from "@/lib/pagePdf";
 import { FOOTER_TEXT } from "@/lib/styledExcel";
 
 export const LAND = { w: 1123, h: 794 }, PORT = { w: 794, h: 1123 };
+/** Setengah A4 (A5 landscape, 210 × 148 mm) seperti invoice & surat jalan: ditata selebar yang tabelnya perlukan, lalu diperkecil ke 210 mm. */
+const HALF = { w: 794, h: 559 };
 /** Lembar yang sangat panjang (mis. jurnal setahun) dipotong di pratinjau; Excel tetap lengkap. */
 export const MAX_ROWS = 2000;
 
 export const PAGE_CSS = `
 *{box-sizing:border-box}html,body{margin:0;background:#e2e8f0}body{padding:12px 0;font-family:Arial,Helvetica,sans-serif;color:#000}
 .pg{position:relative;margin:0 auto 14px;background:#fff;padding:28px 30px 36px;box-shadow:0 1px 5px rgba(0,0,0,.25);overflow:hidden}
-.pg.land{width:${LAND.w}px;height:${LAND.h}px}.pg.port{width:${PORT.w}px;height:${PORT.h}px}.pg.tall{height:auto}
-.pg{z-index:0}.pg>.wm{position:absolute;z-index:-1;left:50%;top:50%;height:380px;transform:translate(-50%,-50%);opacity:.07}.pg.tall>.wm{top:397px}
+.pg.land{width:${LAND.w}px;height:${LAND.h}px}.pg.port{width:${PORT.w}px;height:${PORT.h}px}.pg.tall{height:auto!important}
+.pg{z-index:0}.pg>.wm{position:absolute;z-index:2;pointer-events:none;left:50%;top:50%;height:380px;transform:translate(-50%,-50%);opacity:.07}.pg.half>.wm{height:48%}.pg.tall>.wm{top:397px}
 .tb{position:relative}.tb img{position:absolute}table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0}
 td{padding:2px 4px;overflow-wrap:break-word;word-break:normal;white-space:pre-wrap;border:0 solid #000;line-height:1.22}
 .ft{position:absolute;left:30px;right:30px;bottom:12px;display:flex;justify-content:space-between;gap:12px;font-size:9.5px;color:#333}
-@page land{size:A4 landscape;margin:0}@page port{size:A4 portrait;margin:0}
-@media print{html,body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{margin:0;box-shadow:none;break-after:page}.pg:last-child{break-after:auto}.pg.land{page:land;width:297mm;height:209mm}.pg.port{page:port;width:210mm;height:296mm}.pg.tall{height:auto}}
+@page land{size:A4 landscape;margin:0}@page port{size:A4 portrait;margin:0}@page half{size:A5 landscape;margin:0}
+@media print{html,body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{margin:0;box-shadow:none;break-after:page}.pg:last-child{break-after:auto}.pg.land{page:land;width:297mm;height:209mm}.pg.port{page:port;width:210mm;height:296mm}.pg.half{page:half;zoom:var(--k)}.pg.tall{height:auto}}
 `;
 
 const LINE: Record<string, string> = { thin: "1px solid", hair: "1px solid", medium: "2px solid", thick: "3px solid", double: "3px double", dotted: "1px dotted", dashed: "1px dashed" };
@@ -40,8 +42,9 @@ function readMerges(sheet: Worksheet) {
   return { masters, covered };
 }
 
-function fillCell(td: HTMLTableCellElement, cell: Cell, scale: number) {
-  const size = (pt: number) => `${Math.max(6.5, pt * (96 / 72) * scale).toFixed(2)}px`;
+/** `flex` = ukuran huruf mengikuti --s, supaya tabel lebar bisa dipaskan ke kertas. */
+function fillCell(td: HTMLTableCellElement, cell: Cell, scale: number, flex = false) {
+  const size = (pt: number) => flex ? `calc(${(pt * (96 / 72)).toFixed(2)}px * var(--s))` : `${Math.max(6.5, pt * (96 / 72) * scale).toFixed(2)}px`;
   const font = cell.font ?? {}, align = cell.alignment ?? {};
   const value = cell.value as { richText?: { text: string; font?: Cell["font"] }[] } | null;
   if (value && typeof value === "object" && value.richText) {
@@ -70,8 +73,8 @@ function fillCell(td: HTMLTableCellElement, cell: Cell, scale: number) {
 
 export type Rendered = { sheets: { name: string; page: HTMLElement }[]; pages: HTMLElement[]; cut: string[] };
 
-/** Isi `doc` dengan lembar-lembar A4 dari buku kerja. */
-export function renderPages(doc: Document, workbook: Workbook): Rendered {
+/** Isi `doc` dengan lembar-lembar kertas dari buku kerja: A4, atau setengah A4 bila `half`. */
+export function renderPages(doc: Document, workbook: Workbook, half = false): Rendered {
   doc.body.replaceChildren();
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "") => Object.assign(doc.createElement(tag), cls ? { className: cls } : {});
   const out: Rendered = { sheets: [], pages: [], cut: [] };
@@ -88,15 +91,21 @@ export function renderPages(doc: Document, workbook: Workbook): Rendered {
 
     const widths = Array.from({ length: colCount }, (_, i) => (sheet.getColumn(i + 1).width ?? 9) * 7 + 5);
     const total = widths.reduce((a, b) => a + b, 0);
-    const land = sheet.pageSetup.orientation === "landscape" || (!sheet.pageSetup.orientation && total > 760);
-    const size = land ? LAND : PORT, room = size.w - 60;
+    const land = half || sheet.pageSetup.orientation === "landscape" || (!sheet.pageSetup.orientation && total > 760);
+    const halfWidth = Math.round(Math.min(LAND.w, Math.max(HALF.w, total * 0.8 + 60)));
+    const size = half ? { w: halfWidth, h: Math.floor((halfWidth * HALF.h) / HALF.w) - 1 } : land ? LAND : PORT, room = size.w - 60;
     const scale = Math.min(1, Math.max(0.58, room / total));
     const title = sheet.pageSetup.printTitlesRow?.match(/^\$?(\d+):\$?(\d+)$/);
     // Kop & judul (di atas tabel) tetap terbaca walau tabelnya lebar sehingga hurufnya mengecil.
     const scaleAt = (row: number) => (title && row < Number(title[1]) ? Math.max(scale, 0.88) : scale);
 
+    const flex = !!title && (half || scale < 1), flexAt = (row: number) => flex && row >= Number(title![1]);
+    let flexScale = half ? 0.94 : scale;
+
     const makePage = (share: number[]) => {
-      const page = el("section", `pg ${land ? "land" : "port"}`), box = el("div", "tb"), table = el("table"), group = el("colgroup"), body = el("tbody");
+      const page = el("section", `pg ${half ? "half" : land ? "land" : "port"}`), box = el("div", "tb"), table = el("table"), group = el("colgroup"), body = el("tbody");
+      if (half) { page.style.width = `${size.w}px`; page.style.height = `${size.h}px`; page.style.setProperty("--k", String(HALF.w / size.w)); }
+      if (flex) page.style.setProperty("--s", flexScale.toFixed(3));
       for (const part of share) { const col = el("col"); col.style.width = `${(part * 100).toFixed(3)}%`; group.appendChild(col); }
       table.appendChild(group);
       table.appendChild(body);
@@ -115,7 +124,8 @@ export function renderPages(doc: Document, workbook: Workbook): Rendered {
     const glued = new Set<number>();
     for (let r = 1; r <= rowCount; r++) {
       const tr = el("tr"), row = sheet.getRow(r);
-      if (row.height) tr.style.height = `${(row.height * (96 / 72) * scaleAt(r)).toFixed(1)}px`;
+      if (flexAt(r)) tr.style.height = `calc(${row.number > Number(title![2]) ? 18 : ((row.height || 14) * (96 / 72)).toFixed(1)}px * var(--s))`;
+      else if (row.height) tr.style.height = `${(row.height * (96 / 72) * scaleAt(r)).toFixed(1)}px`;
       else tr.style.height = `${(14 * scale).toFixed(1)}px`;
       for (let c = 1; c <= colCount; c++) {
         const ref = columnName(c) + r;
@@ -123,7 +133,7 @@ export function renderPages(doc: Document, workbook: Workbook): Rendered {
         const cell = row.getCell(c), td = el("td"), span = masters.get(ref) ?? { rows: 1, cols: 1 };
         if (span.cols > 1) td.colSpan = Math.min(span.cols, colCount - c + 1);
         if (span.rows > 1) { td.rowSpan = Math.min(span.rows, rowCount - r + 1); block = Math.max(block, r + span.rows - 1); }
-        fillCell(td, cell, scaleAt(r));
+        fillCell(td, cell, scaleAt(r), flexAt(r));
         if (span.cols === 1) probe[c - 1] ??= td;
         // Garis bersama dua sel digambar sekali saja: kanan & bawah selalu, kiri & atas hanya bila tetangganya tidak punya.
         const end = sheet.getCell(r + span.rows - 1, c + span.cols - 1);
@@ -138,6 +148,12 @@ export function renderPages(doc: Document, workbook: Workbook): Rendered {
       first.body.appendChild(tr);
     }
 
+    // Huruf tabel lebar dikecilkan sampai semua kolom muat selebar kertas (setengah A4 mulai dari ukuran besar).
+    while (flex && flexScale > 0.58 && first.table.getBoundingClientRect().width > room + 1) {
+      flexScale -= 0.04;
+      first.page.style.setProperty("--s", flexScale.toFixed(3));
+    }
+
     // Kolom dibagi ulang oleh browser supaya tanggal, angka & kata tidak terpotong, lalu dikunci agar sama di semua halaman.
     if (probe.filter(Boolean).length === colCount) {
       const real = probe.map((td) => td!.getBoundingClientRect().width), sum = real.reduce((a, b) => a + b, 0);
@@ -145,6 +161,8 @@ export function renderPages(doc: Document, workbook: Workbook): Rendered {
       first.table.querySelectorAll("col").forEach((col, i) => { col.style.width = `${(share[i] * 100).toFixed(3)}%`; });
     }
     first.table.style.tableLayout = "fixed";
+    // Printer menggambar huruf & garis kecil sedikit lebih lebar daripada layar: beri kelonggaran supaya kata & baris tidak terpotong.
+    if (flex) { flexScale -= 0.05; first.page.style.setProperty("--s", flexScale.toFixed(3)); }
 
     // Logo & gambar lain: posisi dari jangkar Excel (kolom/baris pecahan).
     const boxTop = first.box.getBoundingClientRect().top;
@@ -161,7 +179,7 @@ export function renderPages(doc: Document, workbook: Workbook): Rendered {
 
     // Bagi baris ke halaman; baris judul tabel (printTitlesRow) diulang di tiap halaman.
     const heads = title ? rows.slice(Number(title[1]) - 1, Number(title[2])) : [];
-    const heights = rows.map((tr) => tr.getBoundingClientRect().height);
+    const heights = rows.map((tr) => tr.getBoundingClientRect().height * (flex ? 1.05 : 1));
     const headHeight = heads.reduce((sum, tr) => sum + heights[rows.indexOf(tr)], 0);
     const limit = size.h - 28 - 40;
     const pages = [first.page];
@@ -211,10 +229,10 @@ export async function pagesToPdf(pages: HTMLElement[], fileName: string, onPage:
   let pdf: InstanceType<typeof jspdf.jsPDF> | null = null;
   for (const [i, page] of pages.entries()) {
     onPage(i + 1);
-    const land = page.classList.contains("land"), w = land ? 297 : 210, h = land ? 210 : 297;
+    const half = page.classList.contains("half"), land = half || page.classList.contains("land"), format = half ? "a5" : "a4", w = land && !half ? 297 : 210, h = half ? 148 : land ? 210 : 297;
     const shot = await html2canvas(page, { scale: ratio, backgroundColor: "#ffffff", logging: false, windowWidth: LAND.w + 40, ignoreElements: (node: Element) => node !== page && node.classList.contains("pg"), onclone: (_: Document, copy: HTMLElement) => { copy.style.boxShadow = "none"; } });
-    if (pdf) pdf.addPage("a4", land ? "landscape" : "portrait");
-    else pdf = new jspdf.jsPDF({ orientation: land ? "landscape" : "portrait", unit: "mm", format: "a4", compress: true });
+    if (pdf) pdf.addPage(format, land ? "landscape" : "portrait");
+    else pdf = new jspdf.jsPDF({ orientation: land ? "landscape" : "portrait", unit: "mm", format, compress: true });
     const fit = Math.min(w / shot.width, h / shot.height);
     pdf.addImage(shot.toDataURL("image/jpeg", 0.86), "JPEG", (w - shot.width * fit) / 2, 0, shot.width * fit, shot.height * fit);
     shot.width = 0; // lepaskan memori kanvas (HP)

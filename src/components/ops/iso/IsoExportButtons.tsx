@@ -28,13 +28,14 @@ export function ExportAllButton({ range, codes, printedBy }: { range: DayRange; 
     step("Membuat dokumen…");
     await downloadAllForms({ overview, monthly, forms, meta: { ...range, printedBy, printedAt: new Date() } }, deliver);
   }
-  return <DocButtons run={run} previewLabel="Preview & cetak semua" excelLabel="Excel semua form" />;
+  return <DocButtons a5 run={run} previewLabel="Preview & cetak semua" excelLabel="Excel semua form" />;
 }
 
 /** Satu form; nama file & sheet sama dengan file form asli. */
 export function ExportFormButton({ code, range, printedBy }: { code: IsoCode; range: DayRange; printedBy: string }) {
   return (
     <DocButtons
+      a5
       previewLabel="Preview & cetak semua"
       excelLabel={`${code}.xlsx`}
       run={async (deliver) => downloadFormFile(FORM_BY_CODE[code], await fetchAllRows(code, range), { ...range, printedBy, printedAt: new Date() }, deliver)}

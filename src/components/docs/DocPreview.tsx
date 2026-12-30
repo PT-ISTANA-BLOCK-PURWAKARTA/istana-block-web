@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Workbook } from "exceljs";
 import { LAND, MAX_ROWS, PAGE_CSS, pagesToPdf, renderPages, type Rendered } from "@/lib/docPages";
 import { saveBlob, saveWorkbook } from "@/lib/styledExcel";
@@ -9,10 +9,11 @@ import { PaperDialog } from "./PaperDialog";
 const SHELL = `<!doctype html><html lang="id"><head><meta charset="utf-8"><style>${PAGE_CSS}</style></head><body></body></html>`;
 
 /** Pop-up pratinjau dokumen Excel di kertas A4: unduh PDF, unduh Excel, atau cetak. */
-export function DocPreview({ workbook, fileName, onClose }: { workbook: Workbook; fileName: string; onClose: () => void }) {
+export function DocPreview({ workbook, fileName, a5 = false, onClose }: { workbook: Workbook; fileName: string; a5?: boolean; onClose: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null), view = useRef<{ box: HTMLDivElement; scale: number } | null>(null);
   const [result, setResult] = useState<Rendered | null>(null);
   const [height, setHeight] = useState(LAND.h);
+  const [half, setHalf] = useState(a5);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const title = fileName.replace(/\.xlsx$/i, "");
@@ -22,13 +23,15 @@ export function DocPreview({ workbook, fileName, onClose }: { workbook: Workbook
     if (!doc) return;
     try {
       doc.title = title;
-      const next = renderPages(doc, workbook);
+      const next = renderPages(doc, workbook, half);
       setHeight(doc.documentElement.scrollHeight);
       setResult(next);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Pratinjau gagal dibuat.");
     }
-  }, [workbook, title]);
+  }, [workbook, title, half]);
+
+  useEffect(() => { if (frame.current?.contentDocument?.querySelector("style")) draw(); }, [draw]);
 
   const task = (label: string, work: () => Promise<void>) => async () => {
     setBusy(label);
@@ -56,6 +59,7 @@ export function DocPreview({ workbook, fileName, onClose }: { workbook: Workbook
         <button type="button" className="btn btn-blue btn-sm" disabled={!result || busy !== null} onClick={pdf}>{busy?.startsWith("PDF") ? busy : "Unduh PDF"}</button>
         <button type="button" className="btn btn-ghost btn-sm doc-xl" disabled={busy !== null} onClick={excel}>{busy?.startsWith("Excel") ? "Menyiapkan…" : "Unduh Excel"}</button>
         <button type="button" className="btn btn-ghost btn-sm" disabled={!result || busy !== null} onClick={print}>Cetak</button>
+        <span className="seg">{([[true, "Setengah A4"], [false, "A4 penuh"]] as const).map(([v, label]) => <button key={label} type="button" className={`seg-btn${half === v ? " is-on" : ""}`} aria-pressed={half === v} disabled={busy !== null} onClick={() => setHalf(v)}>{label}</button>)}</span>
       </>}
       extra={<>
         {error && <p className="small text-bahaya" role="alert">{error}</p>}

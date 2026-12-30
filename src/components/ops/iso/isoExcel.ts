@@ -6,17 +6,13 @@ import type { Cell as SheetCell, Workbook, Worksheet } from "exceljs";
 import { ENVIRONMENT_LIMITS, FORM_BY_CODE, ISO_CODES, SNI_PAVING, type IsoCode, type IsoColumn, type IsoForm, type IsoValues } from "@/lib/ops/shared/isoForms";
 import { OBJECTIVE_GROUPS } from "@/lib/ops/shared/isoObjectives";
 import { dashboardItems, objectiveRows, objectiveSummary, RECAP_LINES, rangeText, type DayRange, type IsoOverview } from "@/lib/ops/shared/isoRecap";
+import { ISO_NOTICE, revisionOf } from "@/lib/ops/shared/isoRevision";
 import { addKopRow, addLetterhead, addSheet, addTable, excelDay, newWorkbook, rowHeight, saveWorkbook, type Cell, type Column, type Deliver } from "@/lib/styledExcel";
 
 export type ExportRow = { number: string | null; values: IsoValues };
 export type ExportMeta = DayRange & { printedBy: string; printedAt: Date };
 
-const NOTICE = "DOKUMEN INTERNAL - penggandaan & distribusi form ini harus seizin manajemen PT. Istana Block Purwakarta; form cetak tanpa No. Seri Cetak dianggap TIDAK TERKENDALI.";
-/** Revisi & tanggal terbit seperti tertulis di file form asli (default Rev. 00, 15/10/2026). */
-const REVISION: Partial<Record<IsoCode, [string, string]>> = {
-  "F-IB-07": ["01", "29/10/2026"], "F-IB-08": ["01", "29/10/2026"], "F-IB-10": ["01", "29/10/2026"], "F-IB-17": ["00", "29/10/2026"], "F-IB-18": ["00", "15/11/2026"],
-};
-export const revisionOf = (code: IsoCode) => REVISION[code] ?? ["00", "15/10/2026"];
+export { revisionOf };
 const NUMBER_FORMATS = { percent: "0.0%", decimal1: "0.0", decimal2: "0.00", integer: "0" } as const;
 
 const NAVY = "FF1F4E79", GREY = "FFF2F2F2";
@@ -74,10 +70,10 @@ export async function formSheet(workbook: Workbook, form: IsoForm, rows: ExportR
 
   sheet.mergeCells(3, 1, 3, last);
   const notice = sheet.getCell(3, 1);
-  notice.value = NOTICE;
+  notice.value = ISO_NOTICE;
   notice.font = { name: "Arial", size: 9, bold: true, color: { argb: "FFC00000" } };
   notice.alignment = { vertical: "middle", wrapText: true };
-  sheet.getRow(3).height = 3 + 12.5 * wrapped(NOTICE, total * 0.95);
+  sheet.getRow(3).height = 3 + 12.5 * wrapped(ISO_NOTICE, total * 0.95);
 
   [form.numberLabel, ...columns.map((column) => column.label)].forEach((label, i) => {
     const cell = sheet.getCell(4, i + 1);
