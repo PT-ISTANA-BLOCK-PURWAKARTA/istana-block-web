@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import type { getDb } from "@/db";
 import type { Signer } from "@/lib/erp/quotation";
 import { normalizeRoles, titlesOf } from "@/lib/roles";
+import { suggestedPrice } from "./uditchPrice";
 
 export async function documentSigners(db: Awaited<ReturnType<typeof getDb>>): Promise<Signer[]> {
   const rows = await db.all<{ id: number; name: string; roles: string; signature_key: string | null; job_title: string; sign_title: string }>(
@@ -17,9 +18,10 @@ export async function documentSigners(db: Awaited<ReturnType<typeof getDb>>): Pr
 
 /** Nama barang untuk saran isian: barang aktif di data persediaan. */
 /** Barang yang boleh dijual di invoice: barang jadi aktif yang dilacak stoknya (daftar Stok Barang), dengan sisa stok. */
-export async function stockProducts(db: Awaited<ReturnType<typeof getDb>>): Promise<{ name: string; unit: string; stock: number }[]> {
-  return db.all<{ name: string; unit: string; stock: number }>(sql`select i.name, i.unit, coalesce((select sum(m.qty) from inv_stock_moves m where m.item_id = i.id), 0) stock
+export async function stockProducts(db: Awaited<ReturnType<typeof getDb>>): Promise<{ name: string; unit: string; stock: number; suggest?: number }[]> {
+  const rows = await db.all<{ name: string; unit: string; stock: number }>(sql`select i.name, i.unit, coalesce((select sum(m.qty) from inv_stock_moves m where m.item_id = i.id), 0) stock
     from fin_items i where i.active = 1 and i.kind = 'barang_jadi' and i.track_stock = 1 order by i.name`);
+  return rows.map((r) => { const suggest = suggestedPrice(r.name); return suggest ? { ...r, suggest } : r; });
 }
 
 /** Pelanggan terdaftar untuk isian Kepada di invoice. */

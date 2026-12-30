@@ -27,7 +27,8 @@ const gradeLabel = (name: string) => /^paving\b/i.test(name) && !/k\s*-?\s*\d{3}
 const num = (s: string) => { const t = s.replace(/\./g, "").replace(",", ".").trim(); const n = Number(t); return t && Number.isFinite(n) ? n : null; };
 const rp = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
 
-export type StockPick = { name: string; unit: string; stock: number };
+/** suggest = saran harga (U-Ditch: Profit 80%); staf tetap mengisi harganya sendiri. */
+export type StockPick = { name: string; unit: string; stock: number; suggest?: number };
 export type CustomerPick = { name: string; phone: string; address: string };
 
 /**
@@ -134,6 +135,7 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
           <tbody>
             {f.items.map((it, i) => {
               const q = num(it.quantity), p = num(it.price);
+              const suggest = fromStock && !manual.has(i) ? stockBy.get(it.name.trim().toLowerCase())?.suggest : undefined;
               return (
                 <tr key={i}>
                   <td>{i + 1}</td>
@@ -151,7 +153,8 @@ export function SalesInvoiceForm({ initial, signers, products, nextNumber, issue
                   {fleet && <td><input value={it.cargo ?? ""} onChange={(e) => setItem(i, { cargo: e.target.value })} aria-label="Barang dibawa" placeholder="U-Ditch 40×60 · 20 pcs" /></td>}
                   <td><input inputMode="decimal" value={it.quantity} onChange={(e) => setItem(i, { quantity: e.target.value })} aria-label="Banyaknya" /></td>
                   <td><input value={it.unit} onChange={(e) => setItem(i, { unit: e.target.value })} aria-label="Satuan" /></td>
-                  <td><input inputMode="numeric" value={it.price} onChange={(e) => setItem(i, { price: e.target.value })} aria-label="Harga" /></td>
+                  <td><input inputMode="numeric" value={it.price} onChange={(e) => setItem(i, { price: e.target.value })} aria-label="Harga" />
+                    {suggest != null && p !== suggest && <button type="button" className="link-btn small" style={{ whiteSpace: "nowrap" }} title="Saran harga jual (profit 80%). Klik untuk memakai; harga tetap bisa diubah." onClick={() => setItem(i, { price: String(suggest) })}>Saran {rp(suggest)}</button>}</td>
                   <td><input inputMode="decimal" value={it.discount ?? ""} onChange={(e) => setItem(i, { discount: e.target.value })} aria-label="Diskon barang" placeholder={it.discountMode === "nominal" ? "Rp / satuan" : "%"} />{modeSwitch(it.discountMode, (m) => setItem(i, { discountMode: m }))}</td>
                   <td className="num">{q != null && p != null ? rp(lineAmount(lineOf(it))) : "-"}</td>
                   <td><button type="button" className="link-btn" aria-label="Hapus baris" disabled={f.items.length < 2} onClick={() => { set({ items: f.items.filter((_, j) => j !== i) }); setManual((m) => new Set([...m].filter((x) => x !== i).map((x) => (x > i ? x - 1 : x)))); }}>×</button></td>
