@@ -10,7 +10,7 @@ export async function downloadStrengthExcel(test: StrengthDoc, detail: boolean) 
   const { samples, averages, standard } = strengthTables(test, detail);
   const last = samples.columns.length;
   const workbook = await newWorkbook();
-  const sheet = addSheet(workbook, "Uji Kuat Tekan");
+  const sheet = addSheet(workbook, "Uji Kuat Tekan", false);
   let row = await addLetterhead(workbook, sheet, last, "Hasil uji kuat tekan beton", `Tanggal laporan : ${test.reportDate.split("-").reverse().join("/")}${test.isRnd ? " · R&D / percobaan" : ""}`);
   const section = (title: string, table: DocTable) => {
     const cell = sheet.getCell(row, 1);
