@@ -14,6 +14,8 @@ import { productOffers } from "@/lib/jsonld";
 import { getProductBySlug, listProducts } from "@/lib/queries";
 import { responsif } from "@/lib/img";
 import { getSettings } from "@/lib/settings";
+import { uditchSizes } from "@/lib/uditch";
+import { UditchPicker } from "@/components/UditchPicker";
 import { clampDescription, clampTitle, fitTitle } from "@/lib/title";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -184,6 +186,8 @@ export default async function ProductLandingPage({ params }: Props) {
   const p = normalizeProductDisplay(raw);
   const img = imageUrl(p.imageKey);
   const groups = groupRows(p.priceRows);
+  // U-Ditch: pilihan ukuran + harga + WhatsApp di bagian atas (keputusan pemilik 30/12/2026).
+  const sizes = p.slug === "u-ditch" ? uditchSizes(p.priceRows) : [];
   const hasDetail = p.priceRows.some((r) => r.detail);
   const offers = productOffers(p, env.SITE_URL);
   const url = `${env.SITE_URL}/landing/${p.slug}`;
@@ -272,7 +276,8 @@ export default async function ProductLandingPage({ params }: Props) {
               {p.summary}
             </p>
 
-            {p.priceFrom != null && (
+            {sizes.length > 0 && <UditchPicker sizes={sizes} whatsapp={s.whatsapp} fromAds />}
+            {!sizes.length && p.priceFrom != null && (
               <div
                 style={{
                   background: "#f8fafc",
@@ -300,7 +305,7 @@ export default async function ProductLandingPage({ params }: Props) {
             )}
 
             <div className="actions" style={{ marginTop: 4 }}>
-              <a
+              {!sizes.length && <a
                 className="btn btn-primary"
                 href={waHref}
                 target="_blank"
@@ -308,7 +313,7 @@ export default async function ProductLandingPage({ params }: Props) {
                 style={{ fontSize: 16, padding: "12px 24px" }}
               >
                 Minta Penawaran Harga + Ongkir
-              </a>
+              </a>}
               {p.priceRows.length > 0 && (
                 <a className="btn btn-ghost" href="#harga">
                   {noPrices ? "Lihat Ukuran" : "Lihat Tabel Harga"}

@@ -15,6 +15,8 @@ import { imageUrl, ongkirNote, priceLabel, rupiah, tanggal, telLink, waLink } fr
 import { productOffers } from "@/lib/jsonld";
 import { getProductBySlug, listProducts } from "@/lib/queries";
 import { getSettings } from "@/lib/settings";
+import { uditchSizes } from "@/lib/uditch";
+import { UditchPicker } from "@/components/UditchPicker";
 import { clampDescription, clampTitle, fitTitle } from "@/lib/title";
 
 const CATALOG_PAGE_BY_PRODUCT: Record<string, number> = {
@@ -116,6 +118,8 @@ export default async function ProductPage({ params }: Props) {
   const p = normalizeProductDisplay(raw);
   const img = imageUrl(p.imageKey);
   const groups = groupRows(p.priceRows);
+  // U-Ditch: pilihan ukuran + harga + WhatsApp di bagian atas (keputusan pemilik 30/12/2026).
+  const sizes = p.slug === "u-ditch" ? uditchSizes(p.priceRows) : [];
   const hasDetail = p.priceRows.some((r) => r.detail);
   const related = all.filter((x) => x.id !== p.id && x.category !== "Jasa").slice(0, 3).map(normalizeProductDisplay);
   // Offer di JSON-LD hanya dari angka yang tampil di halaman (hero dan tabel); tanpa angka → tanpa offers.
@@ -172,7 +176,8 @@ export default async function ProductPage({ params }: Props) {
           <div className="hero-text" style={{ gap: 22 }}>
             <h1>{h1}</h1>
             <p className="hero-lead" style={{ fontSize: 18 }}>{p.summary}</p>
-            {p.priceFrom != null && (
+            {sizes.length > 0 && <UditchPicker sizes={sizes} whatsapp={s.whatsapp} />}
+            {!sizes.length && p.priceFrom != null && (
               <p className="tabular" style={{ fontSize: 18, margin: 0 }}>
                 <b style={{ color: "var(--biru-tua)" }}>{priceLabel(p)}</b> <span className="muted">· {ongkirNote(p)}</span>
               </p>
@@ -186,7 +191,7 @@ export default async function ProductPage({ params }: Props) {
               </dl>
             )}
             <div className="actions">
-              <a className="btn btn-primary" href={waLink(s.whatsapp, waText)} target="_blank" rel="noopener">Minta harga + ongkir</a>
+              {!sizes.length && <a className="btn btn-primary" href={waLink(s.whatsapp, waText)} target="_blank" rel="noopener">Minta harga + ongkir</a>}
               {p.priceRows.length > 0 && <a className="btn btn-ghost" href="#harga">{noPrices ? "Lihat ukuran" : "Lihat tabel harga"}</a>}
               {calcLink}
               {catalogLink}

@@ -1,0 +1,27 @@
+.ud-pick { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 620px; padding: 20px; background: #fff; border-radius: 24px; box-shadow: 0 10px 30px rgba(14, 42, 107, .1); scroll-margin-top: 90px; }
+.ud-pick fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.ud-pick legend { padding: 0; margin-bottom: 10px; font-weight: 700; color: var(--biru-tua); }
+.ud-pick legend span { font-weight: 400; font-size: 14px; color: var(--redup); }
+.ud-sizes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ud-sizes label { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 54px; padding: 6px 4px; border: 1.5px solid var(--garis); border-radius: 12px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.ud-sizes label:hover { border-color: var(--biru-garis); }
+.ud-sizes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ud-sizes b { font-size: 16px; line-height: 1.25; color: var(--biru-tua); }
+.ud-sizes span { font-size: 13px; color: var(--redup); }
+.ud-sizes .is-on { background: var(--biru); border-color: var(--biru); }
+.ud-sizes .is-on b, .ud-sizes .is-on span { color: #fff; }
+.ud-sizes label:focus-within { outline: 3px solid var(--oranye-terang); outline-offset: 2px; }
+.ud-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ud-fields label { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: 14px; font-weight: 600; color: var(--teks); }
+.ud-fields input, .ud-fields select { width: 100%; min-height: 46px; padding: 8px 12px; border: 1.5px solid var(--garis); border-radius: 12px; background: #fff; color: var(--tinta); font: 400 16px var(--font-isi); }
+.ud-result { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding: 14px 16px; border-radius: 14px; background: var(--biru-muda); font-variant-numeric: tabular-nums; }
+.ud-result p { margin: 0; }
+.ud-result b { font-size: 24px; line-height: 1.2; color: var(--biru-tua); }
+.ud-result small { display: block; font-size: 13.5px; color: var(--teks); }
+.ud-result .ud-total b { font-size: 19px; }
+.ud-pick .btn { justify-content: center; text-align: center; }
+@media (max-width: 560px) {
+  .ud-pick { padding: 16px; border-radius: 20px; }
+  .ud-sizes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ud-fields { grid-template-columns: 1fr; }
+}
