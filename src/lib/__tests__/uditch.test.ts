@@ -29,7 +29,7 @@ describe("pilihan ukuran U-Ditch", () => {
   it("isian meter", () => expect(["25,5", "1.200", "60", "", "abc", "-3", "0"].map(parseMeters)).toEqual([25.5, 1200, 60, null, null, null, null]));
   it("pesan WhatsApp lengkap", () => {
     const t = uditchWaText(a, hd, 12, true);
-    for (const s of ["iklan Google", "30×40 cm", "12 m saluran = 10 unit", "Cover heavy duty, 20 pcs", "Rp4.600.000", "Lokasi kirim"]) expect(t).toContain(s);
+    for (const s of ["iklan Google", "30×40 cm", "12 m saluran = 10 unit", "Cover heavy duty, 20 pcs", "Rp4.600.000", "Lokasi kirim", "harga terbaiknya"]) expect(t).toContain(s);
     expect(uditchWaText(a, undefined, null)).toContain("Jumlah: ...");
   });
 });

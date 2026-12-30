@@ -57,8 +57,9 @@ export function UditchPicker({ sizes, whatsapp, fromAds }: { sizes: UditchSize[]
         )}
         {length.trim() && meters == null && <p className="ud-total"><small>Isi panjang dengan angka, contoh 60 atau 25,5.</small></p>}
       </div>
+      <p className="ud-nego"><b>Harga masih bisa kurang.</b> Kirim jumlah dan lokasi proyek untuk mendapatkan penawaran terbaik.</p>
       <a className="btn btn-primary" href={waLink(whatsapp, uditchWaText(size, cover, meters, fromAds))} target="_blank" rel="noopener noreferrer">
-        Minta penawaran {size.label} via WhatsApp
+        Dapatkan penawaran {size.label} via WhatsApp
       </a>
     </div>
   );

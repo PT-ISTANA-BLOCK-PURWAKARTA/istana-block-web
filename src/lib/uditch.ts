@@ -47,5 +47,6 @@ export function uditchWaText(size: UditchSize, cover: UditchCover | undefined, m
     `Cover: ${cover ? `${cover.label}${meters != null ? `, ${num(e.covers)} pcs` : ""}` : "tanpa cover"}`,
     ...(meters != null && e.total != null ? [`Perkiraan barang: ${rupiah(e.total)} (belum ongkir)`] : []),
     "Lokasi kirim: ...",
+    "Mohon harga terbaiknya.",
   ].join("\n");
 }
