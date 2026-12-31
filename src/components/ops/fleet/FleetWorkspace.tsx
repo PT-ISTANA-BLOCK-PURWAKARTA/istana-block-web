@@ -26,6 +26,7 @@ import {
   FLEET_KINDS,
   FLEET_MECHANICS,
   factoryMechanicOn,
+  NO_VEHICLE_LABEL,
   FLEET_PAYMENTS,
   FLEET_PLACES,
   FLEET_START_DATE,
@@ -645,6 +646,8 @@ export function FleetWorkspace({
     } else if (RENT_PAYMENTS.includes(entryPayment as (typeof RENT_PAYMENTS)[number])) {
       setEntryPayment("Transfer");
     }
+    // Biaya karyawan umumnya tidak terkait satu kendaraan; tetap bisa dipilih.
+    if (nextKind === "karyawan" && !editingRow) setEntryVeh("UMUM");
     if (MAINTENANCE_KINDS.has(nextKind) && !entryPlace) {
       setEntryPlace("Bengkel luar");
     }
@@ -652,6 +655,10 @@ export function FleetWorkspace({
 
   function handleSubmitEntry(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (entryKind === "karyawan" && !entryDriver.trim()) {
+      setFlash({ kind: "err", text: "Isi nama karyawan." });
+      return;
+    }
     const formData = new FormData(e.currentTarget);
     if (editingRow) formData.set("id", editingRow.id);
     formData.set("entryDate", entryDate);
@@ -659,7 +666,10 @@ export function FleetWorkspace({
     formData.set("subcategory", entrySub);
     formData.set("vehicleId", entryVeh);
     const vObj = vehicles.find((v) => v.id === entryVeh);
-    formData.set("vehicleLabel", vObj ? `${vObj.plate} · ${vObj.name}` : "Umum / semua kendaraan");
+    formData.set(
+      "vehicleLabel",
+      vObj ? `${vObj.plate} · ${vObj.name}` : entryKind === "karyawan" ? NO_VEHICLE_LABEL : "Umum / semua kendaraan",
+    );
     formData.set("driverName", entryDriver);
     formData.set("shop", entryShop);
     formData.set("place", entryPlace);
@@ -1834,14 +1844,18 @@ export function FleetWorkspace({
                     />
                   </div>
                   <div className="fl-field">
-                    <label htmlFor="entry-driver">Supir / PIC</label>
+                    <label htmlFor="entry-driver">{entryKind === "karyawan" ? "Nama karyawan" : "Supir / PIC"}</label>
                     <input
                       id="entry-driver"
                       className="fl-input"
                       value={entryDriver}
                       onChange={(e) => setEntryDriver(e.target.value)}
-                      placeholder="Nama supir / penanggung jawab"
+                      required={entryKind === "karyawan"}
+                      placeholder={entryKind === "karyawan" ? "Mis. Yoga" : "Nama supir / penanggung jawab"}
                     />
+                    {entryKind === "karyawan" && (
+                      <small>Gaji dan kasbon tetap dicatat di Slip Gaji, supaya tidak terhitung dua kali.</small>
+                    )}
                   </div>
                 </>
               )}

@@ -14,6 +14,7 @@ export const FLEET_KINDS = [
   { key: "preman", label: "Kuli / preman / timbangan", group: "Operasional", income: false },
   { key: "kawal", label: "Kawal / surat jalan", group: "Operasional", income: false },
   { key: "bongkar", label: "Bongkar / crane / muat", group: "Operasional", income: false },
+  { key: "karyawan", label: "Karyawan (makan, lembur, transport)", group: "Operasional", income: false },
   { key: "servis", label: "Servis & las", group: "Perawatan", income: false },
   { key: "tambahan", label: "Biaya tambahan servis", group: "Perawatan", income: false },
   { key: "part", label: "Suku cadang", group: "Perawatan", income: false },
@@ -47,6 +48,7 @@ export const FLEET_SUBCATEGORIES: Record<string, readonly string[]> = {
   preman: ["Kuli bongkar", "Preman / keamanan", "Timbangan / jembatan", "Lainnya"],
   kawal: ["Kawal polisi / dishub", "Surat jalan", "Lainnya"],
   bongkar: ["Sewa crane / forklift", "Tenaga bongkar", "Alat bantu muat", "Lainnya"],
+  karyawan: ["Uang makan", "Lembur", "Transport / ongkos", "Bonus", "Obat / kesehatan", "Seragam / APD", "Lainnya"],
   servis: ["Ganti oli & filter", "Servis mesin", "Rem & kopling", "Kaki-kaki / per", "Kelistrikan / aki", "AC / kabin", "Las & bak / karoseri", "Body & cat", "Lainnya"],
   tambahan: ["Jasa mekanik luar", "Derek / evakuasi", "Cuci & steam", "Ongkir ambil barang", "Lainnya"],
   part: ["Filter (oli/solar/udara)", "Kampas rem & kopling", "Bearing / seal / baut", "Selang / belt / gasket", "Lampu & kelistrikan", "Lainnya"],
@@ -89,6 +91,9 @@ export function placeOf(kind: string, p: string | null | undefined): string {
   if (p === "Orang pabrik" || p === "Bengkel luar") return p;
   return MAINTENANCE_KINDS.has(kind) ? "Bengkel luar" : "—";
 }
+
+/** Biaya karyawan boleh tanpa kendaraan: tercatat dengan nama ini di rekap (sama dengan app kirim). */
+export const NO_VEHICLE_LABEL = "Karyawan (tanpa mobil)";
 
 export const RENT_PAYMENTS = ["Lunas", "DP", "Belum dibayar"] as const;
 
