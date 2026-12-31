@@ -10,9 +10,10 @@ export function priceLabel(p: { priceFrom: number | null; priceTo: number | null
   return `mulai ${rupiah(p.priceFrom)}/${p.unit}`;
 }
 
-/** Paket jasa pasang paving gratis ongkir (keputusan pemilik 27/12/2026); produk lain harga pabrik. */
+/** Paket jasa pasang gratis ongkir (27/12/2026). Paving "mulai Rp80.000" = ambil di pabrik; harga per jenisnya gratis ongkir (31/12/2026). */
 export function ongkirNote(p: { slug: string }) {
-  return p.slug === "jasa-pasang-paving" ? "gratis ongkir" : "belum termasuk ongkir";
+  if (p.slug === "jasa-pasang-paving") return "gratis ongkir";
+  return p.slug === "paving-block" ? "ambil di pabrik" : "belum termasuk ongkir";
 }
 
 export function slugify(s: string) {

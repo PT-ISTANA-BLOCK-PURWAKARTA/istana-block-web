@@ -28,7 +28,7 @@ export async function GET() {
   const lines = [
     `# Daftar harga ${oneLine(s.company_name)}`,
     "",
-    "> Harga pabrik per produk dan satuan, dalam rupiah (IDR), belum termasuk ongkir kecuali paket jasa pasang paving (gratis ongkir). Harga dapat berubah; penawaran tertulis yang berlaku.",
+    "> Harga pabrik per produk dan satuan, dalam rupiah (IDR), belum termasuk ongkir kecuali harga paving per jenis dan paket jasa pasang paving (gratis ongkir). Harga dapat berubah; penawaran tertulis yang berlaku.",
     "",
     ...(latest ? [`- Diperbarui: ${tanggal(latest)}`] : []),
     ...(contact ? [`- Minta penawaran (harga, ongkir, dan jadwal kirim): ${contact}`] : []),

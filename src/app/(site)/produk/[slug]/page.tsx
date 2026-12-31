@@ -183,7 +183,7 @@ export default async function ProductPage({ params }: Props) {
             <h1>{h1}</h1>
             <p className="hero-lead" style={{ fontSize: 18 }}>{p.summary}</p>
             {sizes.length > 0 && <UditchPicker sizes={sizes} whatsapp={s.whatsapp} />}
-            {paving.length > 0 && <PavingPicker types={paving} whatsapp={s.whatsapp} />}
+            {paving.length > 0 && <PavingPicker types={paving} whatsapp={s.whatsapp} pickup={p.priceFrom} />}
             {!picker && p.priceFrom != null && (
               <p className="tabular" style={{ fontSize: 18, margin: 0 }}>
                 <b style={{ color: "var(--biru-tua)" }}>{priceLabel(p)}</b> <span className="muted">· {ongkirNote(p)}</span>
@@ -231,7 +231,7 @@ export default async function ProductPage({ params }: Props) {
                   "Ukuran dan jenis yang tersedia. Harga dikonfirmasi lewat penawaran tertulis, belum termasuk ongkir."
                 ) : (
                   <>
-                    {ongkirNote(p) === "gratis ongkir" ? "Gratis ongkir." : "Belum termasuk ongkir."} Harga dapat berubah; penawaran tertulis yang berlaku.
+                    {paving.length ? <>Harga per jenis gratis ongkir{p.priceFrom != null && <>; ambil sendiri di pabrik {priceLabel(p)}</>}.</> : ongkirNote(p) === "gratis ongkir" ? "Gratis ongkir." : "Belum termasuk ongkir."} Harga dapat berubah; penawaran tertulis yang berlaku.
                     <span style={{ display: "block" }}>
                       Harga diperbarui <time dateTime={p.updatedAt.toISOString()}>{tanggal(p.updatedAt)}</time>
                     </span>
@@ -279,7 +279,7 @@ export default async function ProductPage({ params }: Props) {
               <div className="panel" style={{ marginTop: 20 }}>
                 <h3 style={{ fontSize: 24 }}>Harga mengikuti ukuran, warna, dan volume pesanan</h3>
                 <p className="muted">
-                  {p.priceFrom != null && <>Harga acuan {priceLabel(p)}, belum termasuk ongkir. </>}
+                  {p.priceFrom != null && <>Harga acuan {priceLabel(p)}, {ongkirNote(p)}. </>}
                   Kirim kebutuhan Anda lewat WhatsApp; admin membalas dengan penawaran tertulis berisi harga dan ongkir ke lokasi Anda.
                 </p>
                 <p className="muted small">

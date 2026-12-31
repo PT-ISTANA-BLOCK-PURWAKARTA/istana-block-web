@@ -46,6 +46,7 @@
 .ud-sizes.ud-jenis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ud-dua { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; }
 .ud-dua fieldset label { min-height: 48px; }
+.ud-ambil { margin-block: 0; padding: 12px 14px; border-radius: 14px; background: var(--ud-lembut); font-size: 15px; }
 .ud-titik { display: inline-block; width: 12px; height: 12px; margin-right: 7px; border-radius: 50%; }
 .ud-cta { display: flex; flex-direction: column; gap: 12px; }
 .ud-cta p { margin: 0; font-size: 15px; color: var(--ud-redup); }

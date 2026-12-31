@@ -1,4 +1,5 @@
 // Pilihan jenis paving di halaman produk & landing: harga hanya dari tabel harga produk (panel), tidak ada harga di kode.
+// Harga per jenis = gratis ongkir (keputusan pemilik 31/12/2026).
 import type { PriceRow } from "@/db/schema";
 import { rupiah } from "./format";
 import { PAVING_CATALOG, type ProductId } from "./paving/catalog";
@@ -52,7 +53,7 @@ export function pavingWaText(t: PavingType, thick: PavingThick, color: PavingCol
     `Halo Istana Block, saya ${fromAds ? "dari iklan Google, " : ""}mau minta penawaran paving block.`,
     `Jenis: ${t.label} ${t.size}, tebal ${thick.cm} cm, ${color.label.toLowerCase()}${e.perM2 != null ? ` (${rupiah(e.perM2)}/m²)` : ""}`,
     `Luas: ${m2 != null ? `${num(m2)} m² = sekitar ${num(e.pcs!)} pcs` : "..."}`,
-    ...(e.total != null ? [`Perkiraan barang: ${rupiah(e.total)} (belum ongkir)`] : []),
+    ...(e.total != null ? [`Perkiraan barang: ${rupiah(e.total)} (gratis ongkir)`] : []),
     "Lokasi kirim: ...",
     "Mohon harga terbaiknya.",
   ].join("\n");

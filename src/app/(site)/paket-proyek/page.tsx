@@ -262,7 +262,7 @@ export default async function PaketProyekPage() {
           <div className="paket-sec-head-text">
             <span className="paket-sec-kicker">Acuan penyusunan RAB</span>
             <h2 id="harga-acuan-title">Harga acuan pabrik</h2>
-            <p>Belum termasuk ongkir, kecuali jasa pasang paving (gratis ongkir). Rincian ukuran, berat, dan mutu tersedia di halaman tiap produk.</p>
+            <p>Belum termasuk ongkir, kecuali harga paving per jenis dan jasa pasang paving (gratis ongkir). Rincian ukuran, berat, dan mutu tersedia di halaman tiap produk.</p>
           </div>
           <Link href="/katalog" className="btn btn-ghost btn-sm">
             Lihat katalog lengkap →

@@ -34,7 +34,7 @@ function Pola({ type, color }: { type: PavingType["key"]; color: keyof typeof WA
   );
 }
 
-export function PavingPicker({ types, whatsapp, fromAds }: { types: PavingType[]; whatsapp: string; fromAds?: boolean }) {
+export function PavingPicker({ types, whatsapp, pickup, fromAds }: { types: PavingType[]; whatsapp: string; pickup?: number | null; fromAds?: boolean }) {
   const [key, setKey] = useState(types[0].key);
   const [cm, setCm] = useState(6);
   const [warna, setWarna] = useState<keyof typeof WARNA>("N");
@@ -51,7 +51,7 @@ export function PavingPicker({ types, whatsapp, fromAds }: { types: PavingType[]
         <div aria-live="polite">
           <span className="ud-name">{type.label} {thick.cm} cm, {color.label.toLowerCase()}</span>
           <b className="ud-price">{e.perM2 != null ? <>{rupiah(e.perM2)}<small>/m²</small></> : "Minta harga"}</b>
-          <span className="ud-meta">{type.size} · {type.pcsPerM2.toLocaleString("id-ID")} pcs/m²<br />belum termasuk ongkir</span>
+          <span className="ud-meta">{type.size} · {type.pcsPerM2.toLocaleString("id-ID")} pcs/m²<br />{e.perM2 != null ? "gratis ongkir" : "harga lewat WhatsApp"}</span>
         </div>
         <Pola type={type.key} color={color.key} />
       </div>
@@ -111,6 +111,7 @@ export function PavingPicker({ types, whatsapp, fromAds }: { types: PavingType[]
           <b>{e.total != null ? `± ${rupiah(e.total)}` : "Dihitung di penawaran"}</b>
         </p>
       )}
+      {pickup != null && <p className="ud-ambil">Ambil sendiri di pabrik: <b>mulai {rupiah(pickup)}/m²</b></p>}
       <div className="ud-cta">
         <p><b>Harga masih bisa kurang.</b> Kirim luas dan lokasi proyek untuk mendapatkan penawaran terbaik.</p>
         <a className="btn btn-primary" href={waLink(whatsapp, pavingWaText(type, thick, color, m2, fromAds))} target="_blank" rel="noopener noreferrer">

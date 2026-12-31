@@ -282,7 +282,7 @@ export default async function ProductLandingPage({ params }: Props) {
             </p>
 
             {sizes.length > 0 && <UditchPicker sizes={sizes} whatsapp={s.whatsapp} fromAds />}
-            {paving.length > 0 && <PavingPicker types={paving} whatsapp={s.whatsapp} fromAds />}
+            {paving.length > 0 && <PavingPicker types={paving} whatsapp={s.whatsapp} pickup={p.priceFrom} fromAds />}
             {!picker && p.priceFrom != null && (
               <div
                 style={{
@@ -360,7 +360,7 @@ export default async function ProductLandingPage({ params }: Props) {
                   "Ukuran dan jenis yang tersedia. Harga dikonfirmasi lewat penawaran tertulis, belum termasuk ongkir."
                 ) : (
                   <>
-                    Harga langsung pabrik Purwakarta ({ongkirNote(p)}). Penawaran tertulis mengikat yang berlaku untuk proyek.
+                    {paving.length ? <>Harga per jenis gratis ongkir{p.priceFrom != null && <>; ambil sendiri di pabrik {priceLabel(p)}</>}.</> : <>Harga langsung pabrik Purwakarta ({ongkirNote(p)}).</>} Penawaran tertulis mengikat yang berlaku untuk proyek.
                     <span style={{ display: "block" }}>
                       Harga diperbarui <time dateTime={p.updatedAt.toISOString()}>{tanggal(p.updatedAt)}</time>
                     </span>
