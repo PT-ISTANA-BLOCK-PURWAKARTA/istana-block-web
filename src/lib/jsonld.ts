@@ -81,7 +81,7 @@ export function localBusiness(s: Settings, siteUrl: string) {
       : {}),
     email: s.email,
     foundingDate: s.founded_year,
-    priceRange: "Rp80.000 - Rp1.115.000",
+    priceRange: "Rp4.500 - Rp1.115.000",
     currenciesAccepted: "IDR",
     paymentAccepted: s.payment_terms || "Transfer Bank, Tunai",
     address: {
