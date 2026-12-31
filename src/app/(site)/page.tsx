@@ -1,3 +1,4 @@
+import { INAPROC_URL } from "@/lib/inaproc";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArticleCard } from "@/components/ArticleCard";
@@ -72,6 +73,7 @@ export default async function Home() {
             <li className="spec-badge">Mutu {s.quality_label} SNI</li>
             <li className="spec-badge spec-badge-accent">Sertifikat TKDN</li>
             <li className="spec-badge">Armada Sendiri</li>
+            <li><a className="spec-badge spec-badge-link" href={INAPROC_URL} target="_blank" rel="noopener">Tersedia di INAPROC ↗</a></li>
           </ul>
           <div className="actions">
             <a className="btn btn-primary" href={waLink(s.whatsapp, "Halo Istana Block, saya mau minta penawaran.")} target="_blank" rel="noopener">

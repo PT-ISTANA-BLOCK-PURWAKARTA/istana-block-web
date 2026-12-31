@@ -1,3 +1,4 @@
+import { INAPROC_URL } from "@/lib/inaproc";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,7 +8,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { Markdown } from "@/components/Markdown";
 import { ProductCard } from "@/components/ProductCard";
 import { SpecSheetGrid } from "@/components/SpecSheetGrid";
-import { logoTercetak, responsif } from "@/lib/img";
+import { fotoLebar, logoTercetak, responsif } from "@/lib/img";
 import specSheets from "@/data/spec-sheets.json";
 import { getEnv } from "@/db";
 import type { PriceRow, Product } from "@/db/schema";
@@ -201,7 +202,7 @@ export default async function ProductPage({ params }: Props) {
             <div className="hex" aria-hidden="true" style={{ position: "absolute", right: 4, top: 0, width: 210, height: 242, background: "var(--biru-muda)", transform: "rotate(7deg)" }} />
             <Hex size={84} color="#FE5722" className="deco" style={{ right: 18, bottom: 6, transform: "rotate(-6deg)" }} />
             <Hex size={48} color="#B5B4AF" className="deco" style={{ left: 8, bottom: 40, transform: "rotate(9deg)" }} />
-            <figure className={`hex ${img ? "" : "hexpat-light"}`} style={{ position: "relative" }}>
+            <figure className={`hex ${img ? "" : "hexpat-light"} ${fotoLebar(img) ? "hex-utuh" : ""}`} style={{ position: "relative" }}>
               {/* Gambar hero = LCP: prioritas tinggi dan tidak lazy. */}
               {img ? (
                 <>
@@ -352,6 +353,7 @@ export default async function ProductPage({ params }: Props) {
               <Link className="chip-link" href="/sampel">Cek sampel &amp; hitung cepat</Link>
               <Link className="chip-link" href={`/katalog?halaman=${CATALOG_PAGE_BY_PRODUCT[p.slug] ?? 1}`}>Buka halaman {p.name} di Katalog</Link>
               <Link className="chip-link" href="/sertifikat-tkdn">Sertifikat TKDN Kemenperin</Link>
+              <a className="chip-link" href={INAPROC_URL} target="_blank" rel="noopener">Beli lewat INAPROC (instansi)</a>
               {p.slug === "paving-block" && (
                 <>
                   <Link className="chip-link" href="/solusi-paving-block-industri-tahan-beban-berat-perawatan-hemat">Solusi paving kawasan industri</Link>

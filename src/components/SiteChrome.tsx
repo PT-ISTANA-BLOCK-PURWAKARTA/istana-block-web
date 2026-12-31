@@ -1,3 +1,4 @@
+import { INAPROC_URL } from "@/lib/inaproc";
 import Link from "next/link";
 import { NavLinks } from "./NavLinks";
 import { MobileMenuTrigger, TelegramMobileNav } from "./MobileNav";
@@ -108,6 +109,7 @@ export function SiteFooter({ s }: { s: Settings }) {
             <ul className="footer-links">
               <li><Link prefetch={false} href="/profil">Profil perusahaan</Link></li>
               <li><Link prefetch={false} href="/sertifikat-tkdn">Sertifikat TKDN</Link></li>
+              <li><a href={INAPROC_URL} target="_blank" rel="noopener">Katalog INAPROC (LKPP)</a></li>
               <li><Link prefetch={false} href="/sampel">Katalog sampel &amp; QR</Link></li>
               <li><Link prefetch={false} href="/galeri">Galeri proyek</Link></li>
               <li><Link prefetch={false} href="/artikel">Artikel</Link></li>

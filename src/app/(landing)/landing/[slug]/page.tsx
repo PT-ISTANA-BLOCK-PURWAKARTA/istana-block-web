@@ -12,7 +12,7 @@ import type { PriceRow, Product } from "@/db/schema";
 import { imageUrl, ongkirNote, priceLabel, rupiah, tanggal, telLink, waLink } from "@/lib/format";
 import { productOffers } from "@/lib/jsonld";
 import { getProductBySlug, listProducts } from "@/lib/queries";
-import { logoTercetak, responsif } from "@/lib/img";
+import { fotoLebar, logoTercetak, responsif } from "@/lib/img";
 import { getSettings } from "@/lib/settings";
 import { uditchSizes } from "@/lib/uditch";
 import { UditchPicker } from "@/components/UditchPicker";
@@ -331,7 +331,7 @@ export default async function ProductLandingPage({ params }: Props) {
             <div className="hex" aria-hidden="true" style={{ position: "absolute", right: 4, top: 0, width: 210, height: 242, background: "var(--biru-muda)", transform: "rotate(7deg)" }} />
             <Hex size={84} color="#FE5722" className="deco" style={{ right: 18, bottom: 6, transform: "rotate(-6deg)" }} />
             <Hex size={48} color="#B5B4AF" className="deco" style={{ left: 8, bottom: 40, transform: "rotate(9deg)" }} />
-            <figure className={`hex ${img ? "" : "hexpat-light"}`} style={{ position: "relative" }}>
+            <figure className={`hex ${img ? "" : "hexpat-light"} ${fotoLebar(img) ? "hex-utuh" : ""}`} style={{ position: "relative" }}>
               {img ? (
                 <>
                   <img src={img} {...responsif(img, "(max-width: 720px) 254px, 404px")} alt={`Foto ${p.name}`} width={1600} height={1200} fetchPriority="high" loading="eager" decoding="async" />

@@ -17,3 +17,6 @@ export function responsif(src: string | null | undefined, sizes: string): { srcS
 
 /** Foto yang logonya sudah tercetak di permukaan produk (tools/cetak-logo-produk.cjs): tidak perlu logo tempel. */
 export const logoTercetak = (src: string | null | undefined) => /-ib\.webp$/.test(src ?? "");
+
+/** Barang di foto ini selebar bingkai: di segi enam halaman produk tampilkan utuh, jangan dipotong sisi kiri-kanannya. */
+export const fotoLebar = (src: string | null | undefined) => /(kanstin|genteng-beton|greffel-beton)-ib\.webp$/.test(src ?? "");

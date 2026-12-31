@@ -116,6 +116,8 @@ p { margin: 0; }
   color: var(--biru-tua); font-size: 13px; font-weight: 600; line-height: 1.2;
 }
 .spec-badge::before { content: ""; width: 6px; height: 7px; flex: none; background: var(--biru); clip-path: var(--hex); }
+a.spec-badge-link { text-decoration: none; border-color: rgba(37, 65, 134, .4); }
+a.spec-badge-link:hover { background: var(--biru-muda); }
 .spec-badge-accent { background: var(--oranye-muda); border-color: rgba(217, 56, 0, .2); color: #9a2600; }
 .spec-badge-accent::before { background: var(--oranye-cta); }
 .spec-badges-dark .spec-badge { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .24); color: #fff; }
@@ -207,6 +209,8 @@ a.card:hover .card-media > img, a.card:focus-visible .card-media > img { transfo
   transform: none !important;
   transition: none !important;
 }
+.product-art figure.hex-utuh { background: #f5f5f5; }
+.product-art figure.hex-utuh > img { object-fit: contain; mask-image: linear-gradient(transparent 18%, #000 30%, #000 70%, transparent 82%); }
 .product-hero-watermark {
   right: 14px;
   bottom: 12px;

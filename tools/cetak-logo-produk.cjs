@@ -11,7 +11,20 @@ function homo(q){ // pixel -> uv, dari 4 titik [TL,TR,BR,BL]
 const sub=(map,u0,v0,u1,v1)=>(x,y)=>{const [u,v]=map(x,y);return [(u-u0)/(u1-u0),(v-v0)/(v1-v0)]};
 const face=(q,u0,v0,u1,v1)=>sub(homo(q.map(p=>p.map(n=>n*K))),u0,v0,u1,v1);
 const cyl=(cx,cy,r,b,w,h)=>(x,y)=>{const s=(x/K-cx)/r;if(Math.abs(s)>=1)return[-1,-1];const t=Math.asin(s);return [t*r/w+.5,(y/K-cy-b*(Math.cos(t)-1))/h+.5]};
+// Foto paving bata + hexagon + ubin: dipotong dari foto lama, disusun ulang supaya utuh di bingkai segi enam.
+const Z=1.5;
+const SUSUN={'paving-tiga':{dari:'paving-block',potong:[ // x,y,w,h di foto lama -> dx,dy di foto baru; tepi = garis luar barang
+  {x:634,y:318,w:316,h:240,dx:563,dy:225,tepi:[[740,341],[865,341],[933,415],[931,463],[869,549],[730,549],[667,460],[665,415]]},
+  {x:292,y:345,w:334,h:180,dx:292,dy:640,tepi:[[360,370],[608,370],[613,420],[600,506],[345,506],[333,453]]},
+  {x:958,y:318,w:336,h:240,dx:775,dy:575,tepi:[[1003,341],[1227,341],[1272,493],[1259,549],[1015,549],[997,400]]},
+]}};
+const pindah=(n,q)=>{const p=SUSUN['paving-tiga'].potong[n];return q.map(([x,y])=>[((x-p.x)*Z+p.dx)/K,((y-p.y)*Z+p.dy)/K])};
 const JOB={
+ 'paving-tiga':[
+  ['mark',face(pindah(0,[[712,342],[888,342],[935,490],[665,490]]),.28,.14,.72,.8)],
+  ['mark',face(pindah(1,[[360,370],[600,370],[590,443],[340,443]]),.35,.06,.63,.94)],
+  ['mark',face(pindah(2,[[1002,342],[1242,342],[1265,475],[1012,475]]),.32,.1,.68,.9)],
+ ],
  'u-ditch':[['mark',face([[376,165],[486,110],[483,282],[376,384]],.2,.2,.8,.76)]],
  'buis-beton':[['logo',cyl(320,292,132,46,222,66)]],
  'kanstin':[['logo',face([[137,185],[268,166],[290,255],[153,322]],.06,.26,.94,.74)],['mark',face([[426,266],[558,203],[556,259],[427,342]],.28,.1,.62,.9)]],
@@ -60,8 +73,17 @@ async function halus(D,W,H,bidang){
  for(const [n,d] of bidang.entries()){const m=await mask(d,W,H,1.5),dalam=await mask(d,W,H,-16);const f=isi(D,dalam,W,H,n===3?20:30);
   for(let i=0;i<W*H;i++){if(!m[i])continue;const a=m[i]/255,g=d1[i]+d2[i]+d3[i];for(let j=0;j<3;j++){const v=f(i,j);if(v!==null)o[i*3+j]=Math.max(0,Math.min(255,o[i*3+j]*(1-a)+(v+g)*a))}}}
  return o}
+async function susun({dari,potong}){
+ const W=1600,H=1200,s=PR+dari+'.webp',svg=x=>Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'">'+x+'</svg>');
+ const lapis=[{input:svg('<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f3f5"/><stop offset="1" stop-color="#fafbfc"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/>')}];
+ const poli=(p,ox=0,oy=0)=>p.tepi.map(([x,y])=>((x-p.x)*Z+p.dx+ox)+','+((y-p.y)*Z+p.dy+oy)).join(' ');
+ // bayangan lembut ke kiri bawah + bayangan sentuh tipis
+ for(const [ox,oy,b,a] of [[-26,16,22,.26],[-5,7,5,.34]])lapis.push({input:await sharp(svg(potong.map(p=>'<polygon points="'+poli(p,ox,oy)+'" fill="#2b2f36" fill-opacity="'+a+'"/>').join(''))).blur(b).png().toBuffer()});
+ for(const p of potong){const w=Math.round(p.w*Z),h=Math.round(p.h*Z);const m=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><polygon points="'+p.tepi.map(([x,y])=>(x-p.x)*Z+','+(y-p.y)*Z).join(' ')+'" fill="#fff"/></svg>');
+  lapis.push({input:await sharp(await sharp(s).extract({left:p.x,top:p.y,width:p.w,height:p.h}).resize(w,h,{kernel:'lanczos3'}).ensureAlpha().png().toBuffer()).composite([{input:m,blend:'dest-in'}]).png().toBuffer(),left:p.dx,top:p.dy})}
+ return sharp(await sharp({create:{width:W,height:H,channels:3,background:'#fff'}}).composite(lapis).removeAlpha().png().toBuffer())}
 async function run(name){
- const src=sharp(PR+name+'.webp').removeAlpha();const {data:asli,info}=await src.raw().toBuffer({resolveWithObject:true});const D=HALUS[name]?await halus(asli,info.width,info.height,HALUS[name]):asli;const o=Buffer.from(D);const {width:W,height:H}=info;
+ const src=SUSUN[name]?await susun(SUSUN[name]):sharp(PR+name+'.webp').removeAlpha();const {data:asli,info}=await src.raw().toBuffer({resolveWithObject:true});const D=HALUS[name]?await halus(asli,info.width,info.height,HALUS[name]):asli;const o=Buffer.from(D);const {width:W,height:H}=info;
  for(const [k,map] of JOB[name]){const up=k==='mark'?1:3;const f=BR+(k==='mark'?'logo-ib-wm.png':'logo-istana-block.png');const m=await sharp(f).metadata();const {data:L,info:li}=await sharp(f).ensureAlpha().resize(m.width*up,null,{kernel:'lanczos3'}).raw().toBuffer({resolveWithObject:true});
   const SS=3;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const [cu,cv]=map(x+.5,y+.5);if(!(cu>-.05&&cu<1.05&&cv>-.05&&cv<1.05))continue;let r=0,g=0,b=0,a=0;
    for(let i=0;i<SS*SS;i++){const [u,v]=map(x+(i%SS+.5)/SS,y+((i/SS|0)+.5)/SS);if(u<0||u>=1||v<0||v>=1)continue;const p=((v*li.height|0)*li.width+(u*li.width|0))*4;const al=L[p+3]/255;r+=L[p]*al;g+=L[p+1]*al;b+=L[p+2]*al;a+=al}
