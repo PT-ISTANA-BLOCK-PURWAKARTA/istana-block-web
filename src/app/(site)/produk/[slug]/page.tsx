@@ -18,6 +18,8 @@ import { getProductBySlug, listProducts } from "@/lib/queries";
 import { getSettings } from "@/lib/settings";
 import { uditchSizes } from "@/lib/uditch";
 import { UditchPicker } from "@/components/UditchPicker";
+import { PavingPicker } from "@/components/PavingPicker";
+import { pavingTypes } from "@/lib/pavingPilih";
 import { clampDescription, clampTitle, fitTitle } from "@/lib/title";
 
 const CATALOG_PAGE_BY_PRODUCT: Record<string, number> = {
@@ -121,6 +123,9 @@ export default async function ProductPage({ params }: Props) {
   const groups = groupRows(p.priceRows);
   // U-Ditch: pilihan ukuran + harga + WhatsApp di bagian atas (keputusan pemilik 30/12/2026).
   const sizes = p.slug === "u-ditch" ? uditchSizes(p.priceRows) : [];
+  // Tanpa harga satu pun, pemilih paving tidak ditampilkan (halaman tetap seperti biasa).
+  const paving = p.slug === "paving-block" ? pavingTypes(p.priceRows).filter((_, __, all) => all.some((t) => t.thick.some((x) => x.price != null))) : [];
+  const picker = sizes.length > 0 || paving.length > 0;
   const hasDetail = p.priceRows.some((r) => r.detail);
   const related = all.filter((x) => x.id !== p.id && x.category !== "Jasa").slice(0, 3).map(normalizeProductDisplay);
   // Offer di JSON-LD hanya dari angka yang tampil di halaman (hero dan tabel); tanpa angka → tanpa offers.
@@ -178,7 +183,8 @@ export default async function ProductPage({ params }: Props) {
             <h1>{h1}</h1>
             <p className="hero-lead" style={{ fontSize: 18 }}>{p.summary}</p>
             {sizes.length > 0 && <UditchPicker sizes={sizes} whatsapp={s.whatsapp} />}
-            {!sizes.length && p.priceFrom != null && (
+            {paving.length > 0 && <PavingPicker types={paving} whatsapp={s.whatsapp} />}
+            {!picker && p.priceFrom != null && (
               <p className="tabular" style={{ fontSize: 18, margin: 0 }}>
                 <b style={{ color: "var(--biru-tua)" }}>{priceLabel(p)}</b> <span className="muted">· {ongkirNote(p)}</span>
               </p>
@@ -192,7 +198,7 @@ export default async function ProductPage({ params }: Props) {
               </dl>
             )}
             <div className="actions">
-              {!sizes.length && <a className="btn btn-primary" href={waLink(s.whatsapp, waText)} target="_blank" rel="noopener">Minta harga + ongkir</a>}
+              {!picker && <a className="btn btn-primary" href={waLink(s.whatsapp, waText)} target="_blank" rel="noopener">Minta harga + ongkir</a>}
               {p.priceRows.length > 0 && <a className="btn btn-ghost" href="#harga">{noPrices ? "Lihat ukuran" : "Lihat tabel harga"}</a>}
               {calcLink}
               {catalogLink}

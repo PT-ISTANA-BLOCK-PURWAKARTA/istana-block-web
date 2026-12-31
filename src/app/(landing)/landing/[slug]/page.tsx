@@ -16,6 +16,8 @@ import { fotoLebar, logoTercetak, responsif } from "@/lib/img";
 import { getSettings } from "@/lib/settings";
 import { uditchSizes } from "@/lib/uditch";
 import { UditchPicker } from "@/components/UditchPicker";
+import { PavingPicker } from "@/components/PavingPicker";
+import { pavingTypes } from "@/lib/pavingPilih";
 import { clampDescription, clampTitle, fitTitle } from "@/lib/title";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -188,6 +190,9 @@ export default async function ProductLandingPage({ params }: Props) {
   const groups = groupRows(p.priceRows);
   // U-Ditch: pilihan ukuran + harga + WhatsApp di bagian atas (keputusan pemilik 30/12/2026).
   const sizes = p.slug === "u-ditch" ? uditchSizes(p.priceRows) : [];
+  // Tanpa harga satu pun, pemilih paving tidak ditampilkan (halaman tetap seperti biasa).
+  const paving = p.slug === "paving-block" ? pavingTypes(p.priceRows).filter((_, __, all) => all.some((t) => t.thick.some((x) => x.price != null))) : [];
+  const picker = sizes.length > 0 || paving.length > 0;
   const hasDetail = p.priceRows.some((r) => r.detail);
   const offers = productOffers(p, env.SITE_URL);
   const url = `${env.SITE_URL}/landing/${p.slug}`;
@@ -277,7 +282,8 @@ export default async function ProductLandingPage({ params }: Props) {
             </p>
 
             {sizes.length > 0 && <UditchPicker sizes={sizes} whatsapp={s.whatsapp} fromAds />}
-            {!sizes.length && p.priceFrom != null && (
+            {paving.length > 0 && <PavingPicker types={paving} whatsapp={s.whatsapp} fromAds />}
+            {!picker && p.priceFrom != null && (
               <div
                 style={{
                   background: "#f8fafc",
@@ -305,7 +311,7 @@ export default async function ProductLandingPage({ params }: Props) {
             )}
 
             <div className="actions" style={{ marginTop: 4 }}>
-              {!sizes.length && <a
+              {!picker && <a
                 className="btn btn-primary"
                 href={waHref}
                 target="_blank"
