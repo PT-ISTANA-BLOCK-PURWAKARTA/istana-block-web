@@ -150,7 +150,13 @@ export function assertStart(entryDate: string): void {
   }
 }
 
-export const FLEET_MECHANICS = ["Asep", "Supri", "Wanto", "Aji", "Adin"] as const;
+/** Montir pabrik ekspedisi (Cepi): Nanang sampai 30/12/2026, Yoga mulai 31/12/2026. Catatan lama tidak diubah. */
+export const FACTORY_MECHANIC = "Yoga";
+export const FACTORY_MECHANIC_SINCE = "2026-12-31";
+export function factoryMechanicOn(entryDate: string): string {
+  return entryDate >= FACTORY_MECHANIC_SINCE ? FACTORY_MECHANIC : "Nanang";
+}
+export const FLEET_MECHANICS = [FACTORY_MECHANIC, "Asep", "Supri", "Wanto", "Aji", "Adin"] as const;
 export const FLEET_TOOLS = ["Bor", "Gerinda", "Kunci sok", "Kunci pas", "Kunci L", "Kunci Inggris", "Dongkrak", "Las"] as const;
 
 export function plateOf(s: string | null | undefined): string {

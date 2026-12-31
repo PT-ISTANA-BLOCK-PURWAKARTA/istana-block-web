@@ -25,6 +25,7 @@ import {
   FLEET_KIND_BY_KEY,
   FLEET_KINDS,
   FLEET_MECHANICS,
+  factoryMechanicOn,
   FLEET_PAYMENTS,
   FLEET_PLACES,
   FLEET_START_DATE,
@@ -1852,7 +1853,13 @@ export function FleetWorkspace({
                     <Select
                       options={FLEET_PLACES.map((p) => ({ value: p, label: p }))}
                       value={entryPlace}
-                      onChange={setEntryPlace}
+                      onChange={(place) => {
+                        setEntryPlace(place);
+                        // Montir pabrik terisi otomatis sesuai tanggal; tetap bisa diganti.
+                        const auto = factoryMechanicOn(entryDate);
+                        if (place === "Orang pabrik" && !entryMechanic.trim()) setEntryMechanic(auto);
+                        else if (place !== "Orang pabrik" && entryMechanic === auto) setEntryMechanic("");
+                      }}
                     />
                   </div>
                   <div className="fl-field">

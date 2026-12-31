@@ -25,6 +25,7 @@ import {
   type PayslipView,
   type SignerOption,
 } from "@/lib/ops/payslip";
+import { FACTORY_MECHANIC } from "@/lib/ops/shared/fleet";
 import { parseQty, parseRupiah } from "@/lib/erp/util";
 import { deletePayslipAction, loadProductionPayAction, savePayslipAction } from "@/app/akuntansi/(panel)/gaji/actions";
 
@@ -257,7 +258,11 @@ export function PayslipWorkspace({
     router.refresh();
   };
 
-  const uniqueEmployees = useMemo(() => [...new Set(slips.map((s) => s.employeeName))], [slips]);
+  // Yoga (montir ekspedisi mulai 31/12/2026) belum punya slip, jadi namanya ditambahkan ke pilihan.
+  const uniqueEmployees = useMemo(
+    () => [...new Set([...(unit === "ib" ? [FACTORY_MECHANIC.toUpperCase()] : []), ...slips.map((s) => s.employeeName)])],
+    [slips, unit],
+  );
 
   return (
     <div className="stack" style={{ gap: 18 }}>
