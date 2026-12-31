@@ -8,6 +8,7 @@ import type { HitKind } from "@/lib/siteStats";
 
 export const VISIT_RANGES = [7, 30, 90] as const;
 const nf = (n: number) => n.toLocaleString("id-ID");
+const hari = (day: string) => new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(new Date(`${day}T00:00:00+07:00`));
 const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%` : "-");
 
 /** Pengunjung situs & klik kontak, dari hitungan harian site_stats (diisi VisitCounter lewat /api/kunjungan). */
@@ -29,13 +30,22 @@ export async function SiteVisits({ days }: { days: number }) {
   const of = (kind: HitKind, day?: string) => rows.filter((r) => r.kind === kind && (!day || r.day === day)).reduce((s, r) => s + r.n, 0);
   const total = { v: of("pengunjung"), back: of("kembali"), seen: of("lihat"), wa: of("wa"), other: of("telepon") + of("email") };
   const daily = Array.from({ length: days }, (_, i) => addDays(from, i)).map((day) => ({ day, v: of("pengunjung", day), wa: of("wa", day) }));
-  const chart = (key: "v" | "wa", title: string) => {
+  const chart = (key: "v" | "wa", title: string, unit: string) => {
     const max = Math.max(1, ...daily.map((d) => d[key]));
     return (
       <figure className={`sv-chart sv-${key}`}>
         <figcaption>{title} <span>tertinggi {nf(Math.max(0, ...daily.map((d) => d[key])))}/hari</span></figcaption>
         <div className="sv-bars">
-          {daily.map((d) => <i key={d.day} title={`${tanggal(new Date(`${d.day}T00:00:00+07:00`))}: ${nf(d[key])}`}><b style={{ height: `${(d[key] / max) * 100}%` }} /></i>)}
+          {daily.map((d, i) => {
+            const at = (i + 0.5) / days;
+            return (
+              // tabIndex: di HP, sentuh bar untuk melihat keterangannya
+              <i key={d.day} tabIndex={0} role="img" aria-label={`${hari(d.day)}: ${nf(d[key])} ${unit}`}>
+                <b style={{ height: `${(d[key] / max) * 100}%` }} />
+                <span className={`sv-tip${at < 0.25 ? " kiri" : at > 0.75 ? " kanan" : ""}`} aria-hidden="true"><strong>{nf(d[key])} {unit}</strong>{hari(d.day)}</span>
+              </i>
+            );
+          })}
         </div>
         <div className="sv-axis"><span>{tanggal(new Date(`${from}T00:00:00+07:00`))}</span><span>Hari ini</span></div>
       </figure>
@@ -59,7 +69,7 @@ export async function SiteVisits({ days }: { days: number }) {
       ]} />
       {total.seen === 0 ? <p className="muted">Belum ada kunjungan tercatat pada rentang ini. Hitungan mulai berjalan sejak fitur ini dipasang.</p> : (
         <>
-          <div className="sv-duo">{chart("v", "Pengunjung per hari")}{chart("wa", "Klik WhatsApp per hari")}</div>
+          <div className="sv-duo">{chart("v", "Pengunjung per hari", "pengunjung")}{chart("wa", "Klik WhatsApp per hari", "klik WA")}</div>
           <div className="sv-tables">
             <table>
               <caption>Asal pengunjung</caption>
